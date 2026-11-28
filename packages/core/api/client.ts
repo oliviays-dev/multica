@@ -1,4 +1,6 @@
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
+import type { AgentTemplate as AgentTemplateWire, MergeSuggestionResponse as MergeSuggestionWire, ValidateMergeResponse as ValidateMergeWire, ValidateMergeWireInput, TemplateInheritance as TemplateInheritanceWire } from "../agents/templates/types";
+
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
 import {
   DocSchema,
@@ -27,12 +29,27 @@ import type {
   CreateDocRequest,
   UpdateDocRequest,
   CreateDocFolderRequest,
+
 } from "../types/doc";
 import type { ZodType } from "zod";
 import { AgentRuntimeSchema, EMPTY_RUNTIME } from "../runtimes/schema";
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, PausedWakeup, SystemWakeup, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
 import type { WorkspaceWakeupPage, WorkspaceWakeupFilters } from "../types/issue-wakeup";
-import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema } from "./schemas";
+import {
+  WorkspaceWakeupPageSchema,
+  IssueWakeupSchema,
+  IssueWakeupSummaryRowSchema,
+  PausedWakeupSchema,
+  SystemWakeupSchema,
+  WakeupRunSchema,
+  WorkspaceSystemWakeupSchema,
+  ProjectDecisionSchema,
+  ListProjectDecisionsResponseSchema,
+  GetProjectDecisionThreadResponseSchema,
+  ProjectMemoryOverviewSchema,
+  DistillMemoryResultSchema,
+  ListProjectTimelineResponseSchema,
+} from "./schemas";
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
@@ -320,7 +337,13 @@ import type {
   CreateCommentSubIssueManualRequest,
   CreateCommentSubIssueAgentRequest,
   CreateCommentSubIssueRequest,
-} from "../types";
+  ProjectDecision,
+  ListProjectDecisionsResponse,
+  GetProjectDecisionThreadResponse,
+  ProjectMemoryOverview,
+  DistillMemoryResult,
+  ListProjectTimelineResponse,
+} from "../types";;
 import type { OnboardingCompletionPath } from "../onboarding/types";
 import type {
   CreateFeedbackResponse,
@@ -2322,6 +2345,33 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(data),
     });
+  }
+
+  async listAgentTemplates(): Promise<{ templates: AgentTemplateWire[]; total: number }> {
+    return this.fetch("/api/agent-templates");
+  }
+
+  async getAgentTemplate(id: string): Promise<AgentTemplateWire> {
+    return this.fetch(`/api/agent-templates/${id}`);
+  }
+
+  async mergeAgentTemplateSuggestions(templateIds: string[]): Promise<MergeSuggestionWire> {
+    return this.fetch("/api/agent-templates/merge-suggestions", {
+      method: "POST",
+      body: JSON.stringify({ template_ids: templateIds }),
+    });
+  }
+
+  async validateAgentTemplateMerge(input: ValidateMergeWireInput): Promise<ValidateMergeWire> {
+    return this.fetch("/api/agent-templates/validate-merge", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+
+  async getAgentInheritance(agentId: string): Promise<{ inheritance: TemplateInheritanceWire[] }> {
+    return this.fetch(`/api/agents/${agentId}/inheritance`);
   }
 
   /**
@@ -5012,6 +5062,132 @@ export class ApiClient {
   async restoreProject(id: string): Promise<Project> {
     const raw = await this.fetch<unknown>(`/api/projects/${id}/restore`, { method: "POST" });
     return parseWithFallback(raw, ProjectSchema, EMPTY_PROJECT, { endpoint: "POST /api/projects/:id/restore" });
+  }
+
+  async listProjectDecisions(id: string, status?: string): Promise<ListProjectDecisionsResponse> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/decisions${query}`);
+    return parseWithFallback(raw, ListProjectDecisionsResponseSchema, { decisions: [], total: 0, counts: { proposed: 0, accepted: 0, rejected: 0, superseded: 0, total: 0 }, can_decide: false }, {
+      endpoint: "GET /api/projects/:id/decisions",
+    });
+  }
+
+  async createProjectDecision(id: string, payload: {
+    title: string; context: string; decision: string; consequences?: string;
+    consensus_scope?: string; options?: unknown; evidence_refs?: unknown; accepted?: boolean;
+  }): Promise<ProjectDecision> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/decisions`, {
+      method: "POST", body: JSON.stringify(payload),
+    });
+    return parseWithFallback(raw, ProjectDecisionSchema, {
+      id: "", workspace_id: "", project_id: id, number: 0, title: payload.title,
+      context: payload.context, options: payload.options ?? [], decision: payload.decision,
+      consequences: payload.consequences ?? null, status: "proposed" as const,
+      supersede_reason: null, superseded_at: null, consensus_scope: payload.consensus_scope ?? null,
+      superseded_by: null, evidence_refs: payload.evidence_refs ?? [],
+      drafted_by_type: "member", drafted_by_id: "", decided_by_type: null,
+      decided_by_id: null, decided_at: null, reject_reason: null,
+      updated_by_type: "member", updated_by_id: "",
+      created_at: "", updated_at: "", can_decide: true,
+    }, { endpoint: "POST /api/projects/:id/decisions" });
+  }
+
+  async updateProjectDecision(id: string, decisionId: string, payload: {
+    title?: string; context?: string; decision?: string; consequences?: string;
+    consensus_scope?: string;
+  }): Promise<ProjectDecision> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/decisions/${decisionId}`, {
+      method: "PATCH", body: JSON.stringify(payload),
+    });
+    return parseWithFallback(raw, ProjectDecisionSchema, {
+      id: decisionId, workspace_id: "", project_id: id, number: 0, title: payload.title ?? "",
+      context: payload.context ?? "", options: [], decision: payload.decision ?? "",
+      consequences: payload.consequences ?? null, status: "accepted" as const,
+      superseded_by: null, supersede_reason: null, superseded_at: null,
+      consensus_scope: payload.consensus_scope ?? null, evidence_refs: [],
+      drafted_by_type: "member", drafted_by_id: "", decided_by_type: null,
+      decided_by_id: null, decided_at: null, reject_reason: null,
+      updated_by_type: "member", updated_by_id: "",
+      created_at: "", updated_at: "", can_decide: true,
+    }, { endpoint: "PATCH /api/projects/:id/decisions/:decisionId" });
+  }
+
+  async decideProjectDecision(id: string, decisionId: string, action: "accept" | "reject" | "supersede", body?: { reason?: string; successor_id?: string; change_reason?: string }): Promise<ProjectDecision> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/decisions/${decisionId}/${action}`, {
+      method: "POST", body: JSON.stringify(body ?? {}),
+    });
+    return parseWithFallback(raw, ProjectDecisionSchema, {
+      id: decisionId, workspace_id: "", project_id: id, number: 0, title: "",
+      context: "", options: [], decision: "", consequences: null,
+      status: "accepted" as const, superseded_by: null, supersede_reason: null,
+      superseded_at: null, consensus_scope: null, evidence_refs: [],
+      drafted_by_type: "member", drafted_by_id: "", decided_by_type: null,
+      decided_by_id: null, decided_at: null, reject_reason: null,
+      updated_by_type: "member", updated_by_id: "",
+      created_at: "", updated_at: "", can_decide: true,
+    }, { endpoint: `POST /api/projects/:id/decisions/:decisionId/${action}` });
+  }
+
+  async getProjectMemory(id: string): Promise<Doc | null> {
+    // 404 is the "no memory doc yet" contract: the caller renders the empty
+    // skeleton state rather than an error.
+    try {
+      const raw = await this.fetch<unknown>(`/api/projects/${id}/memory`);
+      return this.parseDoc(raw, "GET /api/projects/:id/memory");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  async createProjectMemory(id: string): Promise<Doc> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/memory`, { method: "POST" });
+    return this.parseDoc(raw, "POST /api/projects/:id/memory");
+  }
+
+  async getProjectDecisionThread(id: string, decisionId: string): Promise<GetProjectDecisionThreadResponse> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/decisions/${decisionId}/thread`);
+    return parseWithFallback(raw, GetProjectDecisionThreadResponseSchema, { thread: [] }, {
+      endpoint: "GET /api/projects/:id/decisions/:decisionId/thread",
+    });
+  }
+
+  async deleteProjectDecision(id: string, decisionId: string): Promise<void> {
+    await this.fetch<unknown>(`/api/projects/${id}/decisions/${decisionId}`, { method: "DELETE" });
+  }
+
+  async getProjectMemoryOverview(id: string): Promise<ProjectMemoryOverview> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/memory/overview`);
+    return parseWithFallback(raw, ProjectMemoryOverviewSchema, {
+      content: "", exists: false, state: "idle", llm_enabled: false,
+    }, { endpoint: "GET /api/projects/:id/memory/overview" });
+  }
+
+  async putProjectMemoryOverview(id: string, content: string): Promise<ProjectMemoryOverview> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/memory/overview`, {
+      method: "PUT", body: JSON.stringify({ content }),
+    });
+    return parseWithFallback(raw, ProjectMemoryOverviewSchema, {
+      content, exists: true, state: "manual_override", llm_enabled: false,
+    }, { endpoint: "PUT /api/projects/:id/memory/overview" });
+  }
+
+  async distillProjectMemory(id: string): Promise<DistillMemoryResult> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/memory/distill`, { method: "POST" });
+    return parseWithFallback(raw, DistillMemoryResultSchema, {
+      content: "", events_consumed: 0, cursor: "",
+    }, { endpoint: "POST /api/projects/:id/memory/distill" });
+  }
+
+  async listProjectTimeline(id: string, cursor?: string, limit?: number): Promise<ListProjectTimelineResponse> {
+    const params = new URLSearchParams();
+    if (cursor) params.set("cursor", cursor);
+    if (limit) params.set("limit", String(limit));
+    const qs = params.toString();
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/memory/timeline${qs ? `?${qs}` : ""}`);
+    return parseWithFallback(raw, ListProjectTimelineResponseSchema, { events: [], has_more: false, next_cursor: "" }, {
+      endpoint: "GET /api/projects/:id/memory/timeline",
+    });
   }
 
   async getProjectMembers(id: string): Promise<ListProjectMembersResponse> {

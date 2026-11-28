@@ -5,3 +5,5 @@ export { ChooseRuntimePage } from "./choose-runtime-page";
 export { AgentCreatedPage } from "./agent-created-page";
 export { ManualCreateAgentPage } from "./manual-create-agent-page";
 export { AiBuilderSessionPage } from "./ai-builder-session-page";
+export { TemplatePicker } from "./template-picker";
+export { MergeEditor } from "./merge-editor";

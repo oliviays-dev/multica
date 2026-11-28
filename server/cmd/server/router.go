@@ -2499,6 +2499,26 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/resources", h.CreateProjectResource)
 					r.Put("/resources/{resourceId}", h.UpdateProjectResource)
 					r.Delete("/resources/{resourceId}", h.DeleteProjectResource)
+
+					// Project memory (P1): decisions + timeline. State
+					// transitions and edits are human-gated inside the
+					// handlers; agents may draft via the same routes.
+					r.Get("/memory/timeline", h.ListProjectTimeline)
+					r.Get("/memory", h.GetProjectMemory)
+					r.Post("/memory", h.CreateProjectMemory)
+					r.Route("/decisions", func(r chi.Router) {
+						r.Get("/", h.ListProjectDecisions)
+						r.Post("/", h.CreateProjectDecision)
+						r.Route("/{decisionId}", func(r chi.Router) {
+							r.Get("/", h.GetProjectDecision)
+							r.Patch("/", h.UpdateProjectDecision)
+							r.Delete("/", h.DeleteProjectDecision)
+							r.Get("/thread", h.GetProjectDecisionThread)
+							r.Post("/accept", h.AcceptProjectDecision)
+							r.Post("/reject", h.RejectProjectDecision)
+							r.Post("/supersede", h.SupersedeProjectDecision)
+						})
+					})
 				})
 			})
 
@@ -2647,6 +2667,15 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/env", h.GetAgentEnv)
 					r.Put("/env", h.UpdateAgentEnv)
 				})
+
+			// Enterprise agent templates (docs/product-design/agent-template-personal-companion.md).
+			r.Route("/api/agent-templates", func(r chi.Router) {
+				r.Get("/", h.ListAgentTemplates)
+				r.Post("/merge-suggestions", h.MergeSuggestions)
+				r.Post("/validate-merge", h.ValidateMerge)
+				r.Get("/{templateId}", h.GetAgentTemplate)
+			})
+
 			})
 
 			r.Route("/api/agent-builder/sessions", func(r chi.Router) {

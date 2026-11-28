@@ -204,6 +204,48 @@ type AgentTaskQueue struct {
 	TranscriptPurgedBy pgtype.UUID        `json:"transcript_purged_by"`
 }
 
+type AgentTemplate struct {
+	ID                     pgtype.UUID        `json:"id"`
+	OrganizationID         pgtype.UUID        `json:"organization_id"`
+	WorkspaceCategories    []string           `json:"workspace_categories"`
+	RoleKey                string             `json:"role_key"`
+	Name                   string             `json:"name"`
+	Description            string             `json:"description"`
+	AvatarUrl              pgtype.Text        `json:"avatar_url"`
+	InstructionsCore       string             `json:"instructions_core"`
+	BehaviorGuardrails     []string           `json:"behavior_guardrails"`
+	Goals                  []byte             `json:"goals"`
+	WorkflowSteps          []byte             `json:"workflow_steps"`
+	AllowedToolCategories  []string           `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string           `json:"denied_tool_categories"`
+	McpConfigTemplate      []byte             `json:"mcp_config_template"`
+	ComposioAllowlist      []string           `json:"composio_allowlist"`
+	AllowedSkillCategories []string           `json:"allowed_skill_categories"`
+	DefaultModel           string             `json:"default_model"`
+	DefaultRuntimeConfig   []byte             `json:"default_runtime_config"`
+	MaxConcurrentTasks     int32              `json:"max_concurrent_tasks"`
+	Status                 string             `json:"status"`
+	Version                int32              `json:"version"`
+	CreatedBy              pgtype.UUID        `json:"created_by"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+}
+
+type AgentTemplateInheritance struct {
+	ID                    pgtype.UUID        `json:"id"`
+	AgentID               pgtype.UUID        `json:"agent_id"`
+	TemplateID            pgtype.UUID        `json:"template_id"`
+	TemplateVersion       int32              `json:"template_version"`
+	FollowUpdates         bool               `json:"follow_updates"`
+	MergedConfig          []byte             `json:"merged_config"`
+	SystemMergeSuggestion []byte             `json:"system_merge_suggestion"`
+	OverrideLog           []byte             `json:"override_log"`
+	ComplianceStatus      string             `json:"compliance_status"`
+	ComplianceDetails     []byte             `json:"compliance_details"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+}
+
 type AgentToLabel struct {
 	AgentID   pgtype.UUID        `json:"agent_id"`
 	LabelID   pgtype.UUID        `json:"label_id"`
@@ -1645,6 +1687,48 @@ type NotificationPreference struct {
 	UserID      pgtype.UUID        `json:"user_id"`
 	Preferences []byte             `json:"preferences"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type OrgAssignment struct {
+	ID               pgtype.UUID        `json:"id"`
+	WorkspaceID      pgtype.UUID        `json:"workspace_id"`
+	AssigneeType     string             `json:"assignee_type"`
+	AssigneeID       pgtype.UUID        `json:"assignee_id"`
+	SupervisorType   string             `json:"supervisor_type"`
+	SupervisorID     pgtype.UUID        `json:"supervisor_id"`
+	Department       string             `json:"department"`
+	JobTitle         string             `json:"job_title"`
+	SeatType         string             `json:"seat_type"`
+	EmploymentStatus string             `json:"employment_status"`
+	StartedAt        pgtype.Timestamptz `json:"started_at"`
+	EndedAt          pgtype.Timestamptz `json:"ended_at"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Organization struct {
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	Slug      string             `json:"slug"`
+	Settings  []byte             `json:"settings"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+type OrganizationMember struct {
+	ID             pgtype.UUID        `json:"id"`
+	OrganizationID pgtype.UUID        `json:"organization_id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	Role           string             `json:"role"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
+type OrganizationWorkspace struct {
+	ID             pgtype.UUID        `json:"id"`
+	OrganizationID pgtype.UUID        `json:"organization_id"`
+	WorkspaceID    pgtype.UUID        `json:"workspace_id"`
+	Classification string             `json:"classification"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }
 
 type PersonalAccessToken struct {

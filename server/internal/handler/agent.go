@@ -1474,6 +1474,11 @@ type CreateAgentRequest struct {
 	// SkillIDs are attached inside the same transaction as the agent row so a
 	// create never becomes visible in a partially configured state.
 	SkillIDs []string `json:"skill_ids"`
+	// InheritTemplateIDs references agent_template rows this agent inherits
+	// from. When present, the system merges the templates and prepends the
+	// merged SOP to the agent instructions before creating the row.
+	InheritTemplateIDs []string `json:"inherit_template_ids"`
+
 }
 
 func decodeJSONBodyWithRawFields(body io.Reader, dst any) (map[string]json.RawMessage, error) {
@@ -1810,6 +1815,16 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Create template inheritance records and prepend merged SOP to
+	// the agent instructions when inherit_template_ids is provided.
+	if len(req.InheritTemplateIDs) > 0 {
+		if err := createTemplateInheritance(r.Context(), qtx, created.ID, req.InheritTemplateIDs, req.Instructions);
+		err != nil {
+			writeError(w, err.httpStatus(), err.Error())
+			return
+		}
+	}
+
 	if err := tx.Commit(r.Context()); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to commit agent create")
 		return

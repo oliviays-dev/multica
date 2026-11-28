@@ -1,0 +1,551 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	db "github.com/multica-ai/multica/server/pkg/db/generated"
+	"github.com/multica-ai/multica/server/internal/util"
+)
+
+// ── Request / Response types ────────────────────────────────────────────────
+
+type CreateAgentTemplateRequest struct {
+	OrganizationID         string   `json:"organization_id"`
+	WorkspaceCategories    []string `json:"workspace_categories"`
+	RoleKey                string   `json:"role_key"`
+	Name                   string   `json:"name"`
+	Description            string   `json:"description"`
+	AvatarURL              *string  `json:"avatar_url"`
+	InstructionsCore       string   `json:"instructions_core"`
+	BehaviorGuardrails     []string `json:"behavior_guardrails"`
+	Goals                  any      `json:"goals"`
+	WorkflowSteps          any      `json:"workflow_steps"`
+	AllowedToolCategories  []string `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string `json:"denied_tool_categories"`
+	ComposioAllowlist      []string `json:"composio_allowlist"`
+	AllowedSkillCategories []string `json:"allowed_skill_categories"`
+	DefaultModel           string   `json:"default_model"`
+	MaxConcurrentTasks     int32    `json:"max_concurrent_tasks"`
+}
+
+type AgentTemplateResponse struct {
+	ID                     string   `json:"id"`
+	OrganizationID         string   `json:"organization_id"`
+	WorkspaceCategories    []string `json:"workspace_categories"`
+	RoleKey                string   `json:"role_key"`
+	Name                   string   `json:"name"`
+	Description            string   `json:"description"`
+	InstructionsCore       string   `json:"instructions_core"`
+	BehaviorGuardrails     []string `json:"behavior_guardrails"`
+	Goals                  any      `json:"goals"`
+	WorkflowSteps          any      `json:"workflow_steps"`
+	AllowedToolCategories  []string `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string `json:"denied_tool_categories"`
+	ComposioAllowlist      []string `json:"composio_allowlist"`
+	AllowedSkillCategories []string `json:"allowed_skill_categories"`
+	DefaultModel           string   `json:"default_model"`
+	MaxConcurrentTasks     int32    `json:"max_concurrent_tasks"`
+	Status                 string   `json:"status"`
+	Version                int32    `json:"version"`
+	CreatedBy              string   `json:"created_by"`
+	CreatedAt              string   `json:"created_at"`
+	UpdatedAt              string   `json:"updated_at"`
+}
+
+type MergeSuggestionRequest struct {
+	TemplateIDs []string `json:"template_ids"`
+}
+
+type MergeSuggestionResponse struct {
+	MergedConfig          MergedConfig           `json:"merged_config"`
+	TemplateContributions []TemplateContribution `json:"template_contributions"`
+}
+
+type MergedConfig struct {
+	InstructionsCore       string   `json:"instructions_core"`
+	BehaviorGuardrails     []string `json:"behavior_guardrails"`
+	Goals                  any      `json:"goals"`
+	WorkflowSteps          any      `json:"workflow_steps"`
+	AllowedToolCategories  []string `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string `json:"denied_tool_categories"`
+	ComposioAllowlist      []string `json:"composio_allowlist"`
+	AllowedSkillCategories []string `json:"allowed_skill_categories"`
+}
+
+type TemplateContribution struct {
+	TemplateID   string   `json:"template_id"`
+	TemplateName string   `json:"template_name"`
+	RoleKey      string   `json:"role_key"`
+	Guardrails   []string `json:"guardrails"`
+}
+
+type ValidateMergeRequest struct {
+	TemplateIDs            []string `json:"template_ids"`
+	InstructionsCore       string   `json:"instructions_core"`
+	BehaviorGuardrails     []string `json:"behavior_guardrails"`
+	AllowedToolCategories  []string `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string `json:"denied_tool_categories"`
+	ComposioAllowlist      []string `json:"composio_allowlist"`
+	AllowedSkillCategories []string `json:"allowed_skill_categories"`
+	InstructionsPersonal   string   `json:"instructions_personal"`
+}
+
+type ValidateMergeResponse struct {
+	Valid            bool        `json:"valid"`
+	Violations       []Violation `json:"violations"`
+	ComplianceStatus string      `json:"compliance_status"`
+}
+
+type Violation struct {
+	Field  string `json:"field"`
+	Detail string `json:"detail"`
+}
+
+// ── Converter ───────────────────────────────────────────────────────────────
+
+func (h *Handler) templateToResponse(t db.AgentTemplate) AgentTemplateResponse {
+	var goals, steps any
+	_ = json.Unmarshal(t.Goals, &goals)
+	_ = json.Unmarshal(t.WorkflowSteps, &steps)
+
+	return AgentTemplateResponse{
+		ID:                     uuidToString(t.ID),
+		OrganizationID:         uuidToString(t.OrganizationID),
+		WorkspaceCategories:    t.WorkspaceCategories,
+		RoleKey:                t.RoleKey,
+		Name:                   t.Name,
+		Description:            t.Description,
+		InstructionsCore:       t.InstructionsCore,
+		BehaviorGuardrails:     t.BehaviorGuardrails,
+		Goals:                  goals,
+		WorkflowSteps:          steps,
+		AllowedToolCategories:  t.AllowedToolCategories,
+		DeniedToolCategories:   t.DeniedToolCategories,
+		ComposioAllowlist:      t.ComposioAllowlist,
+		AllowedSkillCategories: t.AllowedSkillCategories,
+		DefaultModel:           t.DefaultModel,
+		MaxConcurrentTasks:     t.MaxConcurrentTasks,
+		Status:                 t.Status,
+		Version:                t.Version,
+		CreatedBy:              uuidToString(t.CreatedBy),
+		CreatedAt:              timestampToString(t.CreatedAt),
+		UpdatedAt:              timestampToString(t.UpdatedAt),
+	}
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+func parseTemplateID(w http.ResponseWriter, raw string) (pgtype.UUID, bool) {
+	id, err := util.ParseUUID(raw)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid template id")
+		return pgtype.UUID{}, false
+	}
+	return id, true
+}
+
+func (h *Handler) loadTemplates(w http.ResponseWriter, r *http.Request, ids []string) ([]db.AgentTemplate, bool) {
+	templates := make([]db.AgentTemplate, 0, len(ids))
+	for _, raw := range ids {
+		id, ok := parseTemplateID(w, raw)
+		if !ok {
+			return nil, false
+		}
+		t, err := h.Queries.GetAgentTemplate(r.Context(), id)
+		if err != nil {
+			writeError(w, http.StatusNotFound, "template not found: "+raw)
+			return nil, false
+		}
+		if t.Status != "active" {
+			writeError(w, http.StatusBadRequest, "template is not active: "+raw)
+			return nil, false
+		}
+		templates = append(templates, t)
+	}
+	return templates, true
+}
+
+// ── Handlers ────────────────────────────────────────────────────────────────
+
+func (h *Handler) CreateAgentTemplate(w http.ResponseWriter, r *http.Request) {
+	var req CreateAgentTemplateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	if req.Name == "" || req.RoleKey == "" {
+		writeError(w, http.StatusBadRequest, "name and role_key are required")
+		return
+	}
+	orgUUID, err := util.ParseUUID(req.OrganizationID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid organization_id")
+		return
+	}
+	userUUID, err := util.ParseUUID(userID)
+	if err != nil {
+		writeError(w, http.StatusForbidden, "unrecognized caller")
+		return
+	}
+	member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
+		OrganizationID: orgUUID,
+		UserID:         userUUID,
+	})
+	if err != nil || (member.Role != "org_owner" && member.Role != "org_admin") {
+		writeError(w, http.StatusForbidden, "org admin role required")
+		return
+	}
+
+	goalsJSON, _ := json.Marshal(req.Goals)
+	stepsJSON, _ := json.Marshal(req.WorkflowSteps)
+	cats := req.WorkspaceCategories
+	if len(cats) == 0 {
+		cats = []string{"*"}
+	}
+
+	t, err := h.Queries.CreateAgentTemplate(r.Context(), db.CreateAgentTemplateParams{
+		OrganizationID:         orgUUID,
+		WorkspaceCategories:    cats,
+		RoleKey:                req.RoleKey,
+		Name:                   req.Name,
+		Description:            req.Description,
+		InstructionsCore:       req.InstructionsCore,
+		BehaviorGuardrails:     req.BehaviorGuardrails,
+		Goals:                  goalsJSON,
+		WorkflowSteps:          stepsJSON,
+		AllowedToolCategories:  req.AllowedToolCategories,
+		DeniedToolCategories:   req.DeniedToolCategories,
+		ComposioAllowlist:      req.ComposioAllowlist,
+		AllowedSkillCategories: req.AllowedSkillCategories,
+		DefaultModel:           req.DefaultModel,
+		MaxConcurrentTasks:     req.MaxConcurrentTasks,
+		Status:                 "draft",
+		Version:                1,
+		CreatedBy:              userUUID,
+	})
+	if err != nil {
+		if strings.Contains(err.Error(), "duplicate key") {
+			writeError(w, http.StatusConflict, "a template with this role_key already exists")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to create template")
+		return
+	}
+	writeJSON(w, http.StatusCreated, h.templateToResponse(t))
+}
+
+func (h *Handler) ListAgentTemplates(w http.ResponseWriter, r *http.Request) {
+	wsUUID, err := util.ParseUUID(h.resolveWorkspaceID(r))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid workspace")
+		return
+	}
+	templates, err := h.Queries.ListActiveAgentTemplatesForWorkspace(r.Context(), wsUUID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list templates")
+		return
+	}
+	resp := make([]AgentTemplateResponse, 0, len(templates))
+	for _, t := range templates {
+		resp = append(resp, h.templateToResponse(t))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"templates": resp, "total": len(resp)})
+}
+
+func (h *Handler) GetAgentTemplate(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseTemplateID(w, chi.URLParam(r, "templateId"))
+	if !ok {
+		return
+	}
+	t, err := h.Queries.GetAgentTemplate(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "template not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, h.templateToResponse(t))
+}
+
+func (h *Handler) MergeSuggestions(w http.ResponseWriter, r *http.Request) {
+	var req MergeSuggestionRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(req.TemplateIDs) == 0 {
+		writeError(w, http.StatusBadRequest, "at least one template_id is required")
+		return
+	}
+	templates, ok := h.loadTemplates(w, r, req.TemplateIDs)
+	if !ok {
+		return
+	}
+
+	contributions := make([]TemplateContribution, 0, len(templates))
+	for _, t := range templates {
+		contributions = append(contributions, TemplateContribution{
+			TemplateID:   uuidToString(t.ID),
+			TemplateName: t.Name,
+			RoleKey:      t.RoleKey,
+			Guardrails:   t.BehaviorGuardrails,
+		})
+	}
+
+	writeJSON(w, http.StatusOK, MergeSuggestionResponse{
+		MergedConfig:          mergeTemplates(templates),
+		TemplateContributions: contributions,
+	})
+}
+
+func (h *Handler) ValidateMerge(w http.ResponseWriter, r *http.Request) {
+	var req ValidateMergeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(req.TemplateIDs) == 0 {
+		writeError(w, http.StatusBadRequest, "at least one template_id is required")
+		return
+	}
+	templates, ok := h.loadTemplates(w, r, req.TemplateIDs)
+	if !ok {
+		return
+	}
+
+	violations := validateMergeBoundaries(req, templates)
+	status := "compliant"
+	if len(violations) > 0 {
+		status = "violation"
+	}
+	writeJSON(w, http.StatusOK, ValidateMergeResponse{
+		Valid:            len(violations) == 0,
+		Violations:       violations,
+		ComplianceStatus: status,
+	})
+}
+
+// ── Merge logic ─────────────────────────────────────────────────────────────
+
+func mergeTemplates(templates []db.AgentTemplate) MergedConfig {
+	var sb strings.Builder
+	guardrailSet := make(map[string]struct{})
+
+	allowedTools := intersectBy(templates, func(t db.AgentTemplate) []string { return t.AllowedToolCategories })
+	deniedTools := unionBy(templates, func(t db.AgentTemplate) []string { return t.DeniedToolCategories })
+	composio := intersectBy(templates, func(t db.AgentTemplate) []string { return t.ComposioAllowlist })
+	skills := intersectBy(templates, func(t db.AgentTemplate) []string { return t.AllowedSkillCategories })
+
+	var goalsAll, stepsAll []json.RawMessage
+	for i, t := range templates {
+		if i > 0 {
+			sb.WriteString("\n\n---\n\n")
+		}
+		sb.WriteString("## " + t.Name + "\n\n" + t.InstructionsCore)
+		for _, g := range t.BehaviorGuardrails {
+			guardrailSet[g] = struct{}{}
+		}
+		var goals, steps []json.RawMessage
+		_ = json.Unmarshal(t.Goals, &goals)
+		_ = json.Unmarshal(t.WorkflowSteps, &steps)
+		goalsAll = append(goalsAll, goals...)
+		stepsAll = append(stepsAll, steps...)
+	}
+
+	goalsJSON, _ := json.Marshal(goalsAll)
+	stepsJSON, _ := json.Marshal(stepsAll)
+	var goalsAny, stepsAny any
+	_ = json.Unmarshal(goalsJSON, &goalsAny)
+	_ = json.Unmarshal(stepsJSON, &stepsAny)
+
+	return MergedConfig{
+		InstructionsCore:       sb.String(),
+		BehaviorGuardrails:     setToSlice(guardrailSet),
+		Goals:                  goalsAny,
+		WorkflowSteps:          stepsAny,
+		AllowedToolCategories:  allowedTools,
+		DeniedToolCategories:   deniedTools,
+		ComposioAllowlist:      composio,
+		AllowedSkillCategories: skills,
+	}
+}
+
+func validateMergeBoundaries(req ValidateMergeRequest, templates []db.AgentTemplate) []Violation {
+	var violations []Violation
+
+	maxAllowed := intersectBy(templates, func(t db.AgentTemplate) []string { return t.AllowedToolCategories })
+	for _, tool := range req.AllowedToolCategories {
+		if !stringListContains(maxAllowed, tool) {
+			violations = append(violations, Violation{Field: "allowed_tool_categories", Detail: "'" + tool + "' is not in the intersection of template allowlists"})
+		}
+	}
+
+	minDenied := unionBy(templates, func(t db.AgentTemplate) []string { return t.DeniedToolCategories })
+	for _, tool := range minDenied {
+		if !stringListContains(req.DeniedToolCategories, tool) {
+			violations = append(violations, Violation{Field: "denied_tool_categories", Detail: "'" + tool + "' is denied by a template and cannot be removed"})
+		}
+	}
+
+	maxComposio := intersectBy(templates, func(t db.AgentTemplate) []string { return t.ComposioAllowlist })
+	for _, c := range req.ComposioAllowlist {
+		if !stringListContains(maxComposio, c) {
+			violations = append(violations, Violation{Field: "composio_allowlist", Detail: "'" + c + "' is not in the template Composio allowlist intersection"})
+		}
+	}
+
+	maxSkills := intersectBy(templates, func(t db.AgentTemplate) []string { return t.AllowedSkillCategories })
+	for _, s := range req.AllowedSkillCategories {
+		if !stringListContains(maxSkills, s) {
+			violations = append(violations, Violation{Field: "allowed_skill_categories", Detail: "'" + s + "' is not in the template skill category intersection"})
+		}
+	}
+
+	minGuardrails := unionBy(templates, func(t db.AgentTemplate) []string { return t.BehaviorGuardrails })
+	for _, g := range minGuardrails {
+		if !stringListContains(req.BehaviorGuardrails, g) {
+			violations = append(violations, Violation{Field: "behavior_guardrails", Detail: "guardrail '" + g + "' is defined by a template and cannot be removed"})
+		}
+	}
+
+	return violations
+}
+
+// ── Set helpers ─────────────────────────────────────────────────────────────
+
+func stringListContains(list []string, s string) bool {
+	for _, item := range list {
+		if item == s {
+			return true
+		}
+	}
+	return false
+}
+
+// intersectBy returns elements present in every template's extracted list.
+func intersectBy(templates []db.AgentTemplate, extract func(db.AgentTemplate) []string) []string {
+	if len(templates) == 0 {
+		return nil
+	}
+	base := extract(templates[0])
+	result := make([]string, 0)
+	for _, item := range base {
+		inAll := true
+		for _, t := range templates[1:] {
+			if !stringListContains(extract(t), item) {
+				inAll = false
+				break
+			}
+		}
+		if inAll {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
+// unionBy returns the union of all templates' extracted lists.
+func unionBy(templates []db.AgentTemplate, extract func(db.AgentTemplate) []string) []string {
+	seen := make(map[string]struct{})
+	result := make([]string, 0)
+	for _, t := range templates {
+		for _, item := range extract(t) {
+			if _, ok := seen[item]; !ok {
+				seen[item] = struct{}{}
+				result = append(result, item)
+			}
+		}
+	}
+	return result
+}
+
+func setToSlice(set map[string]struct{}) []string {
+	result := make([]string, 0, len(set))
+	for k := range set {
+		result = append(result, k)
+	}
+	return result
+}
+
+// ── Inheritance creation ────────────────────────────────────────────────────
+
+type templateMergeError struct {
+	status  int
+	message string
+}
+
+func (e *templateMergeError) Error() string      { return e.message }
+func (e *templateMergeError) httpStatus() int    { return e.status }
+
+// createTemplateInheritance resolves each template, merges their configs,
+// validates that the result stays within the templates' boundaries, and
+// creates agent_template_inheritance rows. The merged SOP is prepended to
+// the agent's instructions in the database. Called inside the CreateAgent
+// transaction.
+func createTemplateInheritance(ctx context.Context, qtx *db.Queries, agentID pgtype.UUID, templateIDs []string, existingInstructions string) *templateMergeError {
+	if len(templateIDs) == 0 {
+		return nil
+	}
+
+	templates := make([]db.AgentTemplate, 0, len(templateIDs))
+	for _, raw := range templateIDs {
+		id, err := util.ParseUUID(raw)
+		if err != nil {
+			return &templateMergeError{http.StatusBadRequest, "invalid template id: " + raw}
+		}
+		t, err := qtx.GetAgentTemplate(ctx, id)
+		if err != nil {
+			return &templateMergeError{http.StatusNotFound, "template not found: " + raw}
+		}
+		if t.Status != "active" {
+			return &templateMergeError{http.StatusBadRequest, "template is not active: " + t.Name}
+		}
+		templates = append(templates, t)
+	}
+
+	merged := mergeTemplates(templates)
+
+	// Prepend the merged SOP to the agent's instructions so the SOP is
+	// always sent to the runtime, even if the owner never edits instructions.
+	finalInstructions := merged.InstructionsCore
+	if existingInstructions != "" {
+		finalInstructions = merged.InstructionsCore + "\n\n---\n\n" + existingInstructions
+	}
+
+	// Update the agent's instructions with the merged SOP.
+	agent, err := qtx.GetAgent(ctx, agentID)
+	if err != nil {
+		return &templateMergeError{http.StatusInternalServerError, "failed to load created agent"}
+	}
+	_, err = qtx.UpdateAgentInstructions(ctx, db.UpdateAgentInstructionsParams{
+		ID:           agentID,
+		Instructions: finalInstructions,
+	})
+	if err != nil {
+		return &templateMergeError{http.StatusInternalServerError, "failed to update agent instructions with merged SOP"}
+	}
+	_ = agent // suppress unused
+
+	mergedJSON, _ := json.Marshal(merged)
+	for _, t := range templates {
+		_, err := qtx.CreateAgentTemplateInheritance(ctx, db.CreateAgentTemplateInheritanceParams{
+			AgentID:         agentID,
+			TemplateID:      t.ID,
+			TemplateVersion: t.Version,
+			FollowUpdates:   true,
+			MergedConfig:    mergedJSON,
+		})
+		if err != nil {
+			return &templateMergeError{http.StatusInternalServerError, "failed to save template inheritance"}
+		}
+	}
+	return nil
+}

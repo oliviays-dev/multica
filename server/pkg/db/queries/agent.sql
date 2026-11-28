@@ -2927,3 +2927,6 @@ SELECT (
         WHERE w.issue_id = @issue_id::uuid AND w.source_task_id = @task_id::uuid AND w.enabled
     )
 )::boolean AS passed_on;
+
+-- name: UpdateAgentInstructions :one
+UPDATE agent SET instructions = $2, updated_at = now() WHERE id = $1 RETURNING *;

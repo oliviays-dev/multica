@@ -214,3 +214,46 @@ func TestMarshalGoals(t *testing.T) {
 		t.Fatal("goals should not be null")
 	}
 }
+
+func TestDetectGuardrailConflictsNoLLM(t *testing.T) {
+	// When h.LLM is nil (self-hosted without LLM credentials), the check
+	// should be skipped and return no conflict — not block the request.
+	h := &Handler{}
+	result, err := h.detectGuardrailConflicts(nil, []string{"no force push"}, "always force push")
+	if err != nil {
+		t.Fatalf("expected no error when LLM is nil, got %v", err)
+	}
+	if result.Conflict {
+		t.Fatal("expected no conflict when LLM is nil")
+	}
+}
+
+func TestDetectGuardrailConflictsEmptyInputs(t *testing.T) {
+	h := &Handler{LLM: nil}
+
+	// Empty guardrails → no conflict.
+	result, err := h.detectGuardrailConflicts(nil, nil, "some instructions")
+	if err != nil || result.Conflict {
+		t.Fatal("expected no conflict with empty guardrails")
+	}
+
+	// Empty instructions → no conflict.
+	result, err = h.detectGuardrailConflicts(nil, []string{"rule"}, "")
+	if err != nil || result.Conflict {
+		t.Fatal("expected no conflict with empty instructions")
+	}
+}
+
+func TestGuardrailConflictResultParsing(t *testing.T) {
+	raw := `{"conflict": true, "conflicts": [{"guardrail_index": 0, "guardrail_text": "no delete", "personal_snippet": "delete when asked", "conflict_reason": "permits deletion"}]}`
+	var result guardrailConflictResult
+	if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		t.Fatalf("failed to parse: %v", err)
+	}
+	if !result.Conflict || len(result.Conflicts) != 1 {
+		t.Fatalf("expected 1 conflict, got %+v", result)
+	}
+	if result.Conflicts[0].GuardrailIndex != 0 {
+		t.Fatalf("expected guardrail_index=0, got %d", result.Conflicts[0].GuardrailIndex)
+	}
+}

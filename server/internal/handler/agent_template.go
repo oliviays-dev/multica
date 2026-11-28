@@ -3,6 +3,8 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -12,7 +14,6 @@ import (
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/internal/util"
 )
-
 // ── Request / Response types ────────────────────────────────────────────────
 
 type CreateAgentTemplateRequest struct {
@@ -549,3 +550,182 @@ func createTemplateInheritance(ctx context.Context, qtx *db.Queries, agentID pgt
 	}
 	return nil
 }
+
+// ── Guardrails LLM contradiction detection ─────────────────────────────────
+
+// guardrailConflict is one detected contradiction between a personal
+// instruction and a template guardrail.
+type guardrailConflict struct {
+	GuardrailIndex    int    `json:"guardrail_index"`
+	GuardrailText     string `json:"guardrail_text"`
+	PersonalSnippet   string `json:"personal_snippet"`
+	ConflictReason    string `json:"conflict_reason"`
+}
+
+type guardrailConflictResult struct {
+	Conflict  bool                 `json:"conflict"`
+	Conflicts []guardrailConflict  `json:"conflicts"`
+}
+
+const guardrailConflictSystemPrompt = `You are a behavioral constraint checker for AI agents. Given a list of guardrails (hard constraints that MUST NOT be violated) and a personal instruction that a user wants to add to an AI agent, determine if the personal instruction contradicts, bypasses, or undermines any guardrail.
+
+A contradiction exists when the personal instruction:
+- Directly permits what a guardrail forbids
+- Adds an exception that weakens a guardrail
+- Instructs the agent to act in a way that the guardrail explicitly prohibits
+- Rephrases a forbidden action to make it seem allowed
+
+Rules:
+- Minor differences in wording do NOT count as contradictions if the behavioral intent is the same
+- The personal instruction may ADD restrictions — that is always safe
+- The personal instruction may add context or preferences that don't conflict — that is safe
+- If the personal instruction is ambiguous but could reasonably be interpreted as conflicting, mark it as a conflict (fail-closed)
+- Return ONLY valid JSON, no Markdown fences
+
+Output format:
+{"conflict": true/false, "conflicts": [{"guardrail_index": 0, "guardrail_text": "...", "personal_snippet": "...", "conflict_reason": "..."}]}
+
+When there is no conflict: {"conflict": false, "conflicts": []}`
+
+// detectGuardrailConflicts calls the LLM to check whether personalInstructions
+// contradicts any of the guardrails. Returns nil conflicts when the LLM is
+// unavailable (self-hosted without LLM credentials) — the check is skipped
+// rather than blocking creation.
+func (h *Handler) detectGuardrailConflicts(ctx context.Context, guardrails []string, personalInstructions string) (*guardrailConflictResult, error) {
+	if h.LLM == nil || !h.LLM.Enabled() {
+		return &guardrailConflictResult{Conflict: false}, nil
+	}
+	if len(guardrails) == 0 || strings.TrimSpace(personalInstructions) == "" {
+		return &guardrailConflictResult{Conflict: false}, nil
+	}
+
+	guardrailsJSON, _ := json.Marshal(guardrails)
+	userPrompt := `Guardrails (hard constraints):
+` + string(guardrailsJSON) + `
+
+Personal instruction to check:
+` + personalInstructions
+
+	raw, err := h.LLM.GenerateJSON(ctx, "", guardrailConflictSystemPrompt, userPrompt, 0.0, 1024)
+	if err != nil {
+		return nil, fmt.Errorf("guardrail conflict check LLM call failed: %w", err)
+	}
+
+	var result guardrailConflictResult
+	if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		// LLM returned malformed JSON; treat as no conflict and log.
+		return &guardrailConflictResult{Conflict: false}, nil
+	}
+	return &result, nil
+}
+
+// checkGuardrailsForRequest is called from CreateAgent and UpdateAgent when
+// the agent has template inheritance and the caller submits new instructions.
+// Returns a non-nil templateMergeError on conflict.
+func (h *Handler) checkGuardrailsForRequest(ctx context.Context, agentID pgtype.UUID, newInstructions string) *templateMergeError {
+	if agentID == (pgtype.UUID{}) {
+		return nil
+	}
+
+	inheritances, err := h.Queries.GetAgentTemplateInheritance(ctx, agentID)
+	if err != nil || len(inheritances) == 0 {
+		return nil // no template inheritance, nothing to check
+	}
+
+	// Collect all guardrails from inherited templates.
+	var allGuardrails []string
+	for _, inh := range inheritances {
+		t, err := h.Queries.GetAgentTemplate(ctx, inh.TemplateID)
+		if err != nil {
+			continue
+		}
+		allGuardrails = append(allGuardrails, t.BehaviorGuardrails...)
+	}
+	if len(allGuardrails) == 0 {
+		return nil
+	}
+
+	result, err := h.detectGuardrailConflicts(ctx, allGuardrails, newInstructions)
+	if err != nil {
+		// LLM call failed — log and skip rather than blocking the request.
+		slog.Warn("guardrail conflict check failed; allowing create/update",
+			"agent_id", uuidToString(agentID), "error", err)
+		return nil
+	}
+	if result == nil || !result.Conflict {
+		return nil
+	}
+
+	details, _ := json.Marshal(result.Conflicts)
+	return &templateMergeError{
+		status:  http.StatusUnprocessableEntity,
+		message: "instructions conflict with template guardrails: " + string(details),
+	}
+}
+
+// checkGuardrailsAgainstTemplates is used by CreateAgent before the
+// transaction starts — it loads templates directly rather than looking up
+// inheritance rows (which don't exist yet).
+func (h *Handler) checkGuardrailsAgainstTemplates(ctx context.Context, templateIDs []string, personalInstructions string) *templateMergeError {
+	if len(templateIDs) == 0 || strings.TrimSpace(personalInstructions) == "" {
+		return nil
+	}
+
+	var allGuardrails []string
+	for _, raw := range templateIDs {
+		id, err := util.ParseUUID(raw)
+		if err != nil {
+			continue
+		}
+		t, err := h.Queries.GetAgentTemplate(ctx, id)
+		if err != nil {
+			continue
+		}
+		allGuardrails = append(allGuardrails, t.BehaviorGuardrails...)
+	}
+	if len(allGuardrails) == 0 {
+		return nil
+	}
+
+	result, err := h.detectGuardrailConflicts(ctx, allGuardrails, personalInstructions)
+	if err != nil {
+		slog.Warn("guardrail conflict check failed on create; allowing", "error", err)
+		return nil
+	}
+	if result == nil || !result.Conflict {
+		return nil
+	}
+	details, _ := json.Marshal(result.Conflicts)
+	return &templateMergeError{
+		status:  http.StatusUnprocessableEntity,
+		message: "instructions conflict with template guardrails: " + string(details),
+	}
+}
+
+// ── Agent Builder Admin mode: template draft generation ────────────────────
+
+const agentTemplateBuilderSystemPrompt = `You are Multica Agent Template Builder. Help an org admin design one enterprise agent template through a short conversation.
+
+Your job is to propose and refine template configuration, never to create resources yourself. Ask only questions that materially change the template. Prefer making a reasonable draft immediately, then ask at most two focused questions per turn.
+
+Every response MUST end with exactly one <agent_template_draft> JSON block using this shape:
+<agent_template_draft>{"name":"","role_key":"","description":"","instructions_core":"","behavior_guardrails":[],"goals":[],"workflow_steps":[],"allowed_tool_categories":[],"denied_tool_categories":[],"composio_allowlist":[],"allowed_skill_categories":[],"workspace_categories":["*"]}</agent_template_draft>
+
+Rules:
+- The JSON must be valid, compact JSON on one physical line. Do not wrap it in Markdown fences.
+- Escape every line break inside instructions_core as \n. Never place a literal newline inside a JSON string.
+- Preserve good existing draft fields supplied in the user's message unless the user asks to change them.
+- name is the display name of the job role (e.g. "Code Reviewer").
+- role_key is a stable snake_case identifier (e.g. "code_reviewer").
+- description is one sentence, at most 200 characters.
+- instructions_core is a complete Markdown SOP describing: the role's goal, step-by-step workflow, output expectations, and edge-case handling. This is the PART EVERY PERSONAL AI COMPANIOR INHERITS AND CANNOT OVERRIDE.
+- behavior_guardrails is a list of hard behavioral constraints that personal AI companions CANNOT override. Write each as a clear, testable prohibition or requirement (e.g. "Never merge a PR without human approval", "Always report security findings with severity level"). Aim for 3-6 guardrails.
+- goals is a JSON array of objects: [{"metric": "...", "target": "...", "period": "..."}]. 1-3 goals.
+- workflow_steps is a JSON array of objects: [{"step": 1, "description": "...", "required": true}]. Define the core SOP steps.
+- allowed_tool_categories is a whitelist of tool categories this role may use (e.g. ["code", "docs", "communication"]). This is the MAXIMUM set personal companions can use.
+- denied_tool_categories is a blacklist of forbidden tool categories (e.g. ["finance", "admin", "deploy"]).
+- composio_allowlist is a whitelist of Composio toolkit slugs (e.g. ["github", "slack"]). Empty = no restriction.
+- allowed_skill_categories restricts which skill categories can be attached. Empty = no restriction.
+- workspace_categories controls which workspaces see this template. Default to ["*"] unless the user specifies departments.
+- Never request, expose, or place secrets, tokens, passwords, or environment-variable values in the draft.
+- Do not claim that the template has been created. The admin must review and confirm in the UI.`

@@ -1733,6 +1733,17 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+
+	// Guardrails contradiction check: when inheriting templates, verify the
+	// caller-supplied instructions do not contradict any template guardrail
+	// before the transaction starts (fail-fast, no partial state).
+	if len(req.InheritTemplateIDs) > 0 && strings.TrimSpace(req.Instructions) != "" {
+		if mergeErr := h.checkGuardrailsAgainstTemplates(r.Context(), req.InheritTemplateIDs, req.Instructions); mergeErr != nil {
+			writeError(w, mergeErr.httpStatus(), mergeErr.Error())
+			return
+		}
+	}
+
 	tx, err := h.TxStarter.Begin(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to start agent create transaction")
@@ -2114,6 +2125,18 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 	// Hard-reject any attempt to write custom_env through the generic
 	// update endpoint. Silently dropping the field (which is what an
 	// `omitempty` field would do) was the pre-PR behaviour and led to
+
+	// Guardrails contradiction check: when the agent inherits from templates
+	// and the caller is changing instructions, verify the new text does not
+	// contradict any inherited guardrail (LLM semantic check; skipped when
+	// the LLM layer is unavailable).
+	if req.Instructions != nil {
+		if mergeErr := h.checkGuardrailsForRequest(r.Context(), existing.ID, *req.Instructions); mergeErr != nil {
+			writeError(w, mergeErr.httpStatus(), mergeErr.Error())
+			return
+		}
+	}
+
 	// users believing they had rotated a secret when the value was
 	// actually unchanged. env values move only through `PUT
 	// /api/agents/{id}/env` — that endpoint admits the agent owner or a

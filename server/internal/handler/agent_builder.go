@@ -44,6 +44,11 @@ Rules:
 - Do not claim that the agent has been created. The user must review and confirm the draft in the UI.`
 
 type CreateAgentBuilderSessionRequest struct {
+	// Mode selects the builder variant: "" (default) for personal agent
+	// creation or "template" for Admin template drafting. Controls the
+	// system prompt and the system_key prefix so the two variants cannot
+	// be confused at the protocol level.
+	Mode string `json:"mode,omitempty"`
 	RuntimeID string `json:"runtime_id"`
 	Model     string `json:"model,omitempty"`
 }
@@ -128,10 +133,10 @@ func (h *Handler) CreateAgentBuilderSession(w http.ResponseWriter, r *http.Reque
 		RuntimeMode:  runtime.RuntimeMode,
 		RuntimeID:    runtime.ID,
 		OwnerID:      ownerUUID,
-		Instructions: agentBuilderInstructions,
+		Instructions: builderInstructionsForMode(req.Mode),
 		Model:        pgtype.Text{String: model, Valid: model != ""},
 		SystemKey: pgtype.Text{
-			String: agentBuilderSystemKeyPrefix + flowID,
+			String: builderSystemKeyPrefixForMode(req.Mode) + flowID,
 			Valid:  true,
 		},
 	})
@@ -556,4 +561,24 @@ func isAgentBuilderCarrier(agent db.Agent) bool {
 	return agent.Kind == "system" &&
 		agent.SystemKey.Valid &&
 		strings.HasPrefix(agent.SystemKey.String, agentBuilderSystemKeyPrefix)
+}
+
+// builderInstructionsForMode returns the system prompt for the requested
+// builder variant. Empty mode (or "agent") produces the personal-agent
+// prompt; "template" produces the Admin template draft prompt.
+func builderInstructionsForMode(mode string) string {
+	if mode == "template" {
+		return agentTemplateBuilderSystemPrompt
+	}
+	return agentBuilderInstructions
+}
+
+// builderSystemKeyPrefixForMode returns the system_key prefix for the
+// requested builder variant so template sessions and agent sessions are
+// distinguishable at the DB level.
+func builderSystemKeyPrefixForMode(mode string) string {
+	if mode == "template" {
+		return "agent_template_builder:"
+	}
+	return agentBuilderSystemKeyPrefix
 }

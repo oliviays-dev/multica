@@ -21,6 +21,9 @@ import { useT } from "../../i18n";
 import { ProviderLogo } from "../../runtimes/components/provider-logo";
 import { splitRuntimeName } from "../../runtimes/components/runtime-machines";
 import { AgentConfigurationPanel } from "./agent-configuration-panel";
+import { TemplatePicker } from "./template-picker";
+import { MergeEditor } from "./merge-editor";
+import type { MergeSuggestionResponse } from "@multica/core/agents/templates";
 import { CreateAgentFooter } from "./create-agent-footer";
 import { AgentCreateChip, AgentCreateShell } from "./create-shell";
 import { createPathWithParams } from "./squad-param";
@@ -144,6 +147,11 @@ export function ManualCreateAgentPage() {
       : navigation.push(squadId ? paths.squadDetail(squadId) : paths.agents());
 
   // Hands the current draft to a builder conversation on the same runtime.
+  // Template inheritance mode: when active, the form area shows the
+  // template picker and merge editor instead of the manual configuration.
+  const [templateMode, setTemplateMode] = useState(false);
+  const [mergeSuggestion, setMergeSuggestion] = useState<MergeSuggestionResponse | null>(null);
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
   const [startingAi, setStartingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const runtime = form.selectedRuntime;
@@ -233,6 +241,10 @@ export function ManualCreateAgentPage() {
                     disabled={startingAi}
                     onClick={() => void askAi()}
                   >
+                  <Button variant="outline" onClick={() => setTemplateMode(true)}>
+                    Use a template
+                  </Button>
+
                     {startingAi ? (
                       <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
                     ) : (
@@ -249,6 +261,33 @@ export function ManualCreateAgentPage() {
               ) : null}
             </div>
           ) : null}
+          {templateMode ? (
+            mergeSuggestion ? (
+              <MergeEditor
+                suggestion={mergeSuggestion}
+                templateIds={selectedTemplateIds}
+                onConfirm={(ids, instructions) => {
+                  form.setDraft((d) => ({ ...d, instructions, inheritTemplateIds: ids }));
+                  setTemplateMode(false);
+                }}
+                onBack={() => {
+                  if (mergeSuggestion) {
+                    setMergeSuggestion(null);
+                  } else {
+                    setTemplateMode(false);
+                  }
+                }}
+              />
+            ) : (
+              <TemplatePicker
+                onConfirm={(ids, suggestion) => {
+                  setSelectedTemplateIds(ids);
+                  setMergeSuggestion(suggestion);
+                }}
+                onBack={() => setTemplateMode(false)}
+              />
+            )
+          ) : (
           <AgentConfigurationPanel
             draft={form.draft}
             onChange={form.setDraft}
@@ -271,8 +310,9 @@ export function ManualCreateAgentPage() {
               )
             }
           />
-        </div>
+          )}
       </div>
+        </div>
       <CreateAgentFooter
         stepIndex={duplicateId ? undefined : 2}
         canCreate={canCreate}

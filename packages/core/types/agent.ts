@@ -793,6 +793,10 @@ export interface CreateAgentRequest {
   template?: string;
   /** Workspace skill IDs attached atomically with the agent row. */
   skill_ids?: string[];
+  /** Agent template IDs this agent inherits from. The backend merges the
+   *  templates and prepends the merged SOP to the agent instructions. */
+  inherit_template_ids?: string[];
+
 }
 
 export interface AgentBuilderSession {

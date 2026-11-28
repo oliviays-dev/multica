@@ -23,6 +23,7 @@ const draft = (): AgentDraft => ({
   thinkingLevel: "high",
   serviceTier: "priority",
   skillIds: new Set(["skill-1", "skill-2"]),
+  inheritTemplateIds: [],
   permissionScope: "members",
   memberIds: new Set(["member-1"]),
   teamIds: new Set(["team-1"]),

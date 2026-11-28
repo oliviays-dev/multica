@@ -39,6 +39,8 @@ export interface AgentDraft {
   /** Runtime-native execution tier (Codex Speed), scoped to `model`. */
   serviceTier: string;
   skillIds: Set<string>;
+  /** Template IDs to inherit from; empty for manually authored agents. */
+  inheritTemplateIds: string[];
   permissionScope: AgentPermissionScope;
   memberIds: Set<string>;
   /** Team grants are not editable in this form yet, but duplicates must preserve them. */
@@ -57,6 +59,7 @@ export const EMPTY_AGENT_DRAFT: AgentDraft = {
   thinkingLevel: "",
   serviceTier: "",
   skillIds: new Set(),
+  inheritTemplateIds: [],
   permissionScope: "private",
   memberIds: new Set(),
   teamIds: new Set(),
@@ -267,6 +270,7 @@ export function buildCreateAgentRequest(options: {
       draft.permissionScope === "private" ? "private" : "public_to",
     invocation_targets: buildInvocationTargets(draft),
     skill_ids: [...draft.skillIds],
+    inherit_template_ids: draft.inheritTemplateIds.length > 0 ? draft.inheritTemplateIds : undefined,
     template,
   };
   if (duplicateSource) {

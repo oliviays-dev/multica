@@ -79,6 +79,7 @@ const baseDraft: AgentDraft = {
   thinkingLevel: "",
   serviceTier: "",
   skillIds: new Set(),
+  inheritTemplateIds: [],
   permissionScope: "private",
   memberIds: new Set(),
   teamIds: new Set(),

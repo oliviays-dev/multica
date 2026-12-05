@@ -38,7 +38,7 @@ INSERT INTO doc (
     $1, $2, $3, $4,
     $5, $6, $5, $6
 )
-RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at
+RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id
 `
 
 type CreateDocParams struct {
@@ -74,6 +74,7 @@ func (q *Queries) CreateDoc(ctx context.Context, arg CreateDocParams) (Doc, erro
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -240,7 +241,7 @@ func (q *Queries) DeleteWorkspaceDocs(ctx context.Context, workspaceID pgtype.UU
 }
 
 const getDoc = `-- name: GetDoc :one
-SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at FROM doc
+SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id FROM doc
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -266,12 +267,13 @@ func (q *Queries) GetDoc(ctx context.Context, arg GetDocParams) (Doc, error) {
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
 
 const getDocByIDForUpdate = `-- name: GetDocByIDForUpdate :one
-SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at FROM doc WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id FROM doc WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetDocByIDForUpdate(ctx context.Context, id pgtype.UUID) (Doc, error) {
@@ -291,6 +293,7 @@ func (q *Queries) GetDocByIDForUpdate(ctx context.Context, id pgtype.UUID) (Doc,
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -390,7 +393,7 @@ func (q *Queries) GetDocForCollab(ctx context.Context, id pgtype.UUID) (GetDocFo
 }
 
 const getDocForUpdate = `-- name: GetDocForUpdate :one
-SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at FROM doc
+SELECT id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id FROM doc
 WHERE id = $1 AND workspace_id = $2
 FOR UPDATE
 `
@@ -417,6 +420,7 @@ func (q *Queries) GetDocForUpdate(ctx context.Context, arg GetDocForUpdateParams
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -749,7 +753,8 @@ func (q *Queries) ListDocVersions(ctx context.Context, arg ListDocVersionsParams
 const listDocs = `-- name: ListDocs :many
 SELECT id, workspace_id, folder_id, title, revision, version_count,
 created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at
-FROM doc WHERE workspace_id = $1 ORDER BY lower(title), created_at
+FROM doc WHERE workspace_id = $1 AND project_id IS NULL
+ORDER BY lower(title), created_at
 `
 
 type ListDocsRow struct {
@@ -767,6 +772,8 @@ type ListDocsRow struct {
 	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
+// Project memory docs (project_id set) are project state, not knowledge base
+// content; the project memory panel reads them through its own endpoint.
 func (q *Queries) ListDocs(ctx context.Context, workspaceID pgtype.UUID) ([]ListDocsRow, error) {
 	rows, err := q.db.Query(ctx, listDocs, workspaceID)
 	if err != nil {
@@ -903,7 +910,7 @@ func (q *Queries) MergeDocEditIntoVersion(ctx context.Context, arg MergeDocEditI
 const moveDoc = `-- name: MoveDoc :one
 UPDATE doc SET folder_id = $1
 WHERE id = $2 AND workspace_id = $3
-RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at
+RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id
 `
 
 type MoveDocParams struct {
@@ -931,6 +938,7 @@ func (q *Queries) MoveDoc(ctx context.Context, arg MoveDocParams) (Doc, error) {
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -1067,7 +1075,7 @@ UPDATE doc SET
     updated_by_id = $5,
     updated_at = now()
 WHERE id = $6 AND workspace_id = $7
-RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at
+RETURNING id, workspace_id, folder_id, title, content, revision, version_count, created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at, project_id
 `
 
 type UpdateDocContentParams struct {
@@ -1105,6 +1113,7 @@ func (q *Queries) UpdateDocContent(ctx context.Context, arg UpdateDocContentPara
 		&i.UpdatedByID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }

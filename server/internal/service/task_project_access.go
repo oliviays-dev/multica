@@ -15,9 +15,9 @@ import (
 )
 
 // ErrProjectAccessDenied refuses a run that would read a private project
-// (MUL-8472) its human (originator, else accountable user) or its agent's
-// owner cannot see. An agent has no project access of its own: a run reads a
-// private project only when both of those people can.
+// (MUL-8472) that its human trigger or its explicitly authorized agent cannot
+// see. The owner membership is part of agent effectiveness; it no longer
+// grants the agent blanket access to every project the owner can see.
 var ErrProjectAccessDenied = errors.New("the run's member or the agent's owner cannot access this private project")
 
 // guardRunProjectAccess is the enqueue-time check behind ErrProjectAccessDenied
@@ -42,8 +42,8 @@ func (s *TaskService) guardQuickCreateProjectAccess(ctx context.Context, workspa
 }
 
 // guardRunProjectsAccess refuses the run when any of projectIDs is a private
-// project the run's human or the agent's owner cannot see. Projects that are
-// not private pass after one read each.
+// project the run's human or the explicitly authorized agent cannot see.
+// Projects that are not private pass after one read each.
 func (s *TaskService) guardRunProjectsAccess(ctx context.Context, workspaceID pgtype.UUID, agent db.Agent, originatorUserID, accountableUserID pgtype.UUID, projectIDs ...pgtype.UUID) error {
 	var private []pgtype.UUID
 	for _, projectID := range projectIDs {
@@ -71,7 +71,7 @@ func (s *TaskService) guardRunProjectsAccess(ctx context.Context, workspaceID pg
 	if !human.Valid {
 		human = accountableUserID
 	}
-	hidden, err := projectaccess.ForPrincipals(ctx, s.Queries, workspaceID, human, agent.OwnerID)
+	hidden, err := projectaccess.ForAgentPrincipals(ctx, s.Queries, workspaceID, agent.ID, human)
 	if err != nil {
 		return fmt.Errorf("resolve project access: %w", err)
 	}

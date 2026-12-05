@@ -11,6 +11,69 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addProjectAgentMembers = `-- name: AddProjectAgentMembers :many
+INSERT INTO project_agent_member
+    (workspace_id, project_id, agent_id, added_by_type, added_by_id)
+SELECT a.workspace_id, $1::uuid, a.id,
+       $2::text, $3::uuid
+FROM agent a
+JOIN member m ON m.workspace_id = a.workspace_id
+    AND m.user_id = a.owner_id
+    AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = $1::uuid
+    AND pm.user_id = a.owner_id
+WHERE a.workspace_id = $4
+  AND a.archived_at IS NULL
+  AND a.owner_id IS NOT NULL
+  AND a.id = ANY($5::uuid[])
+ON CONFLICT (project_id, agent_id) DO NOTHING
+RETURNING workspace_id, project_id, agent_id, added_by_type, added_by_id, created_at
+`
+
+type AddProjectAgentMembersParams struct {
+	ProjectID   pgtype.UUID   `json:"project_id"`
+	AddedByType string        `json:"added_by_type"`
+	AddedByID   pgtype.UUID   `json:"added_by_id"`
+	WorkspaceID pgtype.UUID   `json:"workspace_id"`
+	AgentIds    []pgtype.UUID `json:"agent_ids"`
+}
+
+// Insert only agents that can currently be effective: same workspace,
+// unarchived, and owned by a non-guest project member. Existing rows are left
+// untouched. The caller compares returned rows to reject ineligible ids.
+func (q *Queries) AddProjectAgentMembers(ctx context.Context, arg AddProjectAgentMembersParams) ([]ProjectAgentMember, error) {
+	rows, err := q.db.Query(ctx, addProjectAgentMembers,
+		arg.ProjectID,
+		arg.AddedByType,
+		arg.AddedByID,
+		arg.WorkspaceID,
+		arg.AgentIds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProjectAgentMember{}
+	for rows.Next() {
+		var i ProjectAgentMember
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ProjectID,
+			&i.AgentID,
+			&i.AddedByType,
+			&i.AddedByID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const addProjectMembers = `-- name: AddProjectMembers :many
 INSERT INTO project_member (workspace_id, project_id, user_id, added_by)
 SELECT m.workspace_id, $1::uuid, m.user_id, $2::uuid
@@ -165,6 +228,43 @@ func (q *Queries) CountProjectsUserIsNotMemberOf(ctx context.Context, arg CountP
 	return column_1, err
 }
 
+const deleteProjectAgentMember = `-- name: DeleteProjectAgentMember :execrows
+DELETE FROM project_agent_member
+WHERE project_id = $1
+  AND workspace_id = $2
+  AND agent_id = $3
+`
+
+type DeleteProjectAgentMemberParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	AgentID     pgtype.UUID `json:"agent_id"`
+}
+
+func (q *Queries) DeleteProjectAgentMember(ctx context.Context, arg DeleteProjectAgentMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteProjectAgentMember, arg.ProjectID, arg.WorkspaceID, arg.AgentID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteProjectAgentMembersByProject = `-- name: DeleteProjectAgentMembersByProject :exec
+DELETE FROM project_agent_member
+WHERE project_id = $1
+  AND workspace_id = $2
+`
+
+type DeleteProjectAgentMembersByProjectParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) DeleteProjectAgentMembersByProject(ctx context.Context, arg DeleteProjectAgentMembersByProjectParams) error {
+	_, err := q.db.Exec(ctx, deleteProjectAgentMembersByProject, arg.ProjectID, arg.WorkspaceID)
+	return err
+}
+
 const deleteProjectMember = `-- name: DeleteProjectMember :execrows
 DELETE FROM project_member
 WHERE project_id = $1
@@ -272,6 +372,49 @@ func (q *Queries) GetProjectAccessManager(ctx context.Context, arg GetProjectAcc
 	var user_id pgtype.UUID
 	err := row.Scan(&user_id)
 	return user_id, err
+}
+
+const listAgentIDsEffectiveInProject = `-- name: ListAgentIDsEffectiveInProject :many
+SELECT pam.agent_id
+FROM project_agent_member pam
+JOIN agent a ON a.id = pam.agent_id
+    AND a.archived_at IS NULL
+    AND a.owner_id IS NOT NULL
+JOIN member m ON m.workspace_id = pam.workspace_id
+    AND m.user_id = a.owner_id
+    AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = pam.project_id
+    AND pm.user_id = a.owner_id
+WHERE pam.project_id = $1
+  AND pam.workspace_id = $2
+`
+
+type ListAgentIDsEffectiveInProjectParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+// Explicit authorizations that are effective right now. Owner membership is
+// checked at read time so owner removal/transfer and archiving take effect
+// without cascading writes.
+func (q *Queries) ListAgentIDsEffectiveInProject(ctx context.Context, arg ListAgentIDsEffectiveInProjectParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listAgentIDsEffectiveInProject, arg.ProjectID, arg.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var agent_id pgtype.UUID
+		if err := rows.Scan(&agent_id); err != nil {
+			return nil, err
+		}
+		items = append(items, agent_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAgentIDsSeenByGuest = `-- name: ListAgentIDsSeenByGuest :many
@@ -400,6 +543,55 @@ func (q *Queries) ListGuestProjects(ctx context.Context, workspaceID pgtype.UUID
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHiddenProjectIDsForAgent = `-- name: ListHiddenProjectIDsForAgent :many
+SELECT p.id
+FROM project p
+WHERE p.workspace_id = $1
+  AND p.visibility = 'private'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM project_agent_member pam
+      JOIN agent a ON a.id = pam.agent_id
+          AND a.archived_at IS NULL
+          AND a.owner_id IS NOT NULL
+      JOIN member m ON m.workspace_id = pam.workspace_id
+          AND m.user_id = a.owner_id
+          AND m.role <> 'guest'
+      JOIN project_member pm ON pm.project_id = pam.project_id
+          AND pm.user_id = a.owner_id
+      WHERE pam.project_id = p.id
+        AND pam.agent_id = $2
+  )
+`
+
+type ListHiddenProjectIDsForAgentParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	AgentID     pgtype.UUID `json:"agent_id"`
+}
+
+// Private projects this agent cannot access despite the run's human possibly
+// being able to: explicit membership, an eligible owner, and an active agent
+// must all hold.
+func (q *Queries) ListHiddenProjectIDsForAgent(ctx context.Context, arg ListHiddenProjectIDsForAgentParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listHiddenProjectIDsForAgent, arg.WorkspaceID, arg.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -565,6 +757,147 @@ func (q *Queries) ListPrivateProjectIDs(ctx context.Context, workspaceID pgtype.
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProjectAgentMembers = `-- name: ListProjectAgentMembers :many
+SELECT pam.workspace_id, pam.project_id, pam.agent_id, pam.added_by_type,
+       pam.added_by_id, pam.created_at,
+       a.name AS agent_name, a.avatar_url AS agent_avatar_url,
+       a.archived_at AS agent_archived_at, a.owner_id,
+       u.name AS owner_name, u.email AS owner_email,
+       (pm.user_id IS NOT NULL AND m.role <> 'guest') AS owner_is_project_member
+FROM project_agent_member pam
+JOIN agent a ON a.id = pam.agent_id
+LEFT JOIN "user" u ON u.id = a.owner_id
+LEFT JOIN member m ON m.workspace_id = pam.workspace_id AND m.user_id = a.owner_id
+LEFT JOIN project_member pm ON pm.project_id = pam.project_id AND pm.user_id = a.owner_id
+WHERE pam.project_id = $1
+  AND pam.workspace_id = $2
+ORDER BY pam.created_at ASC, a.name ASC, pam.agent_id ASC
+`
+
+type ListProjectAgentMembersParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+type ListProjectAgentMembersRow struct {
+	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
+	ProjectID            pgtype.UUID        `json:"project_id"`
+	AgentID              pgtype.UUID        `json:"agent_id"`
+	AddedByType          string             `json:"added_by_type"`
+	AddedByID            pgtype.UUID        `json:"added_by_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	AgentName            string             `json:"agent_name"`
+	AgentAvatarUrl       pgtype.Text        `json:"agent_avatar_url"`
+	AgentArchivedAt      pgtype.Timestamptz `json:"agent_archived_at"`
+	OwnerID              pgtype.UUID        `json:"owner_id"`
+	OwnerName            pgtype.Text        `json:"owner_name"`
+	OwnerEmail           pgtype.Text        `json:"owner_email"`
+	OwnerIsProjectMember pgtype.Bool        `json:"owner_is_project_member"`
+}
+
+// Every explicitly authorized agent for a project, including rows that are
+// currently ineffective because the agent is archived or its owner is no
+// longer a non-guest project member. The caller filters by project visibility.
+func (q *Queries) ListProjectAgentMembers(ctx context.Context, arg ListProjectAgentMembersParams) ([]ListProjectAgentMembersRow, error) {
+	rows, err := q.db.Query(ctx, listProjectAgentMembers, arg.ProjectID, arg.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectAgentMembersRow{}
+	for rows.Next() {
+		var i ListProjectAgentMembersRow
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ProjectID,
+			&i.AgentID,
+			&i.AddedByType,
+			&i.AddedByID,
+			&i.CreatedAt,
+			&i.AgentName,
+			&i.AgentAvatarUrl,
+			&i.AgentArchivedAt,
+			&i.OwnerID,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.OwnerIsProjectMember,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProjectEligibleAgents = `-- name: ListProjectEligibleAgents :many
+SELECT a.id, a.name, a.avatar_url, a.owner_id,
+       u.name AS owner_name, u.email AS owner_email,
+       ((pam.agent_id IS NOT NULL)::bool) AS is_member
+FROM agent a
+JOIN member m ON m.workspace_id = a.workspace_id
+  AND m.user_id = a.owner_id
+  AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = $1::uuid
+  AND pm.user_id = a.owner_id
+JOIN "user" u ON u.id = a.owner_id
+LEFT JOIN project_agent_member pam ON pam.project_id = $1::uuid
+  AND pam.agent_id = a.id
+WHERE a.workspace_id = $2
+  AND a.kind = 'user'
+  AND a.archived_at IS NULL
+ORDER BY u.name ASC, a.name ASC, a.id ASC
+`
+
+type ListProjectEligibleAgentsParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+type ListProjectEligibleAgentsRow struct {
+	ID         pgtype.UUID `json:"id"`
+	Name       string      `json:"name"`
+	AvatarUrl  pgtype.Text `json:"avatar_url"`
+	OwnerID    pgtype.UUID `json:"owner_id"`
+	OwnerName  string      `json:"owner_name"`
+	OwnerEmail string      `json:"owner_email"`
+	IsMember   bool        `json:"is_member"`
+}
+
+// Naming metadata for the project access picker: active user agents whose
+// owner is currently a non-guest project member. This intentionally bypasses
+// the agent invocation-visibility directory because an access manager must be
+// able to name the agent being authorized; no configuration is returned.
+func (q *Queries) ListProjectEligibleAgents(ctx context.Context, arg ListProjectEligibleAgentsParams) ([]ListProjectEligibleAgentsRow, error) {
+	rows, err := q.db.Query(ctx, listProjectEligibleAgents, arg.ProjectID, arg.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectEligibleAgentsRow{}
+	for rows.Next() {
+		var i ListProjectEligibleAgentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AvatarUrl,
+			&i.OwnerID,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.IsMember,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

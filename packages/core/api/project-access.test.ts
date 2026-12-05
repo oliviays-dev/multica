@@ -23,9 +23,9 @@ describe("project access API contracts", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ members: [member], total: 1, manager_id: 7 })));
     vi.stubGlobal("fetch", fetchMock);
     const client = new ApiClient("https://api.example.test");
-    const created = await client.createProject({ title: "Secret", visibility: "private", member_ids: ["m1"] });
+    const created = await client.createProject({ title: "Secret", visibility: "private", member_ids: ["m1"], agent_ids: ["a1"] });
     expect(created.visibility).toBe("private");
-    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toMatchObject({ visibility: "private", member_ids: ["m1"] });
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toMatchObject({ visibility: "private", member_ids: ["m1"], agent_ids: ["a1"] });
     const added = await client.addProjectMembers("p1", ["m1"]);
     expect(added.members[0]).toEqual({ ...member, avatar_url: null });
     expect(fetchMock.mock.calls[1]?.[0]).toBe("https://api.example.test/api/projects/p1/members");
@@ -39,6 +39,39 @@ describe("project access API contracts", () => {
     expect((await client.getProjectMembers("p1")).manager_id).toBe("m1");
     // A malformed manager costs the answer, not the member list.
     expect(await client.getProjectMembers("p1")).toMatchObject({ members: [{ user_id: "m1" }], manager_id: null });
+  });
+
+  it("reads explicit project agent memberships and survives malformed responses", async () => {
+    const member = {
+      project_id: "p1", agent_id: "a1", name: "Scout", avatar_url: null,
+      owner_id: "m1", owner_name: "Alice", owner_email: "alice@example.test",
+      owner_is_project_member: true, archived_at: null, added_by: null,
+      created_at: "2026-01-01T00:00:00Z",
+    };
+    const eligible = { id: "a2", name: "Mika", avatar_url: null, owner_id: "m1", owner_name: "Alice", owner_email: "alice@example.test", is_member: false };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ agents: [member], total: 1, eligible_agents: [eligible] })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ agents: "invalid", total: "invalid" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ agents: [member], total: 1, eligible_agents: [eligible] })))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(null)));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new ApiClient("https://api.example.test");
+
+    const listed = await client.listProjectAgentMembers("p1");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.example.test/api/projects/p1/agents");
+    expect(listed).toEqual({ agents: [member], total: 1, eligible_agents: [eligible] });
+    expect(await client.listProjectAgentMembers("p1")).toEqual({ agents: [], total: 0, eligible_agents: [] });
+
+    const added = await client.addProjectAgentMembers("p1", ["a2"]);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("https://api.example.test/api/projects/p1/agents");
+    expect(fetchMock.mock.calls[2]?.[1].method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[2]?.[1].body)).toEqual({ agent_ids: ["a2"] });
+    expect(added.eligible_agents).toEqual([eligible]);
+    await client.removeProjectAgentMember("p1", "a1");
+    expect(fetchMock.mock.calls[3]?.[0]).toBe("https://api.example.test/api/projects/p1/agents/a1");
+    expect(fetchMock.mock.calls[3]?.[1].method).toBe("DELETE");
+    expect(await client.listProjectAgentMembers("p1")).toEqual({ agents: [], total: 0, eligible_agents: [] });
   });
 
   it("reads the owner's overview of private projects and survives malformed rows", async () => {

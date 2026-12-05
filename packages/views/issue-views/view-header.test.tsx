@@ -116,14 +116,14 @@ describe("IssueViewHeader copy link", () => {
   it.each([
     {
       kind: "workspace",
-      title: "All issues",
+      title: "All tasks",
       pathname: "/acme/issues",
       search: "",
       expected: "/acme/issues",
     },
     {
       kind: "my",
-      title: "My issues",
+      title: "My tasks",
       pathname: "/acme/my-issues",
       search: "",
       expected: "/acme/my-issues",
@@ -148,13 +148,13 @@ describe("IssueViewHeader copy link", () => {
 describe("IssueViewHeader new issue button", () => {
   it("offers a member the new-issue button", () => {
     renderHeader("my", "header-new-issue-member", adapterFor("/acme/my-issues"));
-    expect(screen.getByRole("button", { name: "New issue" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New task" })).toBeInTheDocument();
   });
 
   it("hides the new-issue button from a guest (MUL-9420)", () => {
     viewer.guest = true;
     renderHeader("my", "header-new-issue-guest", adapterFor("/acme/my-issues"));
-    expect(screen.queryByRole("button", { name: "New issue" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New task" })).toBeNull();
   });
 });
 
@@ -181,7 +181,7 @@ describe("IssueViewHeader setup of a new view", () => {
     renderHeader("workspace", "header-setup-enter");
 
     expect(screen.getByTestId("view-setup-bar")).toHaveTextContent(
-      "No conditions yet, so this view shows every issue",
+      "No conditions yet, so this view shows every task",
     );
     expect(screen.queryByRole("menu", { name: "Filter menu" })).toBeNull();
 

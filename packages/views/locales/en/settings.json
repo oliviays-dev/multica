@@ -1,6 +1,6 @@
 {
   "issue_statuses": {
-    "title": "Issue statuses",
+    "title": "Task statuses",
     "loading": "Loading statuses...",
     "add": "Add status",
     "show_archived": "Show archived ({{count}})",
@@ -48,9 +48,9 @@
       "retry": "Retry archive",
       "title": "Archive this status?",
       "description": "\"{{name}}\" will be removed from boards and status pickers. You can view archived statuses later.",
-      "in_use_title": "Move issues before archiving",
-      "in_use": "Issues still using this status: {{count}}. Move them to another status, including done and cancelled issues, then try again.",
-      "view_issues": "View issues",
+      "in_use_title": "Move tasks before archiving",
+      "in_use": "Tasks still using this status: {{count}}. Move them to another status, including done and cancelled tasks, then try again.",
+      "view_issues": "View tasks",
       "archiving": "Archiving...",
       "cancel": "Cancel",
       "confirm": "Archive",
@@ -69,8 +69,8 @@
       "closed": "Work that will not be completed."
     },
     "built_in_descriptions": {
-      "backlog": "Parked. Assigning an issue here never starts an agent run.",
-      "todo": "Queued. Moving an issue here starts the assigned agent.",
+      "backlog": "Parked. Assigning an task here never starts an agent run.",
+      "todo": "Queued. Moving an task here starts the assigned agent.",
       "in_progress": "Actively being worked on.",
       "in_review": "Delivered, waiting on human review. Finalizes the autopilot run.",
       "blocked": "Stalled on an external dependency.",
@@ -86,7 +86,7 @@
   },
   "quick_actions": {
     "title": "Quick actions",
-    "description": "Run a preset agent and prompt from an issue's sidebar.",
+    "description": "Run a preset agent and prompt from an task's sidebar.",
     "add": "New quick action",
     "search_placeholder": "Search quick actions",
     "loading": "Loading quick actions...",
@@ -120,18 +120,18 @@
     "used_count": "Used {{count}}×",
     "create_title": "New quick action",
     "edit_title": "Edit quick action",
-    "dialog_description": "Runs as a comment on the issue, like an @mention.",
+    "dialog_description": "Runs as a comment on the task, like an @mention.",
     "field_name": "Name",
     "field_name_placeholder": "Code Review",
     "field_target": "Runs as",
     "no_target": "No agent (comment only)",
     "no_target_hint": "Posts a message without mentioning anyone.",
     "field_prompt": "Prompt",
-    "field_prompt_placeholder": "Review the code linked to this issue. Focus on correctness and edge cases.",
-    "prompt_hint": "Sent as written. The agent already sees the issue.",
-    "template_not_supported": "Variables aren’t supported yet — remove {{token}}. The agent already reads this issue.",
+    "field_prompt_placeholder": "Review the code linked to this task. Focus on correctness and edge cases.",
+    "prompt_hint": "Sent as written. The agent already sees the task.",
+    "template_not_supported": "Variables aren’t supported yet — remove {{token}}. The agent already reads this task.",
     "delete_title": "Delete this quick action?",
-    "delete_description": "It disappears from every issue sidebar. Past runs stay in the execution log. Archive instead if you may want it back."
+    "delete_description": "It disappears from every task sidebar. Past runs stay in the execution log. Archive instead if you may want it back."
   },
   "auto_save": {
     "saving": "Saving...",
@@ -177,7 +177,7 @@
     },
     "comments_title": "Comments & chat",
     "region_title": "Language & region",
-    "issue_fields_title": "Fields shown when creating issues",
+    "issue_fields_title": "Fields shown when creating tasks",
     "issue_fields": {
       "field": "Field",
       "quick": "Create with agent",
@@ -276,7 +276,7 @@
     },
     "own": {
       "title": "Make your own",
-      "description": "Ask any agent to build one in a chat or an issue, import a theme as a .zip or folder, or start from a copy of the current one."
+      "description": "Ask any agent to build one in a chat or an task, import a theme as a .zip or folder, or start from a copy of the current one."
     },
     "tools": {
       "duplicate": "Duplicate “{{name}}” as a new theme",
@@ -328,7 +328,7 @@
     },
     "content_text": {
       "title": "Content text",
-      "description": "Issue descriptions, comments, chat and documents.",
+      "description": "Task descriptions, comments, chat and documents.",
       "sample": "Descriptions and comments are read in full, so they can use a font made for reading while lists and buttons stay compact."
     },
     "code_font": {
@@ -354,7 +354,7 @@
     },
     "density": {
       "title": "Density",
-      "description": "Row height in issue lists, search and the sidebar, and spacing on the board.",
+      "description": "Row height in task lists, search and the sidebar, and spacing on the board.",
       "compact": "Compact",
       "default": "Default",
       "comfortable": "Comfortable"
@@ -399,18 +399,18 @@
     "send_enter_hint": "Shift+Enter inserts a paragraph, continues a list, or adds a code-block newline.",
     "categories": {
       "general": "General",
-      "issue": "Issue",
+      "issue": "Task",
       "navigation": "Navigation"
     },
-    "issue_scope": "Act on the issue in front of you: the one in a peek, the issues selected in a list, or the open issue.",
+    "issue_scope": "Act on the task in front of you: the one in a peek, the tasks selected in a list, or the open task.",
     "actions": {
       "openSearch": {
         "label": "Open search",
         "description": "Search content or run commands."
       },
       "createIssue": {
-        "label": "Create issue",
-        "description": "Open your preferred issue creation flow."
+        "label": "Create task",
+        "description": "Open your preferred task creation flow."
       },
       "toggleSidebar": {
         "label": "Toggle left sidebar",
@@ -425,12 +425,12 @@
         "description": "Open or close the floating chat window. Opening it focuses the message input."
       },
       "newChat": {
-        "label": "Ask Multica",
+        "label": "Ask HiTeam",
         "description": "Start a new chat in the floating chat window."
       },
       "findInIssue": {
-        "label": "Find in issue",
-        "description": "Search within the open issue detail."
+        "label": "Find in task",
+        "description": "Search within the open task detail."
       },
       "archiveInboxItem": {
         "label": "Archive notification",
@@ -438,11 +438,11 @@
       },
       "unsubscribeArchiveInboxItem": {
         "label": "Unsubscribe & archive",
-        "description": "Leave the open notification's issue and archive it. Offered on issues that are not yours or your agents'."
+        "description": "Leave the open notification's task and archive it. Offered on tasks that are not yours or your agents'."
       },
       "snoozeInboxItem": {
         "label": "Snooze notification",
-        "description": "Snooze the open inbox issue, or bring it back now if it is snoozed."
+        "description": "Snooze the open inbox task, or bring it back now if it is snoozed."
       },
       "markInboxUnread": {
         "label": "Mark notification unread",
@@ -486,11 +486,11 @@
       },
       "runIssueQuickAction": {
         "label": "Run quick action",
-        "description": "Available on a single issue when quick actions are active."
+        "description": "Available on a single task when quick actions are active."
       },
       "replyToIssue": {
         "label": "Reply",
-        "description": "Focus the open issue's comment box."
+        "description": "Focus the open task's comment box."
       },
       "showShortcuts": {
         "label": "Show keyboard shortcuts",
@@ -498,7 +498,7 @@
       },
       "send": {
         "label": "Send",
-        "description": "Also submits new issues."
+        "description": "Also submits new tasks."
       },
       "goBack": {
         "label": "Go back",
@@ -517,12 +517,12 @@
         "description": "Open workspace chat."
       },
       "goMyIssues": {
-        "label": "Go to My Issues",
-        "description": "Open issues assigned to you."
+        "label": "Go to My Tasks",
+        "description": "Open tasks assigned to you."
       },
       "goIssues": {
-        "label": "Go to Issues",
-        "description": "Open the issue list."
+        "label": "Go to Tasks",
+        "description": "Open the task list."
       },
       "goProjects": {
         "label": "Go to Projects",
@@ -581,7 +581,7 @@
       "footer_suffix": ".",
       "groups": {
         "inbox": "Inbox",
-        "issue": "Issue",
+        "issue": "Task",
         "navigation": "Navigation",
         "general": "General",
         "list": "Lists and boards",
@@ -603,13 +603,13 @@
   "chat": {
     "floating_label": "Floating chat window",
     "floating_hint": "Show the floating chat button on every page.",
-    "ask_agent_label": "Ask Multica agent",
+    "ask_agent_label": "Ask HiTeam agent",
     "ask_agent_hint": "The agent a new chat from the bottom bar starts with, in this workspace.",
     "ask_agent_last_used": "Last used"
   },
   "issue": {
     "opening": {
-      "title": "Opening issues",
+      "title": "Opening tasks",
       "click": "Clicking a card or row opens",
       "page": "Full page",
       "peek": "Side preview",
@@ -664,7 +664,7 @@
       "preferences": "Preferences",
       "appearance": "Appearance",
       "shortcuts": "Shortcuts",
-      "issue": "Issue",
+      "issue": "Task",
       "notifications": "Notifications",
       "tokens": "API tokens",
       "general": "General",
@@ -672,7 +672,7 @@
       "labs": "Labs",
       "members": "Members",
       "labels": "Labels",
-      "issue_statuses": "Issue statuses",
+      "issue_statuses": "Task statuses",
       "properties": "Properties",
       "quick_actions": "Quick actions",
       "plugins": "Plugins",
@@ -686,7 +686,7 @@
     "groups": {
       "personal": "Personal",
       "workspace": "Workspace",
-      "issues": "Issues & workflow",
+      "issues": "Tasks & workflow",
       "connections": "Connections & extensions",
       "device": "This device"
     },
@@ -751,8 +751,8 @@
       "secret_set": "Saved — enter a new value to replace it"
     },
     "scopes": {
-      "issues_read": "Read issues",
-      "issues_write": "Create and edit issues",
+      "issues_read": "Read tasks",
+      "issues_write": "Create and edit tasks",
       "comments_read": "Read comments",
       "comments_write": "Post comments",
       "tasks_read": "Read agent runs",
@@ -791,7 +791,7 @@
   },
   "properties": {
     "title": "Properties",
-    "description": "Add custom fields to issues.",
+    "description": "Add custom fields to tasks.",
     "search_placeholder": "Filter by name...",
     "new_property": "New property",
     "show_archived": "Show archived",
@@ -802,8 +802,8 @@
       "usage": "Used by",
       "updated": "Updated"
     },
-    "usage_count_one": "{{count}} issue",
-    "usage_count_other": "{{count}} issues",
+    "usage_count_one": "{{count}} task",
+    "usage_count_other": "{{count}} tasks",
     "loading": "Loading properties...",
     "empty": "No properties yet",
     "empty_hint": "For example, Severity or Environment.",
@@ -854,7 +854,7 @@
     },
     "archive_dialog": {
       "title": "Archive property?",
-      "description": "\"{{name}}\" will be hidden from pickers and filters. Existing values on issues are preserved. You can restore it later.",
+      "description": "\"{{name}}\" will be hidden from pickers and filters. Existing values on tasks are preserved. You can restore it later.",
       "cancel": "Cancel",
       "confirm": "Archive property",
       "failed": "Couldn't archive property"
@@ -862,9 +862,9 @@
   },
   "labels": {
     "title": "Labels",
-    "description": "Issue labels and skill labels are separate.",
+    "description": "Task labels and skill labels are separate.",
     "scopes": {
-      "issue": "Issues",
+      "issue": "Tasks",
       "skill": "Skills"
     },
     "search_placeholder": "Filter by name or description...",
@@ -926,13 +926,13 @@
     "description": "Choose which events reach the Inbox in the Work sidebar. A turned-off event creates no notification, and turning it back on doesn't bring back what you missed.",
     "categories": {
       "direct": "About you",
-      "issues": "Issues you subscribe to",
+      "issues": "Tasks you subscribe to",
       "projects": "Projects you subscribe to",
       "agents": "Agents"
     },
     "others_issues": {
-      "label": "Other people's issues",
-      "description": "Issues assigned to someone else or their agent that you follow because you created, commented on, or were mentioned in them. Key updates include @mentions, replies in threads you joined, and—when Status changes is on—statuses that need attention (In Review, Blocked, Done).",
+      "label": "Other people's tasks",
+      "description": "Tasks assigned to someone else or their agent that you follow because you created, commented on, or were mentioned in them. Key updates include @mentions, replies in threads you joined, and—when Status changes is on—statuses that need attention (In Review, Blocked, Done).",
       "key_updates": "Key updates only",
       "all": "All activity"
     },
@@ -942,8 +942,8 @@
       "manual_label": "Archive by hand",
       "manual_description": "From its row in the sidebar, or the top of the notification",
       "manual_value": "Anytime",
-      "auto_label": "Archive issues you handle",
-      "auto_description": "Only your own actions count. A later notification brings an issue back.",
+      "auto_label": "Archive tasks you handle",
+      "auto_description": "Only your own actions count. A later notification brings an task back.",
       "auto_presets": {
         "never": "Never",
         "completed": "When you complete it",
@@ -975,15 +975,15 @@
     "groups": {
       "assignments": {
         "label": "Assignments",
-        "description": "When you are assigned or unassigned from an issue"
+        "description": "When you are assigned or unassigned from an task"
       },
       "status_changes": {
         "label": "Status changes",
-        "description": "When an issue you follow changes status (e.g. todo, in progress, done)"
+        "description": "When an task you follow changes status (e.g. todo, in progress, done)"
       },
       "comments": {
         "label": "Comments",
-        "description": "New comments on issues you follow"
+        "description": "New comments on tasks you follow"
       },
       "squad_handoffs": {
         "label": "Include squad handoffs",
@@ -995,15 +995,15 @@
       },
       "reactions": {
         "label": "Reactions",
-        "description": "When someone reacts to an issue you created or a comment you wrote"
+        "description": "When someone reacts to an task you created or a comment you wrote"
       },
       "updates": {
         "label": "Priority & due date",
-        "description": "When priority or due date changes on issues you follow"
+        "description": "When priority or due date changes on tasks you follow"
       },
       "new_issues": {
-        "label": "New issues",
-        "description": "When an issue is created in a project you subscribe to"
+        "label": "New tasks",
+        "description": "When an task is created in a project you subscribe to"
       },
       "agent_activity": {
         "label": "Agent activity",
@@ -1015,7 +1015,7 @@
     },
     "system": {
       "title": "System notifications",
-      "label": "Show system notifications when Multica is in the background"
+      "label": "Show system notifications when HiTeam is in the background"
     },
     "browser": {
       "label": "Browser notifications",
@@ -1083,8 +1083,8 @@
     "context_label": "Agent context",
     "context_placeholder": "Background information and context for AI agents working in this workspace",
     "slug_label": "Slug",
-    "issue_prefix_label": "Issue prefix",
-    "issue_prefix_hint": "Used in issue numbers like {{example}}.",
+    "issue_prefix_label": "Task prefix",
+    "issue_prefix_hint": "Used in task numbers like {{example}}.",
     "save": "Save",
     "saving": "Saving...",
     "toast_save_failed": "Failed to save workspace settings",
@@ -1109,9 +1109,22 @@
     "slug_hint": "Part of every workspace URL. It can't be changed.",
     "copy_slug": "Copy slug",
     "copy_failed": "Couldn't copy to clipboard",
+    "organization_section": "Organization",
+    "organization_label": "Organization",
+    "organization_hint": "Create or link an organization to enable organization-level templates.",
+    "organization_not_linked": "Not linked",
+    "organization_create_label": "New organization",
+    "organization_name_label": "Organization name",
+    "organization_name_placeholder": "Acme Inc.",
+    "organization_create_action": "Create and link",
+    "organization_linking": "Linking…",
+    "organization_existing_label": "Organizations you manage",
+    "organization_link_action": "Link {{name}}",
+    "organization_linked_toast": "Workspace linked to organization",
+    "organization_link_failed": "Workspace could not be linked",
     "change_prefix": "Change prefix...",
-    "prefix_dialog_title": "Change issue prefix",
-    "prefix_dialog_description": "Every issue is renumbered, including done and cancelled ones.",
+    "prefix_dialog_title": "Change task prefix",
+    "prefix_dialog_description": "Every task is renumbered, including done and cancelled ones.",
     "prefix_new_label": "New prefix",
     "prefix_rule": "Letters and numbers only, up to 10 characters.",
     "prefix_confirm_action": "Change to {{prefix}}",
@@ -1119,7 +1132,7 @@
   },
   "delete_workspace_dialog": {
     "title": "Delete this workspace?",
-    "description": "This cannot be undone. All issues, agents, chats, and run history will be permanently removed.",
+    "description": "This cannot be undone. All tasks, agents, chats, and run history will be permanently removed.",
     "type_to_confirm_prefix": "To confirm, type",
     "type_to_confirm_suffix": " below.",
     "cancel": "Cancel",
@@ -1151,31 +1164,31 @@
     "toast_disconnect_failed": "Failed to disconnect GitHub App",
     "toast_disconnected": "GitHub App disconnected",
     "feature_pr_sidebar_label": "Pull Request sidebar",
-    "feature_pr_sidebar_description": "Show linked pull requests inside the issue detail sidebar.",
+    "feature_pr_sidebar_description": "Show linked pull requests inside the task detail sidebar.",
     "feature_co_author_label": "Co-authored-by trailer",
     "feature_co_author_description_prefix": "Append",
     "feature_co_author_description_suffix": "to commits authored by agents.",
-    "feature_auto_link_label": "Auto-link issues and PRs",
+    "feature_auto_link_label": "Auto-link tasks and PRs",
     "toast_failed": "Failed to update GitHub settings",
-    "feature_auto_link_description": "Automatically link a pull request when an issue ID appears in its branch name or title, or follows “Closes {{example}}” in its description.",
+    "feature_auto_link_description": "Automatically link a pull request when an task ID appears in its branch name or title, or follows “Closes {{example}}” in its description.",
     "status_paused": "Paused",
     "pause": "Pause GitHub features",
     "resume": "Resume GitHub features",
     "add_account": "Add account or organization",
     "disconnect_account": "Disconnect {{login}}",
     "errors": {
-      "missing_authorization": "GitHub did not return user authorization. Retry connecting and complete authorization. If it repeats for an existing installation, ask your Multica operator for help.",
+      "missing_authorization": "GitHub did not return user authorization. Retry connecting and complete authorization. If it repeats for an existing installation, ask your HiTeam operator for help.",
       "installation_not_authorized": "Use the owning GitHub account for a personal installation, or an account with admin access to every authorized repository for an organization. Select at least one repository.",
       "invalid_state": "This GitHub connection request expired or is invalid. Start the connection again from Settings → Code.",
       "incomplete_callback": "GitHub returned an incomplete connection response. Start the connection again from Settings → Code.",
       "bad_workspace": "Could not find the workspace for this connection. Open the intended workspace and retry from Settings → Code.",
-      "verification_failed": "Could not verify your GitHub installation access. Retry connecting; if it repeats, ask your Multica operator to check the GitHub App configuration.",
-      "persist_failed": "Could not save the GitHub connection. Retry from Settings → Code; if it repeats, contact your Multica operator."
+      "verification_failed": "Could not verify your GitHub installation access. Retry connecting; if it repeats, ask your HiTeam operator to check the GitHub App configuration.",
+      "persist_failed": "Could not save the GitHub connection. Retry from Settings → Code; if it repeats, contact your HiTeam operator."
     }
   },
   "vcs": {
     "section_title": "Self-hosted Git",
-    "page_description": "Connect a self-hosted Forgejo, Gitea, or GitLab instance to mirror pull requests onto issues. Each connection uses an access token; agents push branches and open PRs using the runtime's own Git credentials.",
+    "page_description": "Connect a self-hosted Forgejo, Gitea, or GitLab instance to mirror pull requests onto tasks. Each connection uses an access token; agents push branches and open PRs using the runtime's own Git credentials.",
     "connect_title": "Connect a provider instance",
     "connected_as": "Connected as {{login}}",
     "form_provider_label": "Provider",
@@ -1198,7 +1211,7 @@
     "copied": "Copied to clipboard",
     "copy_failed": "Could not copy",
     "disconnect_confirm_title": "Disconnect this provider?",
-    "disconnect_confirm_description": "Mirrored pull requests and their issue links for this connection will be removed. This cannot be undone.",
+    "disconnect_confirm_description": "Mirrored pull requests and their task links for this connection will be removed. This cannot be undone.",
     "disconnect_confirm_cancel": "Cancel",
     "disconnect_confirm_action": "Disconnect",
     "toast_connect_failed": "Could not connect to the provider",
@@ -1218,7 +1231,7 @@
   },
   "lark": {
     "section_title": "Lark",
-    "page_description": "Chat with agents in Lark or use /issue to create an issue.",
+    "page_description": "Chat with agents in Lark or use /issue to create a task.",
     "not_enabled_title": "Lark integration not enabled",
     "not_enabled_description_prefix": "Set",
     "not_enabled_description_suffix": "on the server to enable Lark bot installations.",
@@ -1284,7 +1297,7 @@
     "install_error_expired": "QR expired before authorization. Scan again.",
     "install_error_access_denied": "Install cancelled in Lark.",
     "install_error_protocol": "Lark refused the install — try again.",
-    "install_error_bot_info": "Authorized, but Multica couldn't fetch the bot's identity. Try again.",
+    "install_error_bot_info": "Authorized, but HiTeam couldn't fetch the bot's identity. Try again.",
     "install_error_conflict": "Could not save the installation. Another bot may already be bound to this agent.",
     "install_error_installer_bind": "Installed the bot, but could not bind your Lark identity. Try again or contact support.",
     "install_error_session_lost": "Install session expired or was lost. Scan again to start over.",
@@ -1298,7 +1311,7 @@
   },
   "slack": {
     "section_title": "Slack",
-    "page_description": "Chat with agents in Slack or use /issue to create an issue.",
+    "page_description": "Chat with agents in Slack or use /issue to create a task.",
     "not_enabled_title": "Slack integration not enabled",
     "not_enabled_description_prefix": "Set",
     "not_enabled_description_suffix": "on the server to enable Slack bot installations.",
@@ -1330,7 +1343,7 @@
     "agent_bot_manage_tooltip": "Open this bot's Slack workspace.",
     "byo_dialog_title": "Connect a Slack bot",
     "byo_video_cta": "Watch the setup walkthrough",
-    "byo_docs_link": "Step-by-step: connect your Multica agent to Slack",
+    "byo_docs_link": "Step-by-step: connect your HiTeam agent to Slack",
     "byo_bot_token_label": "Bot token (xoxb-)",
     "byo_app_token_label": "App-level token (xapp-)",
     "byo_submit": "Connect",
@@ -1341,8 +1354,8 @@
   },
   "dingtalk": {
     "section_title": "DingTalk",
-    "page_description": "Chat with agents in DingTalk or use /issue to create an issue.",
-    "agent_page_description": "Chat with this agent in DingTalk or use /issue to create an issue.",
+    "page_description": "Chat with agents in DingTalk or use /issue to create a task.",
+    "agent_page_description": "Chat with this agent in DingTalk or use /issue to create a task.",
     "groups_title": "Recent groups",
     "groups_description": "A group appears after a workspace member links their DingTalk account and @mentions this bot there. Groups active in the last 90 days are shown by default.",
     "groups_loading": "Loading groups...",
@@ -1360,7 +1373,7 @@
     "group_mentions_other": "{{count}} mentions",
     "group_forget": "Forget",
     "group_forget_title": "Forget this group?",
-    "group_forget_description": "Removes this group from Multica's list without deleting any messages in DingTalk.",
+    "group_forget_description": "Removes this group from HiTeam's list without deleting any messages in DingTalk.",
     "group_forget_cancel": "Cancel",
     "group_forget_confirm": "Forget group",
     "group_forget_success": "Group removed from the inventory",
@@ -1394,7 +1407,7 @@
     "agent_bot_connected_label": "Connected to DingTalk",
     "agent_bot_disconnect_tooltip": "Unbind this DingTalk bot from the Agent. The bot will stop receiving DingTalk messages.",
     "byo_dialog_title": "Connect a DingTalk bot",
-    "byo_docs_link": "Step-by-step: connect your Multica agent to DingTalk",
+    "byo_docs_link": "Step-by-step: connect your HiTeam agent to DingTalk",
     "byo_appkey_label": "AppKey (Client ID)",
     "byo_appsecret_label": "AppSecret (Client Secret)",
     "byo_submit": "Connect",
@@ -1405,7 +1418,7 @@
   },
   "wecom": {
     "section_title": "WeCom",
-    "page_description": "Chat with agents in WeCom or create issues with /issue. No public callback URL needed.",
+    "page_description": "Chat with agents in WeCom or create tasks with /issue. No public callback URL needed.",
     "not_enabled_title": "WeCom integration not enabled",
     "not_enabled_description_prefix": "Set",
     "not_enabled_description_suffix": "to enable WeCom smart bots.",
@@ -1438,7 +1451,7 @@
     "byo_secret_label": "Long-connection secret",
     "byo_secret_placeholder": "Paste the secret shown once in the console",
     "byo_bot_name_label": "Bot name in chat (optional)",
-    "byo_bot_name_placeholder": "e.g. Multica Bot",
+    "byo_bot_name_placeholder": "e.g. HiTeam Bot",
     "byo_bot_name_hint": "Only needed if the name has a space in it, so the bot can tell its own @-mention apart from the command typed after it. To change it later — including after renaming the bot in the WeCom console — disconnect this bot and connect it again.",
     "byo_submit": "Connect",
     "byo_submitting": "Connecting...",
@@ -1446,7 +1459,7 @@
     "byo_success_toast": "WeCom bot connected",
     "byo_conflict_same_workspace": "This bot is already connected to another Agent in this workspace. Disconnect it there first, then connect it here.",
     "byo_conflict_archived_agent": "This bot is connected to an archived Agent in this workspace. Restore that Agent, or disconnect its bot, before connecting it here.",
-    "byo_conflict_other_workspace": "This bot is already connected to a different Multica workspace. Disconnect it there before connecting it here.",
+    "byo_conflict_other_workspace": "This bot is already connected to a different HiTeam workspace. Disconnect it there before connecting it here.",
     "byo_rejected": "Could not connect the bot. Check the Bot ID and secret from the WeCom admin console, and that it is a smart bot with the long connection enabled.",
     "byo_credentials_rejected": "WeCom rejected this Bot ID and secret. Check both on the WeCom admin console, and that it is a smart bot with the long connection enabled.",
     "byo_credentials_unverifiable": "Couldn't reach WeCom to verify this bot. Your credentials were not changed — try again in a moment.",
@@ -1476,7 +1489,7 @@
   },
   "telegram": {
     "section_title": "Telegram",
-    "page_description": "Chat with agents in Telegram or use /issue to create an issue.",
+    "page_description": "Chat with agents in Telegram or use /issue to create a task.",
     "not_enabled_title": "Telegram integration not enabled",
     "not_enabled_description_prefix": "Set",
     "not_enabled_description_suffix": "on the server to enable Telegram bot installations.",
@@ -1495,7 +1508,7 @@
     "disconnect": "Disconnect",
     "disconnecting": "Disconnecting...",
     "disconnect_confirm_title": "Disconnect this Telegram bot?",
-    "disconnect_confirm_description": "The bot will stop receiving Telegram messages for this workspace. Chat history in Multica is kept; you can reconnect later from the same agent.",
+    "disconnect_confirm_description": "The bot will stop receiving Telegram messages for this workspace. Chat history in HiTeam is kept; you can reconnect later from the same agent.",
     "disconnect_confirm_cancel": "Cancel",
     "toast_disconnected": "Disconnected Telegram bot",
     "toast_disconnect_failed": "Disconnect failed",
@@ -1507,7 +1520,7 @@
     "agent_bot_manage_tooltip": "Open a chat with this bot in Telegram.",
     "connect_dialog_title": "Connect a Telegram bot",
     "connect_dialog_description": "Create a bot with @BotFather in Telegram, then paste its token below. The token is verified live and stored encrypted.",
-    "connect_docs_link": "Step-by-step: connect your Multica agent to Telegram",
+    "connect_docs_link": "Step-by-step: connect your HiTeam agent to Telegram",
     "bot_token_label": "Bot token",
     "connect_submit": "Connect",
     "connect_submitting": "Connecting...",
@@ -1684,11 +1697,11 @@
       "not_found_description": "This address is unavailable. Check the link or go back.",
       "tab_error_title": "Something went wrong in this tab",
       "tab_error_description": "This tab could not load. Reload it, or send a report if the problem continues.",
-      "go_to_issues": "Go to issues",
+      "go_to_issues": "Go to tasks",
       "reload_tab": "Reload tab",
       "close_tab": "Close tab",
       "report_error": "Report error",
-      "issue_unavailable_title": "Issue unavailable",
+      "issue_unavailable_title": "Task unavailable",
       "issue_unavailable_description": "This workspace is no longer available in your account.",
       "something_went_wrong": "Something went wrong",
       "reload": "Reload",
@@ -1740,7 +1753,7 @@
       },
       "member": {
         "label": "Member",
-        "description": "Create and work on issues"
+        "description": "Create and work on tasks"
       },
       "guest": {
         "label": "Guest",
@@ -1830,8 +1843,8 @@
     "status_unknown": "Status unavailable"
   },
   "pr_merge_status": {
-    "label": "After PRs merge, move the issue to",
-    "description": "Applies once every PR linked to an issue has merged, and only to merges from now on.",
+    "label": "After PRs merge, move the task to",
+    "description": "Applies once every PR linked to an task has merged, and only to merges from now on.",
     "none": "Don’t change"
   },
   "layout": {
@@ -1852,7 +1865,7 @@
   },
   "code": {
     "hosting_title": "Code hosting",
-    "pr_linking_title": "Pull requests & issues",
+    "pr_linking_title": "Pull requests & tasks",
     "github_actions": "GitHub actions"
   },
   "channels": {
@@ -1900,7 +1913,7 @@
     "title": "Ways to give agents tools",
     "current": "This page",
     "mcp": "Added by admins and shared across the workspace, then assigned per agent.",
-    "apps": "Team or personal accounts connected through Multica and added to each agent.",
+    "apps": "Team or personal accounts connected through HiTeam and added to each agent.",
     "plugins": "Installed packages that can add tools, scheduled hooks, and storage, each with its own permissions."
   },
   "weixin": {
@@ -1936,7 +1949,7 @@
     "disconnect": "Disconnect",
     "catalog_title": "Available apps",
     "catalog_label": "Apps members can add",
-    "catalog_description": "Curated apps come with reviewed default rules. All apps includes every app Multica supports; actions Multica can't classify automatically always ask first. A custom list allows only the apps you pick.",
+    "catalog_description": "Curated apps come with reviewed default rules. All apps includes every app HiTeam supports; actions HiTeam can't classify automatically always ask first. A custom list allows only the apps you pick.",
     "catalog_all": "All apps",
     "catalog_curated": "Curated only",
     "catalog_custom": "Custom list",
@@ -2099,7 +2112,7 @@
       "personal_subtitle": "Your own account. You'll sign in to the app on the next screen.",
       "team_subtitle": "A team account the whole workspace shares. You'll sign in to the app on the next screen.",
       "without_asking": "Agents can do this without asking each time",
-      "logged": "Every call an agent makes is recorded on the issue or chat it ran for.",
+      "logged": "Every call an agent makes is recorded on the task or chat it ran for.",
       "used_by": "Agents using {{app}}: {{agents}}. They'll act as this account.",
       "used_by_none": "No agent uses this app yet. Add it to an agent from the agent's page.",
       "visibility_personal": "Only runs you start use it. It also works in your other workspaces.",
@@ -2378,8 +2391,8 @@
     "open": "Open",
     "join": "Join",
     "join_title": "Join “{{title}}”?",
-    "join_description": "You will be added to this project's member list and will see its issues, comments, and attachments. Its current members will be notified.",
-    "join_description_empty": "This project has no members. You will be its only member, and will see its issues, comments, and attachments.",
+    "join_description": "You will be added to this project's member list and will see its tasks, comments, and attachments. Its current members will be notified.",
+    "join_description_empty": "This project has no members. You will be its only member, and will see its tasks, comments, and attachments.",
     "join_confirm": "Join project",
     "cancel": "Cancel",
     "toast_joined": "You joined {{title}}",

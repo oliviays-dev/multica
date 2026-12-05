@@ -861,6 +861,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				Queries: queries,
 				Logger:  slog.Default(),
 			})
+
 			// Typing indicator (MUL-3874): a 👀 reaction on the user's message
 			// while the agent works, cleared when the run finishes or fails.
 			// Best-effort; failures are logged only. Registered before the
@@ -1866,6 +1867,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		// against it. Sits in the user-scoped group for that reason: there is
 		// no workspace in the path to gate on.
 		// --- User-scoped routes (no workspace context required) ---
+		r.With(handler.RequireHumanActor).Get("/api/organizations", h.ListOrganizations)
 		r.Get("/api/theme-store/themes", h.ListStoreThemes)
 		r.Get("/api/theme-store/themes/{themeId}/package", h.GetStoreThemePackage)
 		r.Get("/api/theme-store/themes/{themeId}/screenshots/{mode}", h.GetStoreThemeScreenshot)
@@ -1930,6 +1932,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/members", h.ListMembersWithUser)
 					// Paid-feature states for read-only and upgrade UI; the
 					// server enforces on every write regardless.
+					r.Get("/organization", h.GetWorkspaceOrganization)
 					r.Get("/features", h.GetWorkspaceFeatures)
 					// The plan's member limit for upgrade UI; every admission
 					// is checked on the server regardless.
@@ -1971,6 +1974,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				// Admin-level access
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RequireWorkspaceRoleFromURL(queries, "id", "owner", "admin"))
+					r.With(handler.RequireHumanActor).Post("/organization", h.LinkWorkspaceOrganization)
 					r.Put("/", h.UpdateWorkspace)
 					r.Patch("/", h.UpdateWorkspace)
 					r.Post("/members", h.CreateInvitation)
@@ -2492,6 +2496,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/members", h.ListProjectMembers)
 					r.Post("/members", h.AddProjectMembers)
 					r.Delete("/members/{userId}", h.RemoveProjectMember)
+					r.Get("/agents", h.ListProjectAgentMembers)
+					r.Post("/agents", h.AddProjectAgentMembers)
+					r.Delete("/agents/{agentId}", h.RemoveProjectAgentMember)
 					r.Get("/subscription", h.GetProjectSubscription)
 					r.Put("/subscription", h.SubscribeToProject)
 					r.Delete("/subscription", h.UnsubscribeFromProject)
@@ -2506,6 +2513,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/memory/timeline", h.ListProjectTimeline)
 					r.Get("/memory", h.GetProjectMemory)
 					r.Post("/memory", h.CreateProjectMemory)
+					r.Post("/memory/distill", h.DistillProjectMemory)
 					r.Route("/decisions", func(r chi.Router) {
 						r.Get("/", h.ListProjectDecisions)
 						r.Post("/", h.CreateProjectDecision)
@@ -2519,6 +2527,19 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 							r.Post("/supersede", h.SupersedeProjectDecision)
 						})
 					})
+				})
+			})
+
+			// Personal workbenches
+			r.Route("/api/workbenches", func(r chi.Router) {
+				r.With(handler.RequireHumanActor).Get("/", h.ListWorkbenches)
+				r.With(handler.RequireHumanActor).Post("/", h.CreateWorkbench)
+				r.With(handler.RequireHumanActor).Post("/import", h.ImportWorkbench)
+				r.Route("/{id}", func(r chi.Router) {
+					r.With(handler.RequireHumanActor).Get("/", h.GetWorkbench)
+					r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkbench)
+					r.With(handler.RequireHumanActor).Delete("/", h.DeleteWorkbench)
+					r.With(handler.RequireHumanActor).Get("/data", h.GetWorkbenchData)
 				})
 			})
 
@@ -2632,6 +2653,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				// cannot mint an agent carrying `system_key` and thereby claim
 				// the system instruction layer. Idempotent per workspace.
 				r.Post("/mika", h.CreateMikaAgent)
+				r.Post("/generic", h.CreateGenericAgent)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetAgent)
 					r.Put("/", h.UpdateAgent)
@@ -2642,6 +2664,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/cancel-tasks", h.CancelAgentTasks)
 					r.Get("/tasks", h.ListAgentTasks)
 					r.Get("/dingtalk/groups", h.ListDingTalkGroupsForAgent)
+					r.Get("/inheritance", h.GetAgentTemplateInheritance)
 					r.Get("/skills", h.ListAgentSkills)
 					r.Put("/skills", h.SetAgentSkills)
 					r.Post("/skills/add", h.AddAgentSkills)
@@ -2667,15 +2690,16 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/env", h.GetAgentEnv)
 					r.Put("/env", h.UpdateAgentEnv)
 				})
+			})
 
 			// Enterprise agent templates (docs/product-design/agent-template-personal-companion.md).
 			r.Route("/api/agent-templates", func(r chi.Router) {
 				r.Get("/", h.ListAgentTemplates)
+				r.Post("/", h.CreateAgentTemplate)
 				r.Post("/merge-suggestions", h.MergeSuggestions)
 				r.Post("/validate-merge", h.ValidateMerge)
 				r.Get("/{templateId}", h.GetAgentTemplate)
-			})
-
+				r.Put("/{templateId}", h.UpdateAgentTemplate)
 			})
 
 			r.Route("/api/agent-builder/sessions", func(r chi.Router) {

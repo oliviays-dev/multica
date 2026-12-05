@@ -96,7 +96,8 @@ try {
   // under CDP virtual time, so every animation is paused and seeked per frame. The
   // seeked transform reaches the compositor a frame or two later; capturing sooner
   // leaves a few star pixels from the previous frame, differently on every run.
-  const W = 720, H = 256, FPS = 30, TOTAL_MS = 2500, START_MS = 100, LETTER_MS = 150, STAR_AFTER_MS = 6 * LETTER_MS + 420;
+  const W = 720, H = 256, FPS = 30, TOTAL_MS = 2500, START_MS = 100, LETTER_MS = 150;
+  const STAR_AFTER_MS = (WORDMARK.letters.findIndex((letter) => letter.star) + 1) * LETTER_MS + 420;
   const css = `@keyframes write { from { stroke-dashoffset: 1; } }
 @keyframes star-in { from { transform: scale(0) rotate(-135deg); } }
 .wl { stroke-dasharray: 1 1; animation: write .5s cubic-bezier(.65,0,.35,1) both; }

@@ -89,6 +89,9 @@ func TestBuildMetaSkillContentDocsFollowFlag(t *testing.T) {
 				t.Errorf("DocsEnabled=%v: brief contains %q = %v\n---\n%s", enabled, line, got, out)
 			}
 		}
+		if enabled && (!strings.Contains(out, "not in the task working directory") || !strings.Contains(out, "do not substitute `mkdir`")) {
+			t.Errorf("DocsEnabled brief does not distinguish Multica Docs from local workdir edits\n---\n%s", out)
+		}
 	}
 }
 

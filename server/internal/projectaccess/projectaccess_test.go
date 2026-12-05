@@ -65,6 +65,13 @@ func (fakeQuerier) ListPrivateProjectIDs(context.Context, pgtype.UUID) ([]pgtype
 	return []pgtype.UUID{p1, p2}, nil
 }
 
+func (fakeQuerier) ListHiddenProjectIDsForAgent(_ context.Context, arg db.ListHiddenProjectIDsForAgentParams) ([]pgtype.UUID, error) {
+	if arg.AgentID == uid(210) {
+		return []pgtype.UUID{p2}, nil
+	}
+	return []pgtype.UUID{p1, p2}, nil
+}
+
 func TestForPrincipals(t *testing.T) {
 	ws := uid(200)
 	for _, tc := range []struct {
@@ -117,15 +124,39 @@ func TestHiddenParamIsNilWhenNothingHidden(t *testing.T) {
 	}
 }
 
-func TestRunPrincipalsFallsBackToAccountableUser(t *testing.T) {
-	owner := uid(9)
-	got := RunPrincipals(db.AgentTaskQueue{AccountableUserID: owner}, owner)
-	if got[0] != owner || got[1] != owner {
-		t.Fatalf("owner_fallback run principals = %v", got)
+func TestAgentMembershipIntersectsWithHumanPrincipals(t *testing.T) {
+	agent := uid(210)
+	hidden, err := ForAgentMember(context.Background(), fakeQuerier{}, uid(200), uid(211))
+	if err != nil {
+		t.Fatal(err)
 	}
-	got = RunPrincipals(db.AgentTaskQueue{OriginatorUserID: p1Member, AccountableUserID: owner}, owner)
-	if got[0] != p1Member {
-		t.Fatalf("originator must win over accountable: %v", got)
+	if hidden.CanSeeProject(p1) || hidden.CanSeeProject(p2) {
+		t.Error("an agent without explicit membership must see no private project")
+	}
+
+	// fake agent 210 is explicitly authorized for p1 and dormant for p2.
+	hidden, err = ForAgentMember(context.Background(), fakeQuerier{}, uid(200), agent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hidden.CanSeeProject(p1) || hidden.CanSeeProject(p2) {
+		t.Errorf("p1 visible = %v, p2 visible = %v; want only p1", hidden.CanSeeProject(p1), hidden.CanSeeProject(p2))
+	}
+
+	hidden, err = ForAgentPrincipals(context.Background(), fakeQuerier{}, uid(200), agent, bothMember)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hidden.CanSeeProject(p1) || hidden.CanSeeProject(p2) {
+		t.Errorf("p1 visible = %v, p2 visible = %v; want only p1", hidden.CanSeeProject(p1), hidden.CanSeeProject(p2))
+	}
+
+	hidden, err = ForAgentPrincipals(context.Background(), fakeQuerier{}, uid(200), agent, p1Member)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hidden.CanSeeProject(p1) || hidden.CanSeeProject(p2) {
+		t.Errorf("p1 visible = %v, p2 visible = %v; want only p1", hidden.CanSeeProject(p1), hidden.CanSeeProject(p2))
 	}
 }
 

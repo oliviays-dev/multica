@@ -33,9 +33,13 @@ func (q *Queries) CountSquadMemberHandoffsSince(ctx context.Context, arg CountSq
 
 const createActivity = `-- name: CreateActivity :one
 INSERT INTO activity_log (
-    workspace_id, issue_id, actor_type, actor_id, action, details, id
-) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::uuid, gen_random_uuid()))
-RETURNING id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at
+    workspace_id, issue_id, project_id, actor_type, actor_id, action, details, id
+) VALUES (
+    $1, $2,
+    COALESCE((SELECT project_id FROM issue WHERE id = $2), $7::uuid),
+    $3, $4, $5, $6, COALESCE($8::uuid, gen_random_uuid())
+)
+RETURNING id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id
 `
 
 type CreateActivityParams struct {
@@ -45,9 +49,13 @@ type CreateActivityParams struct {
 	ActorID     pgtype.UUID `json:"actor_id"`
 	Action      string      `json:"action"`
 	Details     []byte      `json:"details"`
+	ProjectID   pgtype.UUID `json:"project_id"`
 	ID          pgtype.UUID `json:"id"`
 }
 
+// project_id is derived from the issue on write (migration 759), so every
+// issue activity lands on its project's timeline without touching call sites;
+// pass project_id explicitly only for project-level events with no issue.
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (ActivityLog, error) {
 	row := q.db.QueryRow(ctx, createActivity,
 		arg.WorkspaceID,
@@ -56,6 +64,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.ActorID,
 		arg.Action,
 		arg.Details,
+		arg.ProjectID,
 		arg.ID,
 	)
 	var i ActivityLog
@@ -68,12 +77,13 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		&i.Action,
 		&i.Details,
 		&i.CreatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
 
 const getActivity = `-- name: GetActivity :one
-SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM activity_log
+SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id FROM activity_log
 WHERE id = $1
 `
 
@@ -89,6 +99,7 @@ func (q *Queries) GetActivity(ctx context.Context, id pgtype.UUID) (ActivityLog,
 		&i.Action,
 		&i.Details,
 		&i.CreatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -141,8 +152,8 @@ func (q *Queries) HasSquadLeaderNoActionEvaluationForTask(ctx context.Context, a
 }
 
 const listActivitiesForIssue = `-- name: ListActivitiesForIssue :many
-SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM (
-    SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM activity_log
+SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id FROM (
+    SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id FROM activity_log
     WHERE issue_id = $1
     ORDER BY created_at DESC, id DESC
     LIMIT $2
@@ -188,6 +199,7 @@ func (q *Queries) ListActivitiesForIssue(ctx context.Context, arg ListActivities
 			&i.Action,
 			&i.Details,
 			&i.CreatedAt,
+			&i.ProjectID,
 		); err != nil {
 			return nil, err
 		}
@@ -200,7 +212,7 @@ func (q *Queries) ListActivitiesForIssue(ctx context.Context, arg ListActivities
 }
 
 const listRecentSquadHandoffs = `-- name: ListRecentSquadHandoffs :many
-SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at FROM activity_log
+SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id FROM activity_log
 WHERE issue_id = $1
   AND action = 'squad_handoff'
 ORDER BY created_at DESC, id DESC
@@ -232,6 +244,7 @@ func (q *Queries) ListRecentSquadHandoffs(ctx context.Context, arg ListRecentSqu
 			&i.Action,
 			&i.Details,
 			&i.CreatedAt,
+			&i.ProjectID,
 		); err != nil {
 			return nil, err
 		}

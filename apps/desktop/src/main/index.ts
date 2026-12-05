@@ -720,8 +720,8 @@ function createIssueWindow(context: IssueWindowContext): void {
 // lock file. Default (no env var) keeps behavior unchanged — the common
 // single-worktree case still lands at "Multica Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "Multica Canary";
+  ? `HiTeam Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : "HiTeam Canary";
 
 if (is.dev) {
   app.setName(DEV_APP_NAME);
@@ -733,7 +733,7 @@ if (is.dev) {
   // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("Multica");
+  app.setName("HiTeam");
 }
 
 // --- Protocol registration -----------------------------------------------

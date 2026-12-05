@@ -12,14 +12,25 @@ import type { AccessScope } from "../effective-access";
 // session-scoped on purpose (same rationale as the skills/autopilots view
 // stores).
 
-// Scope mixes the ownership lens (mine/all) with the archived lifecycle
-// stage. Impure on paper, but the three are mutually exclusive in practice
-// and "mine" is the historical product default; the archived view ignores
-// the ownership lens entirely (showing only *my* archived agents would hide
-// other people's archived agents with no UI to explain why).
-export type AgentsScope = "mine" | "all" | "archived";
+export const GENERIC_AGENT_SYSTEM_KEY_PREFIX = "generic_agent:";
 
-export const AGENT_SCOPES: AgentsScope[] = ["mine", "all", "archived"];
+export function isGenericAgent(agent: { system_key?: string }): boolean {
+  return (agent.system_key ?? "").startsWith(GENERIC_AGENT_SYSTEM_KEY_PREFIX);
+}
+
+// Scope mixes the ownership / generic-agent lens (mine/generic/all) with the
+// archived lifecycle stage. Impure on paper, but they are mutually exclusive
+// in practice and "all" is the product default; the archived view ignores the
+// ownership lens entirely (showing only *my* archived agents would hide other
+// people's archived agents with no UI to explain why).
+export type AgentsScope = "mine" | "generic" | "all" | "archived";
+
+export const AGENT_SCOPES: AgentsScope[] = [
+  "all",
+  "mine",
+  "generic",
+  "archived",
+];
 
 export type AgentSortField = "lastActive" | "name" | "runs" | "created";
 
@@ -86,7 +97,7 @@ export const AGENT_DEFAULT_HIDDEN_COLUMNS: AgentColumnKey[] = [
 
 /** Persist schema version. v0 hid the model column by default; v1 shows it;
  *  v2 also hides owner and access by default. */
-const AGENT_VIEW_STORE_VERSION = 2;
+const AGENT_VIEW_STORE_VERSION = 3;
 
 export interface AgentsViewState
   extends CollectionViewCore<AgentSortField, AgentColumnKey, AgentListFilters> {
@@ -108,6 +119,8 @@ export const useAgentsViewStore = createCollectionViewStore<
   // on, so un-hide it once; the user can re-hide it from the Display panel.
   // v1 → v2: a payload still on the v1 default (only "created" hidden) moves
   // to the new default; any other column choice is the user's and stays.
+  // v2 → v3: "mine" used to include workspace-provisioned generic agents;
+  // those now have their own scope, and the old default becomes "all".
   // Other persisted prefs pass through untouched.
   migrate: (persisted, version) => {
     let p = (persisted ?? {}) as Partial<AgentsViewState>;
@@ -122,18 +135,19 @@ export const useAgentsViewStore = createCollectionViewStore<
     ) {
       p = { ...p, hiddenColumns: [...AGENT_DEFAULT_HIDDEN_COLUMNS] };
     }
+    if (version < 3 && p.scope === "mine") {
+      p = { ...p, scope: "all" };
+    }
     return p;
   },
   defaultSortField: "lastActive",
   sortDefaultDirection: AGENT_SORT_DEFAULT_DIRECTION,
   defaultHiddenColumns: AGENT_DEFAULT_HIDDEN_COLUMNS,
   emptyFilters: EMPTY_AGENT_FILTERS,
-  // "mine" is the historical default — most members care about their own
-  // agents first; admins flip to "all".
-  extraState: { scope: "mine" },
+  extraState: { scope: "all" },
   // "Mine" is the clean personal view: entering it clears all filters, so
-  // Mine never carries filters. Switching to all/archived leaves filters
-  // intact (you can carry "owner = Bob" between them).
+  // Mine never carries filters. Switching to generic/all/archived leaves
+  // filters intact (you can carry "owner = Bob" between them).
   extraActions: (set) => ({
     setScope: (scope) =>
       set(

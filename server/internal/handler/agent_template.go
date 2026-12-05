@@ -7,56 +7,89 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/internal/util"
+	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
+
 // ── Request / Response types ────────────────────────────────────────────────
 
 type CreateAgentTemplateRequest struct {
-	OrganizationID         string   `json:"organization_id"`
-	WorkspaceCategories    []string `json:"workspace_categories"`
-	RoleKey                string   `json:"role_key"`
-	Name                   string   `json:"name"`
-	Description            string   `json:"description"`
-	AvatarURL              *string  `json:"avatar_url"`
-	InstructionsCore       string   `json:"instructions_core"`
-	BehaviorGuardrails     []string `json:"behavior_guardrails"`
-	Goals                  any      `json:"goals"`
-	WorkflowSteps          any      `json:"workflow_steps"`
-	AllowedToolCategories  []string `json:"allowed_tool_categories"`
-	DeniedToolCategories   []string `json:"denied_tool_categories"`
-	ComposioAllowlist      []string `json:"composio_allowlist"`
-	AllowedSkillCategories []string `json:"allowed_skill_categories"`
-	DefaultModel           string   `json:"default_model"`
-	MaxConcurrentTasks     int32    `json:"max_concurrent_tasks"`
+	WorkspaceCategories    []string                   `json:"workspace_categories"`
+	RoleKey                string                     `json:"role_key"`
+	Name                   string                     `json:"name"`
+	Description            string                     `json:"description"`
+	AvatarURL              *string                    `json:"avatar_url"`
+	InstructionsCore       string                     `json:"instructions_core"`
+	BehaviorGuardrails     []string                   `json:"behavior_guardrails"`
+	Goals                  any                        `json:"goals"`
+	WorkflowSteps          any                        `json:"workflow_steps"`
+	AllowedToolCategories  []string                   `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string                   `json:"denied_tool_categories"`
+	ComposioAllowlist      []string                   `json:"composio_allowlist"`
+	AllowedSkillCategories []string                   `json:"allowed_skill_categories"`
+	DefaultModel           string                     `json:"default_model"`
+	MaxConcurrentTasks     int32                      `json:"max_concurrent_tasks"`
+	ConversationStarters   []AgentConversationStarter `json:"conversation_starters"`
+	SkillIDs               []string                   `json:"skill_ids"`
+	PermissionScope        string                     `json:"permission_scope"`
+	MemberIDs              []string                   `json:"member_ids"`
+}
+
+type UpdateAgentTemplateRequest struct {
+	Name                   *string                     `json:"name"`
+	Description            *string                     `json:"description"`
+	AvatarURL              *string                     `json:"avatar_url"`
+	InstructionsCore       *string                     `json:"instructions_core"`
+	BehaviorGuardrails     []string                    `json:"behavior_guardrails"`
+	Goals                  any                         `json:"goals"`
+	WorkflowSteps          any                         `json:"workflow_steps"`
+	AllowedToolCategories  []string                    `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string                    `json:"denied_tool_categories"`
+	ComposioAllowlist      []string                    `json:"composio_allowlist"`
+	AllowedSkillCategories []string                    `json:"allowed_skill_categories"`
+	WorkspaceCategories    []string                    `json:"workspace_categories"`
+	DefaultModel           *string                     `json:"default_model"`
+	MaxConcurrentTasks     *int32                      `json:"max_concurrent_tasks"`
+	ConversationStarters   *[]AgentConversationStarter `json:"conversation_starters"`
+	SkillIDs               []string                    `json:"skill_ids"`
+	PermissionScope        *string                     `json:"permission_scope"`
+	MemberIDs              []string                    `json:"member_ids"`
+	Status                 *string                     `json:"status"`
 }
 
 type AgentTemplateResponse struct {
-	ID                     string   `json:"id"`
-	OrganizationID         string   `json:"organization_id"`
-	WorkspaceCategories    []string `json:"workspace_categories"`
-	RoleKey                string   `json:"role_key"`
-	Name                   string   `json:"name"`
-	Description            string   `json:"description"`
-	InstructionsCore       string   `json:"instructions_core"`
-	BehaviorGuardrails     []string `json:"behavior_guardrails"`
-	Goals                  any      `json:"goals"`
-	WorkflowSteps          any      `json:"workflow_steps"`
-	AllowedToolCategories  []string `json:"allowed_tool_categories"`
-	DeniedToolCategories   []string `json:"denied_tool_categories"`
-	ComposioAllowlist      []string `json:"composio_allowlist"`
-	AllowedSkillCategories []string `json:"allowed_skill_categories"`
-	DefaultModel           string   `json:"default_model"`
-	MaxConcurrentTasks     int32    `json:"max_concurrent_tasks"`
-	Status                 string   `json:"status"`
-	Version                int32    `json:"version"`
-	CreatedBy              string   `json:"created_by"`
-	CreatedAt              string   `json:"created_at"`
-	UpdatedAt              string   `json:"updated_at"`
+	ID                     string                     `json:"id"`
+	OrganizationID         string                     `json:"organization_id"`
+	WorkspaceCategories    []string                   `json:"workspace_categories"`
+	RoleKey                string                     `json:"role_key"`
+	Name                   string                     `json:"name"`
+	Description            string                     `json:"description"`
+	AvatarURL              *string                    `json:"avatar_url,omitempty"`
+	InstructionsCore       string                     `json:"instructions_core"`
+	BehaviorGuardrails     []string                   `json:"behavior_guardrails"`
+	Goals                  any                        `json:"goals"`
+	WorkflowSteps          any                        `json:"workflow_steps"`
+	AllowedToolCategories  []string                   `json:"allowed_tool_categories"`
+	DeniedToolCategories   []string                   `json:"denied_tool_categories"`
+	ComposioAllowlist      []string                   `json:"composio_allowlist"`
+	AllowedSkillCategories []string                   `json:"allowed_skill_categories"`
+	DefaultModel           string                     `json:"default_model"`
+	MaxConcurrentTasks     int32                      `json:"max_concurrent_tasks"`
+	ConversationStarters   []AgentConversationStarter `json:"conversation_starters"`
+	SkillIDs               []string                   `json:"skill_ids"`
+	PermissionScope        string                     `json:"permission_scope"`
+	MemberIDs              []string                   `json:"member_ids"`
+	Status                 string                     `json:"status"`
+	Version                int32                      `json:"version"`
+	CreatedBy              string                     `json:"created_by"`
+	CreatedAt              string                     `json:"created_at"`
+	UpdatedAt              string                     `json:"updated_at"`
+	IsSystem               bool                       `json:"is_system"`
 }
 
 type MergeSuggestionRequest struct {
@@ -110,10 +143,12 @@ type Violation struct {
 
 // ── Converter ───────────────────────────────────────────────────────────────
 
-func (h *Handler) templateToResponse(t db.AgentTemplate) AgentTemplateResponse {
+func templateResponse(t db.AgentTemplate) AgentTemplateResponse {
 	var goals, steps any
 	_ = json.Unmarshal(t.Goals, &goals)
 	_ = json.Unmarshal(t.WorkflowSteps, &steps)
+	conversationStarters := []AgentConversationStarter{}
+	_ = json.Unmarshal(t.ConversationStarters, &conversationStarters)
 
 	return AgentTemplateResponse{
 		ID:                     uuidToString(t.ID),
@@ -122,6 +157,7 @@ func (h *Handler) templateToResponse(t db.AgentTemplate) AgentTemplateResponse {
 		RoleKey:                t.RoleKey,
 		Name:                   t.Name,
 		Description:            t.Description,
+		AvatarURL:              optionalTextPtr(t.AvatarUrl),
 		InstructionsCore:       t.InstructionsCore,
 		BehaviorGuardrails:     t.BehaviorGuardrails,
 		Goals:                  goals,
@@ -132,11 +168,16 @@ func (h *Handler) templateToResponse(t db.AgentTemplate) AgentTemplateResponse {
 		AllowedSkillCategories: t.AllowedSkillCategories,
 		DefaultModel:           t.DefaultModel,
 		MaxConcurrentTasks:     t.MaxConcurrentTasks,
+		ConversationStarters:   conversationStarters,
+		SkillIDs:               t.SkillIds,
+		PermissionScope:        t.PermissionScope,
+		MemberIDs:              t.MemberIds,
 		Status:                 t.Status,
 		Version:                t.Version,
 		CreatedBy:              uuidToString(t.CreatedBy),
 		CreatedAt:              timestampToString(t.CreatedAt),
 		UpdatedAt:              timestampToString(t.UpdatedAt),
+		IsSystem:               t.IsSystem,
 	}
 }
 
@@ -172,6 +213,211 @@ func (h *Handler) loadTemplates(w http.ResponseWriter, r *http.Request, ids []st
 	return templates, true
 }
 
+// loadTemplateOrg resolves the workspace, requires a workspace member, and
+// returns the organization owning its template library. Organization admins
+// are checked separately by write paths.
+func (h *Handler) loadTemplateOrg(w http.ResponseWriter, r *http.Request) (pgtype.UUID, pgtype.UUID, bool) {
+	wsUUID, err := util.ParseUUID(h.resolveWorkspaceID(r))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid workspace")
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	if _, ok := h.requireWorkspaceMember(w, r, uuidToString(wsUUID), "workspace not found"); !ok {
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	org, err := h.Queries.GetOrganizationForWorkspace(r.Context(), wsUUID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "workspace is not linked to an organization")
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	return wsUUID, org.ID, true
+}
+
+// requireTemplateWorkspace authenticates a workspace member without assuming
+// the workspace belongs to an organization. Template-less workspaces still use
+// the active-list endpoint (it returns no rows) and get a clear 400 only when
+// they try to create/manage library entries.
+func (h *Handler) requireTemplateWorkspace(w http.ResponseWriter, r *http.Request) (pgtype.UUID, bool) {
+	wsUUID, err := util.ParseUUID(h.resolveWorkspaceID(r))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid workspace")
+		return pgtype.UUID{}, false
+	}
+	if _, ok := h.requireWorkspaceMember(w, r, uuidToString(wsUUID), "workspace not found"); !ok {
+		return pgtype.UUID{}, false
+	}
+	return wsUUID, true
+}
+
+func (h *Handler) organizationForWorkspace(w http.ResponseWriter, r *http.Request, wsUUID pgtype.UUID) (pgtype.UUID, bool) {
+	org, err := h.Queries.GetOrganizationForWorkspace(r.Context(), wsUUID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "workspace is not linked to an organization")
+		return pgtype.UUID{}, false
+	}
+	return org.ID, true
+}
+
+// templateLibraryAccess reports why the active list is read-only. Active
+// templates remain readable to every workspace member.
+func (h *Handler) templateLibraryAccess(r *http.Request, wsUUID pgtype.UUID) (orgLinked, canManage bool) {
+	userUUID, err := util.ParseUUID(requestUserID(r))
+	if err != nil {
+		return false, false
+	}
+	org, err := h.Queries.GetOrganizationForWorkspace(r.Context(), wsUUID)
+	if err != nil {
+		return false, false
+	}
+	orgLinked = true
+	member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
+		OrganizationID: org.ID,
+		UserID:         userUUID,
+	})
+	canManage = err == nil && (member.Role == "org_owner" || member.Role == "org_admin")
+	return orgLinked, canManage
+}
+
+// loadTemplateOrgAdmin is the gate for create/update of the shared org
+// template library. It also requires workspace membership so an org admin
+// cannot reach templates through a workspace they do not belong to.
+func (h *Handler) loadTemplateOrgAdmin(w http.ResponseWriter, r *http.Request) (pgtype.UUID, pgtype.UUID, bool) {
+	wsUUID, orgUUID, ok := h.loadTemplateOrg(w, r)
+	if !ok {
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	userUUID, err := util.ParseUUID(userID)
+	if err != nil {
+		writeError(w, http.StatusForbidden, "unrecognized caller")
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
+		OrganizationID: orgUUID,
+		UserID:         userUUID,
+	})
+	if err != nil || (member.Role != "org_owner" && member.Role != "org_admin") {
+		writeError(w, http.StatusForbidden, "org admin role required")
+		return pgtype.UUID{}, pgtype.UUID{}, false
+	}
+	return wsUUID, orgUUID, true
+}
+
+func optionalTextPtr(value pgtype.Text) *string {
+	if !value.Valid {
+		return nil
+	}
+	copied := value.String
+	return &copied
+}
+
+func stringText(value string) pgtype.Text {
+	return pgtype.Text{String: value, Valid: true}
+}
+
+func optionalText(value *string) pgtype.Text {
+	if value == nil {
+		return pgtype.Text{}
+	}
+	return stringText(*value)
+}
+
+func optionalNullableText(value *string) pgtype.Text {
+	if value == nil {
+		return pgtype.Text{}
+	}
+	return stringText(*value)
+}
+
+func optionalJSON(value any) ([]byte, error) {
+	if value == nil {
+		return nil, nil
+	}
+	return json.Marshal(value)
+}
+
+func optionalInt4(value *int32) pgtype.Int4 {
+	if value == nil {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: *value, Valid: true}
+}
+
+func optionalPgText(value *string) pgtype.Text {
+	if value == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *value, Valid: true}
+}
+
+func optionalMap[T any](value *T, fallback T) T {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
+func isTemplateStatus(status string) bool {
+	switch status {
+	case "draft", "active", "deprecated", "archived":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateTemplateAccess(permissionScope string, skillIDs, memberIDs []string) error {
+	switch permissionScope {
+	case "private", "workspace", "members":
+	default:
+		return fmt.Errorf("invalid permission_scope")
+	}
+	seen := make(map[string]struct{}, len(skillIDs)+len(memberIDs))
+	for _, values := range [][]string{skillIDs, memberIDs} {
+		for _, value := range values {
+			if value == "" {
+				return fmt.Errorf("access IDs must not be empty")
+			}
+			if _, exists := seen[value]; exists {
+				return fmt.Errorf("duplicate access ID %s", value)
+			}
+			seen[value] = struct{}{}
+			if _, err := util.ParseUUID(value); err != nil {
+				return fmt.Errorf("invalid access ID %s", value)
+			}
+		}
+	}
+	return nil
+}
+
+// sqlc encodes a nil Go slice as SQL NULL. Agent template array columns are
+// NOT NULL, so omitted editor fields must still persist as empty arrays.
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
+}
+
+func templateRoleKey(name string) string {
+	var builder strings.Builder
+	for _, char := range strings.ToLower(name) {
+		if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') {
+			builder.WriteRune(char)
+		} else if builder.Len() > 0 && !strings.HasSuffix(builder.String(), "-") {
+			builder.WriteRune('-')
+		}
+	}
+	key := strings.Trim(builder.String(), "-")
+	if key == "" {
+		key = "template"
+	}
+	return fmt.Sprintf("%s-%d", key, time.Now().UnixNano())
+}
+
 // ── Handlers ────────────────────────────────────────────────────────────────
 
 func (h *Handler) CreateAgentTemplate(w http.ResponseWriter, r *http.Request) {
@@ -180,33 +426,29 @@ func (h *Handler) CreateAgentTemplate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	userID, ok := requireUserID(w, r)
+	if req.Name == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	_, orgUUID, ok := h.loadTemplateOrgAdmin(w, r)
 	if !ok {
 		return
 	}
-	if req.Name == "" || req.RoleKey == "" {
-		writeError(w, http.StatusBadRequest, "name and role_key are required")
-		return
-	}
-	orgUUID, err := util.ParseUUID(req.OrganizationID)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid organization_id")
-		return
-	}
-	userUUID, err := util.ParseUUID(userID)
+	userUUID, err := util.ParseUUID(requestUserID(r))
 	if err != nil {
 		writeError(w, http.StatusForbidden, "unrecognized caller")
 		return
 	}
-	member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
-		OrganizationID: orgUUID,
-		UserID:         userUUID,
-	})
-	if err != nil || (member.Role != "org_owner" && member.Role != "org_admin") {
-		writeError(w, http.StatusForbidden, "org admin role required")
+	conversationStarters, err := normaliseAgentConversationStarters(req.ConversationStarters)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-
+	if err := validateTemplateAccess(req.PermissionScope, req.SkillIDs, req.MemberIDs); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	conversationStartersJSON, _ := json.Marshal(conversationStarters)
 	goalsJSON, _ := json.Marshal(req.Goals)
 	stepsJSON, _ := json.Marshal(req.WorkflowSteps)
 	cats := req.WorkspaceCategories
@@ -217,20 +459,27 @@ func (h *Handler) CreateAgentTemplate(w http.ResponseWriter, r *http.Request) {
 	t, err := h.Queries.CreateAgentTemplate(r.Context(), db.CreateAgentTemplateParams{
 		OrganizationID:         orgUUID,
 		WorkspaceCategories:    cats,
-		RoleKey:                req.RoleKey,
+		RoleKey:                templateRoleKey(req.Name),
 		Name:                   req.Name,
 		Description:            req.Description,
+		AvatarUrl:              optionalNullableText(req.AvatarURL),
 		InstructionsCore:       req.InstructionsCore,
-		BehaviorGuardrails:     req.BehaviorGuardrails,
+		BehaviorGuardrails:     nonNilStrings(req.BehaviorGuardrails),
 		Goals:                  goalsJSON,
 		WorkflowSteps:          stepsJSON,
-		AllowedToolCategories:  req.AllowedToolCategories,
-		DeniedToolCategories:   req.DeniedToolCategories,
-		ComposioAllowlist:      req.ComposioAllowlist,
-		AllowedSkillCategories: req.AllowedSkillCategories,
+		AllowedToolCategories:  nonNilStrings(req.AllowedToolCategories),
+		DeniedToolCategories:   nonNilStrings(req.DeniedToolCategories),
+		McpConfigTemplate:      []byte("null"),
+		ComposioAllowlist:      nonNilStrings(req.ComposioAllowlist),
+		AllowedSkillCategories: nonNilStrings(req.AllowedSkillCategories),
 		DefaultModel:           req.DefaultModel,
-		MaxConcurrentTasks:     req.MaxConcurrentTasks,
-		Status:                 "draft",
+		DefaultRuntimeConfig:   []byte("{}"),
+		MaxConcurrentTasks:     max(req.MaxConcurrentTasks, 1),
+		ConversationStarters:   conversationStartersJSON,
+		SkillIds:               nonNilStrings(req.SkillIDs),
+		PermissionScope:        req.PermissionScope,
+		MemberIds:              nonNilStrings(req.MemberIDs),
+		Status:                 "active",
 		Version:                1,
 		CreatedBy:              userUUID,
 	})
@@ -242,29 +491,74 @@ func (h *Handler) CreateAgentTemplate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create template")
 		return
 	}
-	writeJSON(w, http.StatusCreated, h.templateToResponse(t))
+	writeJSON(w, http.StatusCreated, templateResponse(t))
 }
 
 func (h *Handler) ListAgentTemplates(w http.ResponseWriter, r *http.Request) {
-	wsUUID, err := util.ParseUUID(h.resolveWorkspaceID(r))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid workspace")
+	wsUUID, ok := h.requireTemplateWorkspace(w, r)
+	if !ok {
 		return
 	}
+	includeInactive := r.URL.Query().Get("include_inactive") == "true"
+	if includeInactive {
+		orgUUID, orgOK := h.organizationForWorkspace(w, r, wsUUID)
+		if !orgOK {
+			return
+		}
+		userID, ok := requireUserID(w, r)
+		if !ok {
+			return
+		}
+		userUUID, err := util.ParseUUID(userID)
+		if err != nil {
+			writeError(w, http.StatusForbidden, "unrecognized caller")
+			return
+		}
+		member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
+			OrganizationID: orgUUID,
+			UserID:         userUUID,
+		})
+		if err != nil || (member.Role != "org_owner" && member.Role != "org_admin") {
+			writeError(w, http.StatusForbidden, "org admin role required")
+			return
+		}
+		templates, err := h.Queries.ListAgentTemplatesForOrg(r.Context(), orgUUID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to list templates")
+			return
+		}
+		writeTemplateList(w, templates, true, true)
+		return
+	}
+
 	templates, err := h.Queries.ListActiveAgentTemplatesForWorkspace(r.Context(), wsUUID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list templates")
 		return
 	}
+	orgLinked, canManage := h.templateLibraryAccess(r, wsUUID)
+	writeTemplateList(w, templates, orgLinked, canManage)
+}
+
+func writeTemplateList(w http.ResponseWriter, templates []db.AgentTemplate, orgLinked, canManage bool) {
 	resp := make([]AgentTemplateResponse, 0, len(templates))
 	for _, t := range templates {
-		resp = append(resp, h.templateToResponse(t))
+		resp = append(resp, templateResponse(t))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"templates": resp, "total": len(resp)})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"templates":           resp,
+		"total":               len(resp),
+		"organization_linked": orgLinked,
+		"can_manage":          canManage,
+	})
 }
 
 func (h *Handler) GetAgentTemplate(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseTemplateID(w, chi.URLParam(r, "templateId"))
+	if !ok {
+		return
+	}
+	wsUUID, ok := h.requireTemplateWorkspace(w, r)
 	if !ok {
 		return
 	}
@@ -273,7 +567,186 @@ func (h *Handler) GetAgentTemplate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "template not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, h.templateToResponse(t))
+	// System templates are global seed content. They must remain viewable from
+	// standalone workspaces, so organization linkage is checked only for
+	// organization-owned templates.
+	if t.IsSystem {
+		if t.Status == "active" {
+			writeJSON(w, http.StatusOK, templateResponse(t))
+		}
+		return
+	}
+	orgUUID, orgOK := h.organizationForWorkspace(w, r, wsUUID)
+	if !orgOK {
+		return
+	}
+	if uuidToString(t.OrganizationID) != uuidToString(orgUUID) {
+		writeError(w, http.StatusNotFound, "template not found")
+		return
+	}
+	if t.Status != "active" {
+		userID, ok := requireUserID(w, r)
+		if !ok {
+			return
+		}
+		userUUID, err := util.ParseUUID(userID)
+		if err != nil {
+			writeError(w, http.StatusForbidden, "unrecognized caller")
+			return
+		}
+		member, err := h.Queries.GetOrganizationMember(r.Context(), db.GetOrganizationMemberParams{
+			OrganizationID: orgUUID,
+			UserID:         userUUID,
+		})
+		if err != nil || (member.Role != "org_owner" && member.Role != "org_admin") {
+			writeError(w, http.StatusNotFound, "template not found")
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, templateResponse(t))
+}
+
+// UpdateAgentTemplate partially updates the shared template. Only provided
+// fields are sent from the client; version increments on every successful write.
+type AgentTemplateInheritanceResponse struct {
+	TemplateID       string `json:"template_id"`
+	TemplateName     string `json:"template_name"`
+	TemplateRoleKey  string `json:"template_role_key"`
+	TemplateVersion  int32  `json:"template_version"`
+	FollowUpdates    bool   `json:"follow_updates"`
+	ComplianceStatus string `json:"compliance_status"`
+}
+
+// GetAgentTemplateInheritance exposes only the display metadata for the
+// templates an agent was derived from. Merged prompts live on the agent;
+// callers do not need the raw merge snapshot to show provenance.
+func (h *Handler) GetAgentTemplateInheritance(w http.ResponseWriter, r *http.Request) {
+	agent, ok := h.loadAgentForUser(w, r, chi.URLParam(r, "id"))
+	if !ok {
+		return
+	}
+	workspaceID := uuidToString(agent.WorkspaceID)
+	userID := requestUserID(r)
+	actorType, actorID := h.resolveActor(r, userID, workspaceID)
+	if !h.canAccessPrivateAgent(r.Context(), agent, actorType, actorID, workspaceID) {
+		writeError(w, http.StatusForbidden, "you do not have access to this agent")
+		return
+	}
+	rows, err := h.Queries.GetAgentTemplateInheritance(r.Context(), agent.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load agent template inheritance")
+		return
+	}
+	resp := make([]AgentTemplateInheritanceResponse, 0, len(rows))
+	for _, row := range rows {
+		resp = append(resp, AgentTemplateInheritanceResponse{
+			TemplateID:       uuidToString(row.TemplateID),
+			TemplateName:     row.TemplateName,
+			TemplateRoleKey:  row.TemplateRoleKey,
+			TemplateVersion:  row.TemplateVersion,
+			FollowUpdates:    row.FollowUpdates,
+			ComplianceStatus: row.ComplianceStatus,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"inheritance": resp})
+}
+
+func (h *Handler) UpdateAgentTemplate(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseTemplateID(w, chi.URLParam(r, "templateId"))
+	if !ok {
+		return
+	}
+	var req UpdateAgentTemplateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if _, orgUUID, ok := h.loadTemplateOrgAdmin(w, r); !ok {
+		return
+	} else if req.Status != nil && !isTemplateStatus(*req.Status) {
+		writeError(w, http.StatusBadRequest, "invalid status")
+		return
+	} else if req.MaxConcurrentTasks != nil && *req.MaxConcurrentTasks < 1 {
+		writeError(w, http.StatusBadRequest, "max_concurrent_tasks must be at least 1")
+		return
+	} else if req.PermissionScope != nil {
+		switch *req.PermissionScope {
+		case "private", "workspace", "members":
+		default:
+			writeError(w, http.StatusBadRequest, "invalid permission_scope")
+			return
+		}
+	} else {
+		t, err := h.Queries.GetAgentTemplate(r.Context(), id)
+		if err != nil {
+			writeError(w, http.StatusNotFound, "template not found")
+			return
+		}
+		if uuidToString(t.OrganizationID) != uuidToString(orgUUID) {
+			writeError(w, http.StatusNotFound, "template not found")
+			return
+		}
+	}
+
+	goalsJSON, err := optionalJSON(req.Goals)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid goals")
+		return
+	}
+	stepsJSON, err := optionalJSON(req.WorkflowSteps)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid workflow_steps")
+		return
+	}
+	var conversationStartersJSON []byte
+	if req.ConversationStarters != nil {
+		starters, err := normaliseAgentConversationStarters(*req.ConversationStarters)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		conversationStartersJSON, err = json.Marshal(starters)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid conversation_starters")
+			return
+		}
+	}
+	if err := validateTemplateAccess(
+		optionalMap(req.PermissionScope, "private"),
+		req.SkillIDs,
+		req.MemberIDs,
+	); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	t, err := h.Queries.UpdateAgentTemplate(r.Context(), db.UpdateAgentTemplateParams{
+		ID:                     id,
+		Name:                   optionalText(req.Name),
+		Description:            optionalText(req.Description),
+		AvatarUrl:              optionalNullableText(req.AvatarURL),
+		InstructionsCore:       optionalText(req.InstructionsCore),
+		BehaviorGuardrails:     req.BehaviorGuardrails,
+		Goals:                  goalsJSON,
+		WorkflowSteps:          stepsJSON,
+		AllowedToolCategories:  req.AllowedToolCategories,
+		DeniedToolCategories:   req.DeniedToolCategories,
+		ComposioAllowlist:      req.ComposioAllowlist,
+		AllowedSkillCategories: req.AllowedSkillCategories,
+		WorkspaceCategories:    req.WorkspaceCategories,
+		DefaultModel:           optionalText(req.DefaultModel),
+		MaxConcurrentTasks:     optionalInt4(req.MaxConcurrentTasks),
+		ConversationStarters:   conversationStartersJSON,
+		SkillIds:               req.SkillIDs,
+		PermissionScope:        optionalPgText(req.PermissionScope),
+		MemberIds:              req.MemberIDs,
+		Status:                 optionalPgText(req.Status),
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update template")
+		return
+	}
+	writeJSON(w, http.StatusOK, templateResponse(t))
 }
 
 func (h *Handler) MergeSuggestions(w http.ResponseWriter, r *http.Request) {
@@ -483,8 +956,8 @@ type templateMergeError struct {
 	message string
 }
 
-func (e *templateMergeError) Error() string      { return e.message }
-func (e *templateMergeError) httpStatus() int    { return e.status }
+func (e *templateMergeError) Error() string   { return e.message }
+func (e *templateMergeError) httpStatus() int { return e.status }
 
 // createTemplateInheritance resolves each template, merges their configs,
 // validates that the result stays within the templates' boundaries, and
@@ -536,15 +1009,23 @@ func createTemplateInheritance(ctx context.Context, qtx *db.Queries, agentID pgt
 	_ = agent // suppress unused
 
 	mergedJSON, _ := json.Marshal(merged)
+	systemMergeJSON, _ := json.Marshal(merged)
+	overrideLogJSON, _ := json.Marshal([]any{})
+	complianceDetailsJSON, _ := json.Marshal(map[string]any{})
 	for _, t := range templates {
 		_, err := qtx.CreateAgentTemplateInheritance(ctx, db.CreateAgentTemplateInheritanceParams{
-			AgentID:         agentID,
-			TemplateID:      t.ID,
-			TemplateVersion: t.Version,
-			FollowUpdates:   true,
-			MergedConfig:    mergedJSON,
+			AgentID:               agentID,
+			TemplateID:            t.ID,
+			TemplateVersion:       t.Version,
+			FollowUpdates:         true,
+			MergedConfig:          mergedJSON,
+			SystemMergeSuggestion: systemMergeJSON,
+			OverrideLog:           overrideLogJSON,
+			ComplianceStatus:      "compliant",
+			ComplianceDetails:     complianceDetailsJSON,
 		})
 		if err != nil {
+			slog.Warn("agent template inheritance save failed", "agent_id", uuidToString(agentID), "template_id", uuidToString(t.ID), "error", err)
 			return &templateMergeError{http.StatusInternalServerError, "failed to save template inheritance"}
 		}
 	}
@@ -556,15 +1037,15 @@ func createTemplateInheritance(ctx context.Context, qtx *db.Queries, agentID pgt
 // guardrailConflict is one detected contradiction between a personal
 // instruction and a template guardrail.
 type guardrailConflict struct {
-	GuardrailIndex    int    `json:"guardrail_index"`
-	GuardrailText     string `json:"guardrail_text"`
-	PersonalSnippet   string `json:"personal_snippet"`
-	ConflictReason    string `json:"conflict_reason"`
+	GuardrailIndex  int    `json:"guardrail_index"`
+	GuardrailText   string `json:"guardrail_text"`
+	PersonalSnippet string `json:"personal_snippet"`
+	ConflictReason  string `json:"conflict_reason"`
 }
 
 type guardrailConflictResult struct {
-	Conflict  bool                 `json:"conflict"`
-	Conflicts []guardrailConflict  `json:"conflicts"`
+	Conflict  bool                `json:"conflict"`
+	Conflicts []guardrailConflict `json:"conflicts"`
 }
 
 const guardrailConflictSystemPrompt = `You are a behavioral constraint checker for AI agents. Given a list of guardrails (hard constraints that MUST NOT be violated) and a personal instruction that a user wants to add to an AI agent, determine if the personal instruction contradicts, bypasses, or undermines any guardrail.

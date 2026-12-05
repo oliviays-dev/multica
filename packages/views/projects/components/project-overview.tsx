@@ -52,6 +52,9 @@ export function ProjectTabs({
         <TabsTrigger value="activity" className={TAB_TRIGGER_CLASS}>
           {t(($) => $.detail.tab_activity)}
         </TabsTrigger>
+        <TabsTrigger value="memory" className={TAB_TRIGGER_CLASS}>
+          {t(($) => $.detail.tab_memory)}
+        </TabsTrigger>
       </TabsList>
     </Tabs>
   );

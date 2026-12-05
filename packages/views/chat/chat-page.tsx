@@ -326,6 +326,7 @@ export function ChatPage() {
         onSelectSession={handleSelect}
         onArchive={handleArchive}
         onPrefetchSession={prefetchSession}
+        onNewSession={startNewChat}
       />
     </div>
   );
@@ -405,6 +406,9 @@ export function ChatPage() {
           session={c.currentSession}
           agent={c.activeAgent}
           onArchive={handleArchive}
+          sessions={c.sessions}
+          onSelectSession={handleSelect}
+          onNewSession={c.activeAgent ? () => startNewChat(c.activeAgent) : undefined}
         />
       ) : !isCompact && !listCollapsed && c.activeSessionId ? (
         // Keep the 48px header band reserved while the active session row

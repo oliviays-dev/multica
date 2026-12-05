@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "AI 代理",
-    "new_agent": "新建 AI 代理",
+    "new_agent": "新增Bot",
     "search": "搜尋 AI 代理",
     "show_archived": "顯示已歸檔（{{count}}）→",
     "of_total": "{{visible}} / {{total}}",
@@ -9,9 +9,10 @@
     "list_load_failed_default": "獲取 AI 代理列表時出錯。",
     "try_again": "重試",
     "scope_title": {
-      "mine": "我的 AI 代理",
-      "all": "全部 AI 代理",
-      "archived": "已歸檔 AI 代理"
+      "all": "AI 機器人",
+      "mine": "我的Bot",
+      "generic": "常規Bot",
+      "archived": "已歸檔Bot"
     }
   },
   "scope": {
@@ -373,6 +374,32 @@
     },
     "configure_title": "配置 AI 代理",
     "ask_ai": "讓 AI 幫我寫",
+    "use_template": "使用範本",
+    "merge": {
+      "inherited_aria": "從範本繼承",
+      "inherited": "繼承的 SOP 與行為約束",
+      "tool_boundary_aria": "工具邊界",
+      "tool_boundary": "工具邊界（僅可收窄）",
+      "personal_aria": "補充指令",
+      "personal": "補充指令（可選）",
+      "personal_placeholder": "可補充工作風格、溝通語氣或領域要求；不能與範本行為約束衝突。",
+      "violations": "合併結果超出範本邊界",
+      "back": "返回",
+      "validating": "正在驗證…",
+      "create": "建立智能體"
+    },
+    "template_picker": {
+      "loading": "正在載入範本…",
+      "empty": "當前工作區還沒有可用範本。",
+      "intro": "選擇一個或多個要繼承的範本，之後可以在建立前調整結果。",
+      "merge_action_one": "合併 {{count}} 個範本",
+      "merge_action_other": "合併 {{count}} 個範本",
+      "generating": "正在產生合併結果…",
+      "guardrail_count_one": "{{count}} 條行為約束",
+      "guardrail_count_other": "{{count}} 條行為約束",
+      "tools": "工具：{{tools}}",
+      "version": "v{{version}}"
+    },
     "change_runtime": "更換",
     "runtime_label": "執行時",
     "runtime_loading": "正在載入執行時…",
@@ -512,12 +539,12 @@
       "intro": "告訴這個 AI 代理在每次執行時該如何運作，支援 Markdown。",
       "system_prompt_label": "指令",
       "placeholder": "定義這個 AI 代理的角色、專長和工作風格。\n\n# 示例\n你是一名專注 React 和 TypeScript 的前端工程師。\n\n## 工作風格\n- 寫小而聚焦的 PR——每個邏輯變更一個 commit\n- 優先組合而不是繼承\n- 新元件總是配單元測試\n\n## 約束\n- 未經明確批准不要修改 shared/ 下的 type\n- 遵循 features/ 中現有的元件模式",
-      "system_layer_label": "由 Multica 維護",
-      "system_layer_hint": "隨 Multica 版本更新。你無法編輯這部分，你在下面寫的內容也永遠不會被覆蓋。",
+      "system_layer_label": "由 HiTeam 維護",
+      "system_layer_hint": "隨 HiTeam 版本更新。你無法編輯這部分，你在下面寫的內容也永遠不會被覆蓋。",
       "system_layer_show": "檢視",
       "system_layer_hide": "收起",
       "workspace_notes_label": "工作區補充",
-      "workspace_notes_intro": "在下面補充你們團隊的上下文和偏好，它們會疊加在 Multica 為這個 AI 代理維護的指令之上。支援 Markdown。",
+      "workspace_notes_intro": "在下面補充你們團隊的上下文和偏好，它們會疊加在 HiTeam 為這個 AI 代理維護的指令之上。支援 Markdown。",
       "workspace_notes_placeholder": "寫下這個 AI 代理應該始終知道的上下文。\n\n# 示例\n我們的主倉庫是 github.com/acme/platform。\n即使聊天用中文，任務也一律用英文寫。\n週五不部署。",
       "mode_aria": "編輯模式",
       "mode_write": "編輯",
@@ -575,12 +602,12 @@
       "save_failed_toast": "儲存自定義引數失敗"
     },
     "mcp_config": {
-      "managed_title": "由 Multica 管理",
-      "managed_empty": "暫無由 Multica 管理的 MCP Server。",
+      "managed_title": "由 HiTeam 管理",
+      "managed_empty": "暫無由 HiTeam 管理的 MCP Server。",
       "add_action": "新增 MCP Server",
       "agent_disabled_badge": "已對該 AI 代理關閉",
       "runtime_disabled_badge": "已在執行時中關閉",
-      "runtime_overridden_badge": "已由 Multica 覆蓋",
+      "runtime_overridden_badge": "已由 HiTeam 覆蓋",
       "workspace_title": "工作區 MCP Server",
       "workspace_action_failed": "無法更新該 AI 代理的 MCP Server",
       "workspace_removed_toast": "已從該 AI 代理移除 MCP Server",
@@ -1128,5 +1155,22 @@
   "lifecycle": {
     "danger_zone": "危險操作",
     "restore_label": "恢復 AI 代理"
+  },
+  "scope_title": {
+    "all": "AI 機器人",
+    "mine": "我的Bot",
+    "generic": "常規Bot",
+    "archived": "已歸檔Bot"
+  },
+  "work_mode": {
+    "manage_mode": "管理",
+    "work_mode_label": "工作",
+    "tasks_tab": "任務清單",
+    "configuration_tab": "設定",
+    "queue_section": "執行佇列",
+    "status_section": "任務狀態",
+    "switcher_label": "檢視模式",
+    "chats_tab": "聊天",
+    "sessions_label": "{{count}} 個會話"
   }
 }

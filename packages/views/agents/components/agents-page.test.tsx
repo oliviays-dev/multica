@@ -112,7 +112,9 @@ vi.mock("@multica/core/agents/stores", () => ({
   useAgentsViewStore: (selector: (state: unknown) => unknown) =>
     selector(mocks.viewState),
   AGENT_DEFAULT_HIDDEN_COLUMNS: ["created"],
-  AGENT_SCOPES: ["mine", "all", "archived"],
+  isGenericAgent: (agent: { system_key?: string }) =>
+    (agent.system_key ?? "").startsWith("generic_agent:"),
+  AGENT_SCOPES: ["all", "mine", "generic", "archived"],
 }));
 
 vi.mock("@multica/core/api", () => ({
@@ -388,11 +390,12 @@ describe("AgentsPage header", () => {
     fireEvent.click(within(title).getByRole("button"));
     const options = screen.getAllByRole("menuitemradio");
     expect(options.map((option) => option.textContent)).toEqual([
-      "My agents2",
       "All agents2",
+      "My agents2",
+      "Generic agents0",
       "Archived agents0",
     ]);
-    fireEvent.click(options[0]!);
+    fireEvent.click(options[1]!);
     expect(mocks.viewState.setScope).toHaveBeenCalledWith("mine");
   });
 
@@ -427,6 +430,40 @@ describe("AgentsPage header", () => {
     ).toBeInTheDocument();
     fireEvent.click(within(header).getByRole("button", { name: "New agent" }));
     expect(adapter.push).toHaveBeenCalledWith("/test-workspace/agents/new");
+  });
+});
+
+describe("AgentsPage bot scopes", () => {
+  it("shows the viewer's own bots in My bots and workspace-provisioned bots in Generic bots", () => {
+    mocks.viewState.scope = "mine";
+    mocks.agents = [
+      ALPHA,
+      BETA,
+      makeAgent({ id: "generic", name: "Meeting Host", system_key: "generic_agent:meeting" }),
+      makeAgent({ id: "other-generic", name: "Other Generic", system_key: "generic_agent:pm", owner_id: "user-2" }),
+    ];
+
+    renderPage();
+
+    expect(screen.getByText("Alpha Agent")).toBeInTheDocument();
+    expect(screen.getByText("Beta Agent")).toBeInTheDocument();
+    expect(screen.queryByText("Meeting Host")).not.toBeInTheDocument();
+    expect(screen.queryByText("Other Generic")).not.toBeInTheDocument();
+  });
+
+  it("shows every provisioned generic bot, including ones owned by the viewer", () => {
+    mocks.viewState.scope = "generic";
+    mocks.agents = [
+      ALPHA,
+      makeAgent({ id: "generic", name: "Meeting Host", system_key: "generic_agent:meeting" }),
+      makeAgent({ id: "other-generic", name: "Other Generic", system_key: "generic_agent:pm", owner_id: "user-2" }),
+    ];
+
+    renderPage();
+
+    expect(screen.getByText("Meeting Host")).toBeInTheDocument();
+    expect(screen.getByText("Other Generic")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha Agent")).not.toBeInTheDocument();
   });
 });
 

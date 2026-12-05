@@ -20,14 +20,14 @@
     "clear": "Clear filters",
     "empty": "No notifications match your filters",
     "section_notification": "Notification",
-    "section_issue": "Issue",
+    "section_issue": "Task",
     "type": "Type",
     "received": "Received",
     "type_mention": "Mentions",
     "type_comment": "Comments & reactions",
     "type_assign": "Assignments & subscriptions",
     "type_review": "Review requests",
-    "type_change": "Issue changes",
+    "type_change": "Task changes",
     "type_run": "Agent runs",
     "type_system": "System",
     "received_today": "Today",
@@ -73,7 +73,7 @@
     "autopilot_quota_exceeded_body": "This workspace has reached its limit of {{limit}} autopilot runs for the current period. Further autopilot runs will not start until the allowance resets {{resetAt}}, or until the workspace upgrades or buys more runs.",
     "app_tool_calls_quota_exceeded_body": "This workspace has used its {{limit}} app calls for this month. Agents can't run app tools until the allowance resets {{resetAt}}, or until the workspace upgrades or adds seats.",
     "app_tool_calls_quota_action": "Manage billing",
-    "project_owner_joined_body": "{{name}} is a workspace owner and added themselves to this private project. They can now see its issues, comments, and attachments.",
+    "project_owner_joined_body": "{{name}} is a workspace owner and added themselves to this private project. They can now see its tasks, comments, and attachments.",
     "open_project": "Open project",
     "open_app": "Open app",
     "autopilot_quota_upgrade": "View options",
@@ -90,7 +90,7 @@
   "types": {
     "issue_assigned": "Assigned",
     "issue_subscribed": "Subscribed",
-    "issue_created": "New issue",
+    "issue_created": "New task",
     "unassigned": "Unassigned",
     "assignee_changed": "Assignee changed",
     "status_changed": "Status changed",
@@ -109,7 +109,7 @@
     "quick_create_failed": "Create with agent failed",
     "quick_create_unconfirmed": "Create with agent unconfirmed",
     "autopilot_paused": "Autopilot paused",
-    "children_done": "Sub-issues finished",
+    "children_done": "Sub-tasks finished",
     "project_owner_joined": "Owner joined project",
     "autopilot_quota_exceeded": "Autopilot run limit reached",
     "app_tool_calls_quota_exceeded": "App call limit reached",
@@ -136,7 +136,7 @@
     "failed_with_detail": "Failed: {{detail}}",
     "autopilot_quota_blocked": "Run blocked because the limit was reached",
     "app_tool_calls_quota_blocked": "Agents can no longer run app tools this month",
-    "children_done_stage": "Stage {{stage}}'s sub-issues finished"
+    "children_done_stage": "Stage {{stage}}'s sub-tasks finished"
   },
   "toasts": {
     "source_context_retry_started": "Retry started with the original context",
@@ -146,7 +146,7 @@
     "unarchived": "Notification restored",
     "deleted": "Notification deleted",
     "unsubscribed_archived": "Unsubscribed and archived",
-    "unsubscribed_archived_subtree": "Unsubscribed from this issue and its sub-issues",
+    "unsubscribed_archived_subtree": "Unsubscribed from this task and its sub-tasks",
     "unsubscribed_hint": "Its updates won't reach your inbox. @mentions still will.",
     "undo": "Undo"
   },
@@ -168,7 +168,7 @@
   "errors": {
     "archived_lookup_failed": "Failed to load the linked notification",
     "source_context_retry_failed": "Could not retry with the original context",
-    "source_context_retry_unavailable": "This request can no longer be retried. Start again from the original message or issue.",
+    "source_context_retry_unavailable": "This request can no longer be retried. Start again from the original message or task.",
     "mark_read_failed": "Failed to mark as read",
     "mark_unread_failed": "Failed to mark as unread",
     "archive_failed": "Failed to archive",
@@ -186,25 +186,25 @@
   },
   "delete_dialog": {
     "title": "Delete notification?",
-    "description": "This permanently deletes this notification. Related issues and runs are kept.",
-    "issue_description": "This permanently deletes the notifications for this issue in this view. The issue and its runs are kept.",
+    "description": "This permanently deletes this notification. Related tasks and runs are kept.",
+    "issue_description": "This permanently deletes the notifications for this task in this view. The task and its runs are kept.",
     "cancel": "Cancel",
-    "active_issue_description": "This permanently deletes active inbox notifications for this issue. Previously archived notifications, the issue, and its runs are kept."
+    "active_issue_description": "This permanently deletes active inbox notifications for this task. Previously archived notifications, the task, and its runs are kept."
   },
   "archive_all_dialog": {
     "title": "Archive all notifications?",
-    "description": "Every active notification in your inbox will move to Archived. Snoozed issues stay snoozed, and you can restore notifications anytime.",
-    "description_count_one": "{{count}} active notification in your inbox will move to Archived. Snoozed issues stay snoozed, and you can restore it anytime.",
-    "description_count_other": "All {{count}} active notifications in your inbox will move to Archived. Snoozed issues stay snoozed, and you can restore them anytime.",
+    "description": "Every active notification in your inbox will move to Archived. Snoozed tasks stay snoozed, and you can restore notifications anytime.",
+    "description_count_one": "{{count}} active notification in your inbox will move to Archived. Snoozed tasks stay snoozed, and you can restore it anytime.",
+    "description_count_other": "All {{count}} active notifications in your inbox will move to Archived. Snoozed tasks stay snoozed, and you can restore them anytime.",
     "cancel": "Cancel",
     "confirm": "Archive all"
   },
   "unsubscribe": {
     "title": "Unsubscribe and archive. Its updates stop reaching you; an @mention still does.",
-    "this_issue": "This issue only",
-    "subtree_one": "This issue and its {{count}} sub-issue",
-    "subtree_other": "This issue and its {{count}} sub-issues",
-    "subtree_unknown": "This issue and its sub-issues"
+    "this_issue": "This task only",
+    "subtree_one": "This task and its {{count}} sub-task",
+    "subtree_other": "This task and its {{count}} sub-tasks",
+    "subtree_unknown": "This task and its sub-tasks"
   },
   "snooze": {
     "action": "Snooze",
@@ -235,14 +235,14 @@
     "failed": "Failed to snooze",
     "unsnooze_failed": "Failed to bring back",
     "view_empty": "Nothing snoozed",
-    "view_empty_description": "Snooze an issue from your inbox and it waits here until it's time to come back."
+    "view_empty_description": "Snooze an task from your inbox and it waits here until it's time to come back."
   },
   "auto_archive_prompt": {
     "title": "Archive notifications once you've handled them",
-    "description": "The Inbox can now archive an issue's notifications when you act on it. Only your own actions count, and a later notification brings the issue back.",
+    "description": "The Inbox can now archive an task's notifications when you act on it. Only your own actions count, and a later notification brings the task back.",
     "options": {
-      "handled": "Completing an issue or starting an agent archives it; organizing or commenting without waking an agent leaves it in place",
-      "completed": "Only completing or cancelling an issue archives it",
+      "handled": "Completing an task or starting an agent archives it; organizing or commenting without waking an agent leaves it in place",
+      "completed": "Only completing or cancelling an task archives it",
       "never": "You archive notifications yourself"
     },
     "hint": "You can change this in Settings › Notifications",

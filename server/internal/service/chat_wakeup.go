@@ -296,7 +296,7 @@ func (s *ChatWakeupService) Create(ctx context.Context, task db.AgentTaskQueue, 
 			if err != nil {
 				return err
 			}
-			normalized, err := s.validateChatCondition(ctx, tx, qtx, session.WorkspaceID, requester, agent.OwnerID, plan.condition, now)
+			normalized, err := s.validateChatCondition(ctx, tx, qtx, session.WorkspaceID, requester, agent.ID, plan.condition, now)
 			if err != nil {
 				return err
 			}
@@ -389,7 +389,7 @@ func (s *ChatWakeupService) Update(ctx context.Context, task db.AgentTaskQueue, 
 			if err != nil {
 				return err
 			}
-			if plan.condition, err = s.validateChatCondition(ctx, tx, qtx, session.WorkspaceID, current.RequesterID, agent.OwnerID, plan.condition, now); err != nil {
+			if plan.condition, err = s.validateChatCondition(ctx, tx, qtx, session.WorkspaceID, current.RequesterID, agent.ID, plan.condition, now); err != nil {
 				return err
 			}
 		}
@@ -679,7 +679,7 @@ func (s *ChatWakeupService) decide(ctx context.Context, tx pgx.Tx, qtx *db.Queri
 		if err != nil {
 			return nil, err
 		}
-		if err := checkChatConditionAccess(ctx, qtx, w.WorkspaceID, w.RequesterID, agent.OwnerID, w.Condition); err != nil {
+		if err := checkChatConditionAccess(ctx, qtx, w.WorkspaceID, w.RequesterID, agent.ID, w.Condition); err != nil {
 			if errors.Is(err, errChatConditionHidden) {
 				return nil, errChatWakeupAccessLost
 			}
@@ -803,7 +803,7 @@ func (s *ChatWakeupService) CheckClaim(ctx context.Context, task db.AgentTaskQue
 	if err != nil {
 		return err
 	}
-	if err := checkChatConditionAccess(ctx, q, w.WorkspaceID, w.RequesterID, agent.OwnerID, w.Condition); err != nil {
+	if err := checkChatConditionAccess(ctx, q, w.WorkspaceID, w.RequesterID, agent.ID, w.Condition); err != nil {
 		if errors.Is(err, errChatConditionHidden) {
 			return ErrChatWakeupClaimForbidden
 		}

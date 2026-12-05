@@ -24,6 +24,69 @@ func createDocForTest(t *testing.T) DocResponse {
 	return doc
 }
 
+// The project memory doc is a doc row for storage only; it belongs to the
+// project's memory panel, not the knowledge base tree or doc search.
+func TestDocTreeAndSearchHideProjectMemoryDoc(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+
+	projectID := dbfx.Project(t, "memory visibility project")
+	var memory struct {
+		ID string `json:"id"`
+	}
+	req := withURLParam(newRequest(http.MethodPost, "/api/projects/"+projectID+"/memory", nil), "id", projectID)
+	testutil.Call(t, testHandler.CreateProjectMemory, req).Want(http.StatusCreated).JSON(&memory)
+
+	visible := createDocForTest(t)
+
+	var tree struct {
+		Docs []struct {
+			ID string `json:"id"`
+		} `json:"docs"`
+	}
+	testutil.Call(t, testHandler.ListDocTree, newRequest("GET", "/api/docs", nil)).Want(http.StatusOK).JSON(&tree)
+	for _, d := range tree.Docs {
+		if d.ID == memory.ID {
+			t.Fatalf("project memory doc leaked into the knowledge base tree: %s", d.ID)
+		}
+	}
+	// Shared DB: assert the fixture's own row is still listed.
+	found := false
+	for _, d := range tree.Docs {
+		if d.ID == visible.ID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("regular doc missing from the tree: %s", visible.ID)
+	}
+
+	// Search over the memory doc's own content must not surface it either.
+	probe := "qxzephyr" + strings.ReplaceAll(memory.ID, "-", "")[:8]
+	var updated DocResponse
+	patch := withURLParam(newRequest("PATCH", "/api/docs/"+memory.ID,
+		map[string]any{"base_revision": 1, "content": "memory probe " + probe}), "id", memory.ID)
+	testutil.Call(t, testHandler.UpdateDoc, patch).Want(http.StatusOK).JSON(&updated)
+
+	type result struct {
+		Docs []SearchDocResponse `json:"docs"`
+	}
+	var out result
+	search := newRequest("GET", "/api/docs/search?q="+url.QueryEscape(probe), nil)
+	testutil.Call(t, testHandler.SearchDocs, search).Want(http.StatusOK).JSON(&out)
+	for _, d := range out.Docs {
+		if d.ID == memory.ID {
+			t.Fatalf("project memory doc leaked into doc search: %s", d.ID)
+		}
+	}
+
+	t.Cleanup(func() {
+		testPool.Exec(context.Background(), "DELETE FROM doc_version WHERE doc_id = $1", memory.ID)
+		testPool.Exec(context.Background(), "DELETE FROM doc WHERE id = $1", memory.ID)
+	})
+}
+
 func TestDocSnapshotsConflictRestoreAndIsolation(t *testing.T) {
 	doc := createDocForTest(t)
 	var updated DocResponse

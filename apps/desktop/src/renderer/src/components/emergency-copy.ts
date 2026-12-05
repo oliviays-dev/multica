@@ -68,31 +68,31 @@ export const DESKTOP_EMERGENCY_COPY: Record<
   en: {
     crashTitle: "Something went wrong",
     crashDescription:
-      "Multica hit an unexpected error and could not keep rendering. Reloading usually recovers — your work is stored on the server.",
+      "HiTeam hit an unexpected error and could not keep rendering. Reloading usually recovers — your work is stored on the server.",
     crashFallbackError: "An unexpected error occurred.",
     reload: "Reload",
     configTitle: "Desktop configuration error",
-    configDescriptionBefore: "Multica could not load ",
+    configDescriptionBefore: "HiTeam could not load ",
     configDescriptionAfter: ". Fix or remove the file and restart the app.",
   },
   "zh-Hans": {
     crashTitle: "出现了问题",
     crashDescription:
-      "Multica 遇到意外错误，无法继续渲染。重新加载通常可以恢复，你的数据已保存在服务端。",
+      "HiTeam 遇到意外错误，无法继续渲染。重新加载通常可以恢复，你的数据已保存在服务端。",
     crashFallbackError: "发生了意外错误。",
     reload: "重新加载",
     configTitle: "桌面端配置错误",
-    configDescriptionBefore: "Multica 无法加载 ",
+    configDescriptionBefore: "HiTeam 无法加载 ",
     configDescriptionAfter: "。请修复或删除该文件后重启应用。",
   },
   "zh-Hant": {
     crashTitle: "發生了問題",
     crashDescription:
-      "Multica 遇到意外錯誤，無法繼續渲染。重新載入通常可恢復，你的資料已儲存在伺服器上。",
+      "HiTeam 遇到意外錯誤，無法繼續渲染。重新載入通常可恢復，你的資料已儲存在伺服器上。",
     crashFallbackError: "發生了意外錯誤。",
     reload: "重新載入",
     configTitle: "桌面端設定錯誤",
-    configDescriptionBefore: "Multica 無法載入 ",
+    configDescriptionBefore: "HiTeam 無法載入 ",
     configDescriptionAfter: "。請修復或移除該檔案後重新啟動應用程式。",
   },
   ja: {

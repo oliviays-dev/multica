@@ -94,8 +94,9 @@ func chatConditionProjects(ctx context.Context, q *db.Queries, workspaceID pgtyp
 }
 
 // checkChatConditionAccess applies the private-project rule every run obeys:
-// the requester and the agent's owner must both see what the condition reads.
-func checkChatConditionAccess(ctx context.Context, q *db.Queries, workspaceID, requesterID, agentOwnerID pgtype.UUID, raw []byte) error {
+// the requester must see what the condition reads, and the agent must be an
+// effective member of its project.
+func checkChatConditionAccess(ctx context.Context, q *db.Queries, workspaceID, requesterID, agentID pgtype.UUID, raw []byte) error {
 	var c ChatWakeupCondition
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return err
@@ -107,7 +108,7 @@ func checkChatConditionAccess(ctx context.Context, q *db.Queries, workspaceID, r
 	if !slices.ContainsFunc(projects, func(p pgtype.UUID) bool { return p.Valid }) {
 		return nil
 	}
-	hidden, err := projectaccess.ForPrincipals(ctx, q, workspaceID, requesterID, agentOwnerID)
+	hidden, err := projectaccess.ForAgentPrincipals(ctx, q, workspaceID, agentID, requesterID)
 	if err != nil {
 		return fmt.Errorf("resolve project access: %w", err)
 	}
@@ -123,12 +124,12 @@ func checkChatConditionAccess(ctx context.Context, q *db.Queries, workspaceID, r
 // workspace. It rejects anything the platform could never evaluate, so a typo
 // fails at creation instead of waiting out the whole deadline, and anything in
 // a private project the requester or the agent's owner cannot see.
-func (s *ChatWakeupService) validateChatCondition(ctx context.Context, tx pgx.Tx, q *db.Queries, workspaceID, requesterID, agentOwnerID pgtype.UUID, raw json.RawMessage, now time.Time) (json.RawMessage, error) {
+func (s *ChatWakeupService) validateChatCondition(ctx context.Context, tx pgx.Tx, q *db.Queries, workspaceID, requesterID, agentID pgtype.UUID, raw json.RawMessage, now time.Time) (json.RawMessage, error) {
 	normalized, err := s.normalizeChatCondition(ctx, tx, workspaceID, raw, now)
 	if err != nil {
 		return nil, err
 	}
-	if err := checkChatConditionAccess(ctx, q, workspaceID, requesterID, agentOwnerID, normalized); err != nil {
+	if err := checkChatConditionAccess(ctx, q, workspaceID, requesterID, agentID, normalized); err != nil {
 		if errors.Is(err, errChatConditionHidden) {
 			return nil, badChatCondition("this is in a private project that the person who asked, or this agent's owner, cannot see")
 		}

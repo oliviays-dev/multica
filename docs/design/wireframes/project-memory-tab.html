@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线框稿 — 项目详情 · 记忆 Tab（Multica 扩展设计）</title>
+<style>
+  :root {
+    --border: #d4d4d8;
+    --border-soft: #e4e4e7;
+    --muted: #71717a;
+    --faint: #a1a1aa;
+    --bg: #fafafa;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --line: 1.5px solid var(--border);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Segoe UI", sans-serif;
+    background: var(--bg); color: #18181b; padding: 24px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .canvas { max-width: 1200px; margin: 0 auto; }
+  .wireframe-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .wireframe-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .wireframe { background: var(--card); border: var(--line); border-radius: 10px; overflow: hidden; }
+
+  /* ── 顶栏：项目名 + Tab ── */
+  .header { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: var(--line); }
+  .proj-icon { width: 22px; height: 22px; border: var(--line); border-radius: 6px; background: #f4f4f5; }
+  .proj-name { font-weight: 600; }
+  .proj-caret { color: var(--faint); font-size: 11px; }
+  .tabs { display: flex; gap: 4px; margin-left: 18px; }
+  .tab { padding: 6px 12px; border-radius: 6px; color: var(--muted); position: relative; }
+  .tab.active { color: #18181b; font-weight: 600; background: #f4f4f5; }
+  .tab .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); vertical-align: top; margin-left: 3px; }
+  .tab-count { color: var(--faint); font-size: 12px; margin-left: 3px; }
+  .header-spacer { flex: 1; }
+  .panel-toggle { width: 26px; height: 26px; border: var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12px; }
+
+  /* ── 主体 ── */
+  .body { padding: 20px 24px 28px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* 叙事卡 */
+  .narrative { border: var(--line); border-radius: 10px; }
+  .narrative-head { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: var(--border-soft); background: #fcfcfd; border-radius: 10px 10px 0 0; }
+  .narrative-title { font-weight: 600; font-size: 13px; }
+  .narrative-actions { margin-left: auto; display: flex; gap: 6px; }
+  .btn { border: var(--line); border-radius: 6px; padding: 3px 10px; font-size: 12px; color: #3f3f46; background: var(--card); }
+  .btn.primary { background: #18181b; color: #fff; border-color: #18181b; }
+  .btn.ghost { border: none; color: var(--accent); padding: 3px 6px; }
+  .narrative-body { padding: 14px 16px 6px; display: grid; gap: 10px; }
+  .n-row { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border-soft); }
+  .n-row:last-child { border-bottom: none; }
+  .n-label { color: var(--muted); font-size: 12px; padding-top: 1px; }
+  .n-text { color: #3f3f46; }
+  .n-text .placeholder { color: var(--faint); background: repeating-linear-gradient(90deg, #eee 0 46px, transparent 46px 56px); border-radius: 3px; }
+  .narrative-foot { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-top: var(--border-soft); color: var(--faint); font-size: 12px; background: #fcfcfd; border-radius: 0 0 10px 10px; }
+  .foot-agent { display: inline-flex; align-items: center; gap: 5px; }
+  .foot-avatar { width: 16px; height: 16px; border-radius: 50%; border: var(--line); background: #eef2ff; font-size: 9px; display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .foot-history { margin-left: auto; color: var(--muted); border: var(--line); border-radius: 6px; padding: 2px 8px; background: var(--card); }
+
+  /* 二级切换 */
+  .subtabs { display: flex; gap: 2px; border-bottom: var(--line); }
+  .subtab { padding: 7px 14px; color: var(--muted); font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1.5px; }
+  .subtab.active { color: #18181b; font-weight: 600; border-bottom-color: #18181b; }
+  .subtab .n { color: var(--faint); font-size: 12px; margin-left: 4px; }
+  .subtabs-spacer { flex: 1; }
+  .filter { color: var(--muted); font-size: 12px; border: var(--line); border-radius: 6px; padding: 3px 10px; background: var(--card); align-self: center; margin-bottom: 6px; }
+
+  /* 决策列表 */
+  .decisions { border: var(--line); border-radius: 10px; overflow: hidden; }
+  .decision { padding: 12px 16px; border-bottom: var(--border-soft); display: flex; gap: 10px; align-items: flex-start; }
+  .decision:last-child { border-bottom: none; }
+  .caret { color: var(--faint); font-size: 10px; padding-top: 3px; width: 12px; }
+  .dec-main { flex: 1; min-width: 0; }
+  .dec-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dec-id { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .dec-title { font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 8px; border-radius: 99px; border: var(--line); white-space: nowrap; }
+  .badge.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+  .badge.wait { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
+  .badge.rejected { color: var(--muted); background: #f4f4f5; }
+  .badge.superseded { color: var(--accent); border-color: #bfdbfe; background: var(--accent-soft); }
+  .dec-meta { color: var(--faint); font-size: 12px; margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { border: var(--line); border-radius: 5px; padding: 0 6px; font-size: 11px; color: var(--muted); background: #fafafa; }
+  .dec-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn.accept { color: var(--ok); border-color: #bbf7d0; }
+  .btn.reject { color: var(--muted); }
+  .replaced-arrow { color: var(--accent); font-size: 12px; }
+  .draft-tag { color: var(--accent); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+  .draft-tag::before { content: "◆"; font-size: 8px; }
+
+  /* 展开的决策详情 */
+  .decision.expanded { background: #fcfcfd; }
+  .dec-detail { margin-top: 10px; border: var(--border-soft); border-radius: 8px; background: var(--card); }
+  .dd-row { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 9px 14px; border-bottom: 1px dashed var(--border-soft); }
+  .dd-row:last-child { border-bottom: none; }
+  .dd-label { color: var(--muted); font-size: 12px; }
+  .dd-text { color: #3f3f46; }
+  .opt { padding: 1px 0; }
+  .opt .mark { color: var(--accent); font-weight: 600; }
+  .dd-evidence { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ev { border: var(--line); border-radius: 5px; font-size: 11px; padding: 1px 8px; color: var(--accent); background: var(--accent-soft); }
+  .dd-foot { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: var(--border-soft); }
+  .dd-by { margin-left: auto; }
+
+  /* 底部新建 */
+  .list-foot { padding: 10px 16px; display: flex; }
+  .list-foot .btn { margin-left: auto; }
+
+  /* 标注 */
+  .callouts { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .callout { border: 1.5px dashed var(--faint); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #52525b; background: #fff; }
+  .callout b { color: #18181b; }
+  .pin { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="wireframe-title">线框稿 · 项目详情 →「记忆」Tab</div>
+  <div class="wireframe-sub">Multica 扩展设计 · 项目级记忆（叙事 / 决策 / 时间线三层）· 2026-11-28 · 仅表达布局与交互结构，不代表最终视觉</div>
+
+  <div class="wireframe">
+    <!-- 顶栏 -->
+    <div class="header">
+      <div class="proj-icon"></div>
+      <span class="proj-name">毕设选题调研</span>
+      <span class="proj-caret">▾</span>
+      <div class="tabs">
+        <div class="tab">概览</div>
+        <div class="tab">任务 <span class="tab-count">12</span></div>
+        <div class="tab">活动</div>
+        <div class="tab active">记忆<span class="dot"></span></div>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="panel-toggle">⇥</div>
+    </div>
+
+    <div class="body">
+      <!-- 叙事卡 -->
+      <div class="narrative">
+        <div class="narrative-head">
+          <span class="narrative-title">项目概览</span>
+          <span class="badge wait">蒸馏后有更新</span>
+          <div class="narrative-actions">
+            <button class="btn">↻ 重新蒸馏</button>
+            <button class="btn primary">✎ 编辑</button>
+          </div>
+        </div>
+        <div class="narrative-body">
+          <div class="n-row"><div class="n-label">当前状态</div><div class="n-text">选题调研已完成 80%，卡在导师确认环节。</div></div>
+          <div class="n-row"><div class="n-label">近期进展</div><div class="n-text">① 完成文献综述 ② 产出方案对比矩阵 ③ 两次组会结论已归档并关联到对应任务 <span class="placeholder" style="display:inline-block;width:180px;height:10px;"></span></div></div>
+          <div class="n-row"><div class="n-label">关键决策</div><div class="n-text">DEC-003 选题方案定为 A（对比矩阵支撑）；DEC-004 访谈暂缓待确认。</div></div>
+          <div class="n-row"><div class="n-label">风险与阻塞</div><div class="n-text">导师下周出差，选题确认预计延后一周。</div></div>
+        </div>
+        <div class="narrative-foot">
+          基于事件 #1042 → #1089 蒸馏 · 2 小时前
+          <span class="foot-agent"><span class="foot-avatar">M</span> 由 Agent Mika 生成</span>
+          <button class="foot-history">查看历史版本 ▾</button>
+        </div>
+      </div>
+
+      <!-- 二级切换 + 决策列表 -->
+      <div>
+        <div class="subtabs">
+          <div class="subtab active">决策 <span class="n">8</span></div>
+          <div class="subtab">时间线</div>
+          <div class="subtabs-spacer"></div>
+          <div class="filter">筛选：全部 ▾</div>
+        </div>
+
+        <div class="decisions">
+          <!-- 决策行 -->
+          <div class="decision">
+            <div class="caret">▸</div>
+            <div class="dec-main">
+              <div class="dec-title-line">
+                <span class="dec-id">DEC-003</span>
+                <span class="dec-title">选题方案定为 A（对比矩阵支撑）</span>
+                <span class="badge ok">✅ 已接受</span>
+              </div>
+              <div class="dec-meta">
+                决定人：你 · 3 天前 · 证据 <span class="chip">任务 #12</span><span class="chip">讨论</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 展开的待确认决策 -->
+          <div class="decision expanded">
+            <div class="caret">▼</div>
+            <div class="dec-main">
+              <div class="dec-title-line">
+                <span class="dec-id">DEC-004</span>
+                <span class="dec-title">暂缓用户访谈，先做竞品分析</span>
+                <span class="badge wait">🕐 待你确认</span>
+              </div>
+              <div class="dec-meta">
+                <span class="draft-tag">由 Agent Mika 起草</span> · 1 小时前 · 证据 <span class="chip">任务 #15</span>
+              </div>
+              <div class="dec-detail">
+                <div class="dd-row"><div class="dd-label">背景</div><div class="dd-text">组会提出是否先访谈 5 名目标用户再定方案。</div></div>
+                <div class="dd-row"><div class="dd-label">备选</div><div class="dd-text">
+                  <div class="opt"><span class="mark">①</span> 直接访谈 —— 耗时 2 周，样本小</div>
+                  <div class="opt"><span class="mark">②</span> 竞品分析 —— 1 周，信息密度高</div>
+                </div></div>
+                <div class="dd-row"><div class="dd-label">决定</div><div class="dd-text">先做竞品分析；访谈推迟到开题后进行。</div></div>
+                <div class="dd-row"><div class="dd-label">影响</div><div class="dd-text">开题报告需在 2 周内补充访谈计划。</div></div>
+                <div class="dd-row"><div class="dd-label">证据</div><div class="dd-text dd-evidence"><span class="ev">🔗 任务 #15 · 组会记录</span><span class="ev">💬 相关讨论片段</span></div></div>
+                <div class="dd-foot">
+                  <button class="btn accept">接受</button>
+                  <button class="btn reject">拒绝</button>
+                  <button class="btn">编辑</button>
+                  <span class="dd-by draft-tag">由 Agent Mika 起草</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 已取代 -->
+          <div class="decision">
+            <div class="caret">▸</div>
+            <div class="dec-main">
+              <div class="dec-title-line">
+                <span class="dec-id">DEC-002</span>
+                <span class="dec-title">选题方向初定方案 C</span>
+                <span class="badge superseded">⤵ 已取代 → DEC-003</span>
+              </div>
+              <div class="dec-meta">决定人：你 · 2 周前</div>
+            </div>
+          </div>
+
+          <!-- 已拒绝示例 -->
+          <div class="decision">
+            <div class="caret">▸</div>
+            <div class="dec-main">
+              <div class="dec-title-line">
+                <span class="dec-id">DEC-001</span>
+                <span class="dec-title">先跑通爬虫再整理需求（Agent 建议）</span>
+                <span class="badge rejected">✕ 已拒绝</span>
+              </div>
+              <div class="dec-meta">由 Agent 起草 · 3 周前 · 拒绝原因：需求未冻结</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="list-foot">
+          <button class="btn">＋ 新建决策</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设计标注 -->
+  <div class="callouts">
+    <div class="callout"><span class="pin">①</span> <b>感知</b>：记忆是与概览/任务并列的一等 Tab，蒸馏更新以蓝点提示；项目概览卡置顶回答“项目现在怎么样了”，底部强制标注蒸馏范围与生成者，建立信任。</div>
+    <div class="callout"><span class="pin">②</span> <b>查看</b>：项目概览卡 + 决策/时间线二级切换，映射三层记忆模型；叙事历史版本复用 doc 版本能力，可回看任意时点的项目记忆。</div>
+    <div class="callout"><span class="pin">③</span> <b>修正</b>：叙事走 doc 编辑（人工改写后自动暂停蒸馏）；决策走状态机——agent 只能“起草”，必须由人「接受/拒绝」；被拒绝的建议同样留档。</div>
+    <div class="callout"><span class="pin">④</span> <b>不可变层</b>：时间线只读可筛（切到“时间线”二级 Tab），它是决策证据的来源；修正事实请去改任务本身，时间线随之更新——单一事实来源。</div>
+  </div>
+</div>
+</body>
+</html>

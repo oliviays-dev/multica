@@ -1,5 +1,5 @@
 {
-  "title": "Multica 文档",
+  "title": "HiTeam 文档",
   "pages": [
     "---开始使用---",
     "index",
@@ -14,6 +14,7 @@
     "team-agent-pool",
     "analytics",
     "---任务与项目---",
+    "workbenches",
     "issues",
     "projects",
     "workflows",
@@ -21,6 +22,7 @@
     "---智能体---",
     "agents",
     "agents-create",
+    "agent-templates",
     "skills",
     "squads",
     "---日常协作---",

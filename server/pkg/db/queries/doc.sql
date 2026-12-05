@@ -39,9 +39,12 @@ SELECT (
 DELETE FROM doc_folder WHERE id = $1 AND workspace_id = $2;
 
 -- name: ListDocs :many
+-- Project memory docs (project_id set) are project state, not knowledge base
+-- content; the project memory panel reads them through its own endpoint.
 SELECT id, workspace_id, folder_id, title, revision, version_count,
 created_by_type, created_by_id, updated_by_type, updated_by_id, created_at, updated_at
-FROM doc WHERE workspace_id = $1 ORDER BY lower(title), created_at;
+FROM doc WHERE workspace_id = $1 AND project_id IS NULL
+ORDER BY lower(title), created_at;
 
 -- name: GetDoc :one
 SELECT * FROM doc

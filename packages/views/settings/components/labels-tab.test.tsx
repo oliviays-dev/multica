@@ -54,7 +54,7 @@ describe("Label catalogs", () => {
     const user = userEvent.setup();
     renderWithI18n(<LabelsTab />);
 
-    const issues = screen.getByRole("tab", { name: /Issues/ });
+    const issues = screen.getByRole("tab", { name: /Tasks/ });
     expect(issues).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Skills/ })).toHaveAttribute("aria-selected", "false");
     expect(screen.queryByRole("tab", { name: /Agents/ })).toBeNull();

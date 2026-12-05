@@ -12,11 +12,19 @@ import { useSidebar } from "@multica/ui/components/ui/sidebar";
 import { useAppShell } from "./app-shell-context";
 import { PanelResizeHandle } from "./panel-resize-handle";
 import { AutopilotsPanel } from "./panels/autopilots-panel";
+import { ResourcesPanel } from "./panels/resources-panel";
 import { GuestWorkPanel } from "./panels/guest-work-panel";
 import { ChatPeek } from "./panels/list-space-peeks";
 import { LIST_COLUMN_WIDTH_CLASS, NAV_COLUMN_MOTION_CLASS, NAV_PEEK_CLASS } from "./rail-styles";
+import { AgentCenterPanel } from "./panels/agent-center-panel";
+import { GovernancePanel } from "./panels/governance-panel";
 import { TeamPanel } from "./panels/team-panel";
 import { KeptRowsRelease, WorkPanel } from "./panels/work-panel";
+import { WorkbenchPanel } from "./panels/workbench-panel";
+
+function WorkbenchSpacePanel() {
+  return <WorkbenchPanel />;
+}
 
 /** A guest (MUL-9420) sees its own Work panel: only what is shared with it. */
 function WorkSpacePanel() {
@@ -25,10 +33,14 @@ function WorkSpacePanel() {
 }
 
 const PANELS: Partial<Record<AppSpaceId, () => React.ReactNode>> = {
+  workbench: WorkbenchSpacePanel,
   work: WorkSpacePanel,
   docs: DocTree,
   team: TeamPanel,
+  agentCenter: AgentCenterPanel,
   autopilots: AutopilotsPanel,
+  resources: ResourcesPanel,
+  governance: GovernancePanel,
 };
 
 // Chat keeps its list in its page, so from another space it previews through

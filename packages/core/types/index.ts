@@ -127,7 +127,7 @@ export type {
   MikaBootstrapResponse,
 } from "./agent";
 export { RUNTIME_PROFILE_PROTOCOL_FAMILIES, RUNTIME_PROFILE_RUNTIME_TYPES } from "./agent";
-export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, Invitation, ShareLink, ShareLinkInfo } from "./workspace";
+export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, Invitation, ShareLink, ShareLinkInfo, Organization, WorkspaceOrganization, OrganizationList, OrganizationMembership } from "./workspace";
 export type {
   PluginInstallation,
   PluginConfigField,
@@ -218,6 +218,10 @@ export type {
   ProjectStatus,
   ProjectVisibility,
   ProjectMember,
+  ProjectAgentMember,
+  ProjectEligibleAgent,
+  ListProjectAgentMembersResponse,
+  AddProjectAgentMembersRequest,
   ProjectProgress,
   ProjectProgressAssignee,
   ProjectProgressPoint,
@@ -243,6 +247,15 @@ export type {
   CreateProjectResourceRequest,
   UpdateProjectResourceRequest,
   ListProjectResourcesResponse,
+  ProjectDecision,
+  ProjectDecisionStatus,
+  DecisionCounts,
+  ListProjectDecisionsResponse,
+  ProjectTimelineEvent,
+  ListProjectTimelineResponse,
+  GetProjectDecisionThreadResponse,
+  ProjectMemoryOverview,
+  DistillMemoryResult,
 } from "./project";
 export type { PinnedItem, PinnedItemType, CreatePinRequest, ReorderPinsRequest } from "./pin";
 export type {

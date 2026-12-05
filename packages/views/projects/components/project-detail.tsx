@@ -27,6 +27,7 @@ import type { BreakdownFilter } from "./project-progress-section";
 import { ProjectInsights } from "./project-insights";
 import { ProjectPropertiesPanel } from "./project-properties";
 import { ProjectActivityPage } from "./project-activity";
+import { ProjectMemoryPage } from "./project-memory";
 import { getIssueSurfaceViewStore, useIssuesScopeStore } from "@multica/core/issues/stores";
 import { issueScopeKey } from "@multica/core/issues/surface/scope";
 import { ProjectOverviewBody, ProjectOverviewHeader, ProjectTabs } from "./project-overview";
@@ -619,6 +620,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               )}
               {tab === "overview" ? (
                 <ProjectOverviewBody project={project} onUpdate={handleUpdateField} readOnly={guest} />
+              ) : tab === "memory" ? (
+                <ProjectMemoryPage projectId={project.id} />
               ) : (
                 <ProjectActivityPage projectId={project.id} />
               )}

@@ -2,16 +2,16 @@
   "page": {
     "title": "Chat",
     "no_agent_title": "No agent to chat with yet",
-    "no_agent_description": "Create an agent, then talk through a request here and let it turn the request into issues.",
+    "no_agent_description": "Create an agent, then talk through a request here and let it turn the request into tasks.",
     "no_agent_action": "New agent",
     "select_prompt": "Pick a conversation, or start a new one with +",
     "agent_link_no_access": "You don't have access to chat with this agent."
   },
   "fab": {
-    "running": "Multica is working...",
+    "running": "HiTeam is working...",
     "unread_one": "{{count}} unread chat",
     "unread_other": "{{count}} unread chats",
-    "default": "Ask Multica"
+    "default": "Ask HiTeam"
   },
   "bar": {
     "history": "Chat history",
@@ -168,11 +168,11 @@
   "empty_state": {
     "first_time_title": "Chat with your agents",
     "first_time_intro": "✨ They know your workspace —",
-    "first_time_pillars": "issues, projects, skills",
+    "first_time_pillars": "tasks, projects, skills",
     "first_time_pillars_suffix": ".",
     "first_time_actions": "Ask for a summary, plan your day, or hand off a quick task.",
     "returning_title_named": "Hi, I'm {{name}}",
-    "returning_title_default": "Welcome to Multica",
+    "returning_title_default": "Welcome to HiTeam",
     "returning_subtitle": "Try asking",
     "chat_with_named": "Chat with {{name}}"
   },
@@ -183,8 +183,8 @@
       "prompt": "What are you best at helping with? Give me a concise overview."
     },
     "first_task": {
-      "label": "Suggest a first issue",
-      "prompt": "Suggest three useful issues I could assign to you."
+      "label": "Suggest a first task",
+      "prompt": "Suggest three useful tasks I could assign to you."
     },
     "recommend": {
       "label": "Recommend an action",
@@ -198,12 +198,12 @@
     "cta": "Start",
     "board": {
       "title": "Get a board up in minutes",
-      "desc": "Tell me the goal — I'll create the project, split the issues, and set priorities.",
+      "desc": "Tell me the goal — I'll create the project, split the tasks, and set priorities.",
       "prompt": "Turn our current goals into a project board"
     },
     "delegate": {
       "title": "Hand me one thing first",
-      "desc": "A quick piece of research, say — results come back as an issue and a report.",
+      "desc": "A quick piece of research, say — results come back as an task and a report.",
       "prompt": "Take one thing off my plate: run a quick piece of research and send the results back as a report"
     },
     "digest": {

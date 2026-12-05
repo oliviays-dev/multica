@@ -208,6 +208,210 @@ export function AgentWorkSections({
   );
 }
 
+/**
+ * Compact task inventory for the agent work-mode sidebar. The queue is the
+ * execution order; terminal runs are grouped by outcome so the default tab
+ * answers "what is queued" and "what happened" without leaving chat.
+ */
+export function AgentWorkTaskList({ agent }: { agent: Agent }) {
+  const wsId = useWorkspaceId();
+  const { t } = useT("agents");
+
+  const { data: snapshot = [] } = useQuery(agentTaskSnapshotOptions(wsId));
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery(agentTasksOptions(wsId, agent.id));
+  const agentTasks = useMemo(() => {
+    const tasks = new Map<string, AgentTask>();
+    for (const page of data?.pages ?? []) {
+      for (const task of page.tasks) tasks.set(task.id, task);
+    }
+    return [...tasks.values()];
+  }, [data]);
+
+  // Chat turns belong to the conversation pane, not the team-facing task
+  // inventory. Keep the sidebar focused on assignable issue work.
+  const workflowTasks = agentTasks.filter((task) => !task.chat_session_id);
+  const statusRank: Partial<Record<AgentTask["status"], number>> = {
+    running: 0,
+    dispatched: 1,
+    waiting_local_directory: 2,
+    queued: 3,
+    deferred: 4,
+  };
+  const queuedTasks = snapshot
+    .filter(
+      (task) =>
+        task.agent_id === agent.id &&
+        !task.chat_session_id &&
+        (statusRank[task.status] ?? 99) < 99,
+    )
+    .sort(
+      (a, b) =>
+        (statusRank[a.status] ?? 99) - (statusRank[b.status] ?? 99) ||
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
+  const terminalTasks = workflowTasks
+    .filter(
+      (task) =>
+        task.status === "completed" ||
+        task.status === "failed" ||
+        task.status === "cancelled",
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.completed_at ?? b.created_at).getTime() -
+        new Date(a.completed_at ?? a.created_at).getTime(),
+    );
+  const terminalGroups = (["completed", "failed", "cancelled"] as const)
+    .map((status) => ({
+      status,
+      tasks: terminalTasks.filter((task) => task.status === status).slice(0, 6),
+    }))
+    .filter((group) => group.tasks.length > 0);
+
+  return (
+    <div className="space-y-4">
+      <SidebarGroup
+        title={t(($) => $.work_mode.queue_section)}
+        count={queuedTasks.length}
+      >
+        {queuedTasks.length === 0 ? (
+          <SidebarEmpty text={t(($) => $.tab_body.activity.empty_now)} />
+        ) : (
+          queuedTasks.map((task) => (
+            <SidebarTaskRow key={task.id} task={task} agentName={agent.name} />
+          ))
+        )}
+      </SidebarGroup>
+
+      {isLoading && terminalGroups.length === 0 ? (
+        <SidebarGroup
+          title={t(($) => $.work_mode.status_section)}
+          count={0}
+        >
+          <SidebarEmpty text="…" />
+        </SidebarGroup>
+      ) : terminalGroups.length === 0 ? (
+        <SidebarGroup
+          title={t(($) => $.work_mode.status_section)}
+          count={0}
+        >
+          <SidebarEmpty text={t(($) => $.tab_body.activity.empty_recent)} />
+        </SidebarGroup>
+      ) : (
+        terminalGroups.map((group) => (
+          <SidebarGroup
+            key={group.status}
+            title={taskStatusLabel(group.status, t)}
+            count={group.tasks.length}
+          >
+            {group.tasks.map((task) => (
+              <SidebarTaskRow key={task.id} task={task} agentName={agent.name} />
+            ))}
+            {group.status === "cancelled" && hasNextPage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage({ cancelRefetch: false })}
+                className="w-full justify-center text-muted-foreground"
+              >
+                {t(($) => $.tab_body.activity.show_more)}
+              </Button>
+            )}
+          </SidebarGroup>
+        ))
+      )}
+    </div>
+  );
+}
+
+function SidebarGroup({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0">
+      <h3 className="flex items-center gap-2 px-1 text-micro font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="truncate">{title}</span>
+        <span className="tabular-nums text-faint-foreground">{count}</span>
+      </h3>
+      <div className="mt-1 overflow-hidden rounded-md border bg-background">{children}</div>
+    </section>
+  );
+}
+
+function SidebarEmpty({ text }: { text: string }) {
+  return <p className="px-3 py-3 text-caption text-muted-foreground">{text}</p>;
+}
+
+function SidebarTaskRow({
+  task,
+  agentName,
+}: {
+  task: AgentTask;
+  agentName: string;
+}) {
+  const { t } = useT("agents");
+  const timeAgo = useTimeAgo();
+  const { cfg, hasIssue, issue, issueRef, title, statusLabel, failureLabel } =
+    useTaskRowModel(task);
+  const Icon = cfg.icon;
+  return (
+    <div className="flex min-w-0 items-start gap-2 border-b px-2 py-2 last:border-b-0">
+      <Icon
+        className={cn(
+          "mt-0.5 size-3.5 shrink-0",
+          cfg.color,
+          task.status === "running" && "animate-spin motion-reduce:animate-none",
+        )}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-caption font-medium">{title}</div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-micro text-muted-foreground">
+          {issue?.identifier ? (
+            <span className="shrink-0 font-mono">{issue.identifier}</span>
+          ) : null}
+          <span className={cn("truncate", cfg.color)}>{statusLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">
+            {task.completed_at ? timeAgo(task.completed_at) : timeAgo(task.created_at)}
+          </span>
+        </div>
+        {failureLabel ? (
+          <p className="mt-0.5 truncate text-micro text-destructive" title={failureLabel}>
+            {failureLabel}
+          </p>
+        ) : null}
+      </div>
+      {hasIssue && <OpenIssueIconLink issueRef={issueRef} />}
+      <span data-testid={`task-slot-${task.id}`} className="flex shrink-0 items-center">
+        {task.status !== "queued" && task.status !== "deferred" && (
+          <TranscriptButton
+            task={task}
+            agentName={agentName}
+            isLive={task.status === "running"}
+            title={t(($) => $.tab_body.activity.transcript_tooltip)}
+            className={TOUCH_ACTION_CLASS}
+          />
+        )}
+      </span>
+    </div>
+  );
+}
+
 /** The 30-day performance numbers for the properties panel. Kept apart from
  * the work sections so metrics never outrank current tasks or failures. */
 export function AgentPerformanceSummary({ agent }: { agent: Agent }) {

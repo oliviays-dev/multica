@@ -7,6 +7,32 @@ import (
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
+func TestValidateTemplateAccess(t *testing.T) {
+	valid := "11111111-1111-1111-1111-111111111111"
+	if err := validateTemplateAccess("members", []string{valid}, []string{"22222222-2222-2222-2222-222222222222"}); err != nil {
+		t.Fatalf("valid access rejected: %v", err)
+	}
+	for _, scope := range []string{"", "everyone"} {
+		if err := validateTemplateAccess(scope, nil, nil); err == nil {
+			t.Fatalf("invalid scope %q accepted", scope)
+		}
+	}
+	if err := validateTemplateAccess("private", []string{"not-a-uuid"}, nil); err == nil {
+		t.Fatal("invalid skill id accepted")
+	}
+	if err := validateTemplateAccess("members", []string{valid}, []string{valid}); err == nil {
+		t.Fatal("duplicate ID accepted")
+	}
+}
+
+func TestTemplateRoleKey(t *testing.T) {
+	first := templateRoleKey("深度研究 智能体!")
+	second := templateRoleKey("深度研究 智能体!")
+	if first == "" || first == second {
+		t.Fatalf("role keys must be non-empty and unique: %s / %s", first, second)
+	}
+}
+
 func makeTemplate(id, roleKey, name string, guardrails, allowed, denied []string) db.AgentTemplate {
 	return db.AgentTemplate{
 		ID:                    db.AgentTemplate{}.ID, // zero UUID for tests

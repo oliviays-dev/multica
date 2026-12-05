@@ -186,6 +186,7 @@ var workspaceDeletionManifest = map[string]workspaceDeleteAction{
 	"issue_environment_config":           workspaceDelete,
 	"workspace_app_setting":              workspaceDelete,
 	"app_tool_class_override":            workspaceDelete,
+	"workbench":                          workspaceDelete,
 	"workspace":                          workspaceDelete,
 	"workspace_invitation":               workspaceDelete,
 	"workspace_share_link":               workspaceDelete,

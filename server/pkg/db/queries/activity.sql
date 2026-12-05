@@ -27,9 +27,16 @@ SELECT * FROM activity_log
 WHERE id = $1;
 
 -- name: CreateActivity :one
+-- project_id is derived from the issue on write (migration 759), so every
+-- issue activity lands on its project's timeline without touching call sites;
+-- pass project_id explicitly only for project-level events with no issue.
 INSERT INTO activity_log (
-    workspace_id, issue_id, actor_type, actor_id, action, details, id
-) VALUES ($1, $2, $3, $4, $5, $6, COALESCE(sqlc.narg('id')::uuid, gen_random_uuid()))
+    workspace_id, issue_id, project_id, actor_type, actor_id, action, details, id
+) VALUES (
+    $1, $2,
+    COALESCE((SELECT project_id FROM issue WHERE id = $2), sqlc.narg('project_id')::uuid),
+    $3, $4, $5, $6, COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
+)
 RETURNING *;
 
 -- name: HasSquadLeaderNoActionEvaluationForTask :one

@@ -10,6 +10,11 @@ Multica is a task management platform where people and agents collaborate on iss
 - For naming, translations, or Chinese UI/docs copy, read [conventions.mdx](apps/docs/content/docs/developers/conventions.mdx) and [conventions.zh.mdx](apps/docs/content/docs/developers/conventions.zh.mdx).
 - Maintain shared rules here and mobile-specific rules in the mobile file. `CLAUDE.md` files only import them. Update instructions in the same change that alters the referenced workflow or boundary; do not add incident timelines, dependency version lists, or duplicate rules.
 
+## Language Scope
+
+- Product iteration scope is English (`en`) and Chinese (`zh-Hans`, `zh-Hant`) only. Do not add or update other locales (`ja`, `ko`, `fr`, `es`, `ru`) in locale files, docs, or language pickers; disabling those locales is acceptable when they block a change.
+- Existing rules that say "every locale" now mean the English and Chinese variants only.
+
 ## Sharing Rules and Package Boundaries
 
 | Location | Responsibility and constraints |
@@ -114,7 +119,7 @@ Workspace-scoped queries filter by `workspace_id`; membership gates access and `
 ## UI Copy
 
 - Descriptions are optional and omitted by default. Do not restate titles, labels, values, statuses, or button actions; add help only for a non-obvious choice, constraint, consequence, or next step. A description prop is not a requirement to write a paragraph.
-- Before adding or reviewing copy, follow "UI descriptions" in [conventions.mdx](apps/docs/content/docs/developers/conventions.mdx), and review all supported translations, including mobile's independent copy.
+- Before adding or reviewing copy, follow "UI descriptions" in [conventions.mdx](apps/docs/content/docs/developers/conventions.mdx), and review the supported translations (`en`, `zh-Hans`, `zh-Hant`, including mobile's independent copy).
 
 ## Web/Desktop UI Rules
 

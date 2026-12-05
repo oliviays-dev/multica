@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_doc_project;
+ALTER TABLE doc DROP COLUMN IF EXISTS project_id;

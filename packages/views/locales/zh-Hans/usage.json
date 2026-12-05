@@ -3,7 +3,8 @@
   "tab_usage": "用量",
   "header": {
     "timezone_and_updated": "{{tz}} · 更新于 {{time}}",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "custom_pricing": "设置"
   },
   "filter": {
     "project_label": "项目",

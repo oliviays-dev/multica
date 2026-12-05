@@ -162,6 +162,11 @@ export function resolveTabPresentation(
         title: { kind: "nav", navKey: page.navKey },
       };
     }
+    case "workbench":
+      return {
+        visual: { kind: "icon", icon: "LayoutDashboard" },
+        title: { kind: "nav", navKey: "workbenches" },
+      };
     case "myAgents":
       return {
         visual: { kind: "icon", icon: "Bot" },

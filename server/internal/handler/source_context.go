@@ -755,6 +755,13 @@ func (h *Handler) createManualCommentSubIssue(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return errSourceContextResponseWritten
 	}
+	blockerIDs, ok := h.parseBlockerIDs(w, input.BlockedBy)
+	if !ok {
+		return errSourceContextResponseWritten
+	}
+	if !h.validateBlockerVisibility(w, r, workspaceID, blockerIDs) {
+		return errSourceContextResponseWritten
+	}
 	properties, ok := parseIssueCreateProperties(w, input.Properties)
 	if !ok {
 		return errSourceContextResponseWritten
@@ -789,6 +796,7 @@ func (h *Handler) createManualCommentSubIssue(w http.ResponseWriter, r *http.Req
 		WorkspaceID: workspaceID, Title: title, Description: ptrToText(input.Description), Status: status, Priority: priority,
 		AssigneeType: assigneeType, AssigneeID: assigneeID, CreatorType: "member", CreatorID: userID,
 		ParentIssueID: capture.SourceIssueID, ProjectID: projectID, StartDate: startDate, DueDate: dueDate,
+		BlockedBy:     blockerIDs,
 		AttachmentIDs: attachmentIDs, LabelIDs: labelIDs, Properties: properties, Stage: stage,
 		AllowDuplicate: input.AllowDuplicate, SourceContext: &capture,
 		PRAutoCompleteDisabled: input.PRAutoCompleteDisabled,

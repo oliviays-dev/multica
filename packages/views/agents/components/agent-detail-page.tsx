@@ -75,6 +75,7 @@ import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { AppLink, useNavigation } from "../../navigation";
+import { SegmentedToggle } from "../../common/segmented-toggle";
 import { CollectionPageState } from "../../layout/collection-page";
 import {
   OBJECT_PAGE_BODY,
@@ -98,6 +99,7 @@ import { AgentChannelLinks, AgentChannelsSection } from "./agent-channels-sectio
 import { AgentSkillsSection } from "./agent-skills-section";
 import { AgentWorkDialog } from "./agent-work-dialog";
 import { AgentWorkSections } from "./tabs/activity-tab";
+import { AgentWorkChat, AgentWorkSidebar } from "./agent-work-mode";
 
 const AGENT_DETAIL_LAYOUT_ID = "multica_agent_detail_layout";
 
@@ -211,6 +213,22 @@ export function AgentDetailPage({ agentId }: AgentDetailPageProps) {
       params.delete("tab");
       if (view === null) params.delete("view");
       else params.set("view", view);
+      const query = params.toString();
+      navigation.replace(`${navigation.pathname}${query ? `?${query}` : ""}`);
+    },
+    [navigation],
+  );
+  const workMode = navigation.searchParams.get("mode") === "work";
+  const writeMode = useCallback(
+    (mode: "manage" | "work") => {
+      const params = new URLSearchParams(navigation.searchParams);
+      params.delete("tab");
+      params.delete("view");
+      if (mode === "work") params.set("mode", "work");
+      else params.delete("mode");
+      lastUrlViewRef.current = null;
+      setAdvancedSection(null);
+      setWorkOpen(false);
       const query = params.toString();
       navigation.replace(`${navigation.pathname}${query ? `?${query}` : ""}`);
     },
@@ -493,6 +511,21 @@ export function AgentDetailPage({ agentId }: AgentDetailPageProps) {
 
   const actions = (
     <>
+      <div
+        role="group"
+        aria-label={t(($) => $.work_mode.switcher_label)}
+        className="shrink-0"
+      >
+        <SegmentedToggle<"manage" | "work">
+          value={workMode ? "work" : "manage"}
+          options={[
+            ["manage", t(($) => $.work_mode.manage_mode)],
+            ["work", t(($) => $.work_mode.work_mode_label)],
+          ]}
+          onChange={writeMode}
+          buttonClassName="px-2 py-0.5 text-caption"
+        />
+      </div>
       {!isArchived && (
         <IconButton
           label={t(($) => $.detail.dm)}
@@ -665,72 +698,92 @@ export function AgentDetailPage({ agentId }: AgentDetailPageProps) {
         }
         actions={actions}
         panel={
-          <AgentPropertiesPanel
-            agent={agent}
-            runtime={runtime}
-            runtimes={runtimes}
-            presence={presence}
-            owner={owner}
-            members={members}
-            currentUserId={currentUserId}
-            canEdit={canEdit.allowed}
-            onUpdate={handleUpdate}
-            onEditAccess={() => openAdvanced("access")}
-            onOpenSettings={() => openAdvanced("general")}
-          />
+          workMode ? (
+            <AgentWorkSidebar
+              agent={agent}
+              runtime={runtime}
+              runtimes={runtimes}
+              presence={presence}
+              owner={owner}
+              members={members}
+              currentUserId={currentUserId}
+              canEdit={canEdit.allowed}
+              onUpdate={handleUpdate}
+              onEditAccess={() => openAdvanced("access")}
+              onOpenSettings={() => openAdvanced("general")}
+            />
+          ) : (
+            <AgentPropertiesPanel
+              agent={agent}
+              runtime={runtime}
+              runtimes={runtimes}
+              presence={presence}
+              owner={owner}
+              members={members}
+              currentUserId={currentUserId}
+              canEdit={canEdit.allowed}
+              onUpdate={handleUpdate}
+              onEditAccess={() => openAdvanced("access")}
+              onOpenSettings={() => openAdvanced("general")}
+            />
+          )
         }
       >
-        <div className={cn(OBJECT_PAGE_BODY, "space-y-8")}>
-          <div className="space-y-4">
-            <ObjectIdentity
-              media={<AgentMark agent={agent} presence={presence} />}
-              title={agent.name}
-              description={agent.description || undefined}
-              trailing={
-                isArchived ? (
-                  <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-                    {t(($) => $.row.archived)}
-                  </span>
-                ) : null
-              }
+        {workMode ? (
+          <AgentWorkChat key={`${wsId}:${agent.id}`} agent={agent} />
+        ) : (
+          <div className={cn(OBJECT_PAGE_BODY, "space-y-8")}>
+            <div className="space-y-4">
+              <ObjectIdentity
+                media={<AgentMark agent={agent} presence={presence} />}
+                title={agent.name}
+                description={agent.description || undefined}
+                trailing={
+                  isArchived ? (
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
+                      {t(($) => $.row.archived)}
+                    </span>
+                  ) : null
+                }
+              />
+              <AgentChannelLinks agent={agent} />
+              {notices.length > 0 && <div className="space-y-2">{notices}</div>}
+            </div>
+
+            <AgentWorkSections
+              key={`${wsId}:${agent.id}`}
+              agent={agent}
+              scrollParent={scrollParent}
+              onViewAll={() => openWork(true)}
             />
-            <AgentChannelLinks agent={agent} />
-            {notices.length > 0 && <div className="space-y-2">{notices}</div>}
-          </div>
 
-          <AgentWorkSections
-            key={`${wsId}:${agent.id}`}
-            agent={agent}
-            scrollParent={scrollParent}
-            onViewAll={() => openWork(true)}
-          />
+            <AgentChannelsSection agent={agent} />
 
-          <AgentChannelsSection agent={agent} />
+            <AgentInstructionsSection
+              agent={agent}
+              canEdit={canEdit.allowed}
+              onUpdate={handleUpdate}
+            />
 
-          <AgentInstructionsSection
-            agent={agent}
-            canEdit={canEdit.allowed}
-            onUpdate={handleUpdate}
-          />
-
-          {/* Qoder agents take their skills and apps from Qoder Cloud Agents. */}
-          {runtime?.provider === "qoder_cloud" ? null : (
-            <>
-              {composioAppsEnabled && (
-                <AgentAppsSection
+            {/* Qoder agents take their skills and apps from Qoder Cloud Agents. */}
+            {runtime?.provider === "qoder_cloud" ? null : (
+              <>
+                {composioAppsEnabled && (
+                  <AgentAppsSection
+                    agent={agent}
+                    canEdit={canEdit.allowed}
+                    onManage={() => openAdvanced("composio_mcp")}
+                  />
+                )}
+                <AgentSkillsSection
                   agent={agent}
                   canEdit={canEdit.allowed}
-                  onManage={() => openAdvanced("composio_mcp")}
+                  onManage={() => openAdvanced("skills")}
                 />
-              )}
-              <AgentSkillsSection
-                agent={agent}
-                canEdit={canEdit.allowed}
-                onManage={() => openAdvanced("skills")}
-              />
-            </>
-          )}
-        </div>
+              </>
+            )}
+          </div>
+        )}
       </ObjectPage>
 
       <AgentAdvancedSettings

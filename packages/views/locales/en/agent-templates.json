@@ -1,0 +1,50 @@
+{
+  "title": "Agent templates",
+  "nav_agent_templates": "Agent templates",
+  "new_template": "New template",
+  "managed_by_org": "Agent templates are managed by organization admins.",
+  "count": "{{count}} templates",
+  "empty": "No agent templates yet",
+  "loading": "Loading templates...",
+  "load_failed": "Agent templates could not be loaded.",
+  "not_found": "Template not found.",
+  "read_only": "Built-in template. Viewing only.",
+  "inherited_from_one": "Inherited from {{names}} agent template",
+  "inherited_from_other": "Inherited from {{names}} agent templates",
+  "cancel": "Cancel",
+  "create": "Create",
+  "save": "Save",
+  "saving": "Saving...",
+  "saved": "Template saved",
+  "save_failed": "Template could not be saved.",
+  "sections": {
+    "identity": "Identity",
+    "behavior": "Behavior",
+    "execution": "Execution"
+  },
+  "fields": {
+    "avatar": "Avatar",
+    "name": "Name",
+    "role_key": "Role key",
+    "description": "Description",
+    "instructions": "Instructions",
+    "guardrails": "Guardrails",
+    "allowed_tools": "Allowed tools",
+    "denied_tools": "Denied tools",
+    "default_model": "Default model",
+    "concurrency": "Concurrent tasks",
+    "status": "Status"
+  },
+  "placeholders": {
+    "instructions": "What this agent does, focuses on, and avoids.",
+    "guardrails": "One guardrail per line.",
+    "tools": "comma-separated categories"
+  },
+  "statuses": {
+    "draft": "Draft",
+    "active": "Active",
+    "deprecated": "Deprecated",
+    "archived": "Archived"
+  },
+  "organization_required": "Agent templates require an organization-linked workspace."
+}

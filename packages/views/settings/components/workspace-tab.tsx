@@ -29,11 +29,13 @@ import {
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
-import { useLeaveWorkspace, useDeleteWorkspace } from "@multica/core/workspace/mutations";
+import { useLeaveWorkspace, useDeleteWorkspace, useLinkWorkspaceOrganization } from "@multica/core/workspace/mutations";
 import {
+  manageableOrganizationsOptions,
   memberListOptions,
   workspaceKeys,
   workspaceListOptions,
+  workspaceOrganizationOptions,
 } from "@multica/core/workspace/queries";
 import { issueKeys } from "@multica/core/issues/queries";
 import { api } from "@multica/core/api";
@@ -158,9 +160,24 @@ export function WorkspaceTab() {
     onConfirm: () => Promise<void>;
   } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [organizationName, setOrganizationName] = useState("");
+  const [organizationLinkId, setOrganizationLinkId] = useState<string | null>(null);
 
   const currentMember = members.find((m) => m.user_id === user?.id) ?? null;
   const canManageWorkspace = currentMember?.role === "owner" || currentMember?.role === "admin";
+  const organizationQuery = useQuery({
+    ...workspaceOrganizationOptions(wsId ?? ""),
+    enabled: !!wsId,
+  });
+  const organization = organizationQuery.data;
+  const organizationLinked = organization?.organization != null;
+  const canLinkWorkspace = canManageWorkspace && !organizationLinked && organizationQuery.isFetched;
+  const manageableOrganizations = useQuery({
+    ...manageableOrganizationsOptions(),
+    enabled: canLinkWorkspace,
+  });
+  const linkOrganization = useLinkWorkspaceOrganization(wsId ?? "");
+
   const isOwner = currentMember?.role === "owner";
   // Mirror the backend invariant (server/internal/handler/workspace.go:569):
   // a workspace must always have at least one owner, so the sole owner can't
@@ -172,6 +189,8 @@ export function WorkspaceTab() {
 
   useEffect(() => {
     setPrefixDraft(null);
+    setOrganizationName("");
+    setOrganizationLinkId(null);
   }, [workspace?.id]);
 
   // Letters + digits only, uppercase, capped at 10 chars. The backend
@@ -293,6 +312,24 @@ export function WorkspaceTab() {
       toast.error(e instanceof Error ? e.message : t(($) => $.workspace.toast_delete_failed));
     } finally {
       setActionId(null);
+    }
+  };
+
+  const handleLinkOrganization = async (input: { name?: string; organization_id?: string }, linkId?: string) => {
+    if (!workspace) return;
+    setOrganizationLinkId(linkId ?? "create");
+    try {
+      await linkOrganization.mutateAsync(input);
+      setOrganizationName("");
+      toast.success(t(($) => $.workspace.organization_linked_toast));
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t(($) => $.workspace.organization_link_failed),
+      );
+    } finally {
+      setOrganizationLinkId(null);
     }
   };
 
@@ -482,6 +519,96 @@ export function WorkspaceTab() {
               ) : null}
             </span>
           </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection title={t(($) => $.workspace.organization_section)}>
+        <SettingsCard>
+          <SettingsRow
+            anchor="organization"
+            label={t(($) => $.workspace.organization_label)}
+            description={
+              canManageWorkspace && organization && !organization.organization
+                ? t(($) => $.workspace.organization_hint)
+                : undefined
+            }
+          >
+            {organizationQuery.isLoading ? (
+              <span className="text-body text-muted-foreground">…</span>
+            ) : organization?.organization ? (
+              <span className="flex items-center gap-2">
+                <span className="text-body text-foreground">{organization.organization.name}</span>
+                <code className="font-mono text-caption text-muted-foreground">
+                  {organization.organization.slug}
+                </code>
+              </span>
+            ) : (
+              <span className="text-body text-muted-foreground">
+                {t(($) => $.workspace.organization_not_linked)}
+              </span>
+            )}
+          </SettingsRow>
+
+          {canLinkWorkspace && !organizationQuery.isLoading ? (
+            <>
+              <SettingsRow
+                anchor="create-organization"
+                label={t(($) => $.workspace.organization_create_label)}
+              >
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                  <Input
+                    type="text"
+                    name="organization-name"
+                    autoComplete="organization"
+                    aria-label={t(($) => $.workspace.organization_name_label)}
+                    placeholder={t(($) => $.workspace.organization_name_placeholder)}
+                    value={organizationName}
+                    onChange={(event) => setOrganizationName(event.target.value)}
+                    maxLength={80}
+                    disabled={linkOrganization.isPending}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleLinkOrganization({ name: organizationName.trim() })}
+                    disabled={!organizationName.trim() || linkOrganization.isPending}
+                  >
+                    {organizationLinkId === "create"
+                      ? t(($) => $.workspace.organization_linking)
+                      : t(($) => $.workspace.organization_create_action)}
+                  </Button>
+                </div>
+              </SettingsRow>
+
+              {(manageableOrganizations.data ?? []).length > 0 && (
+                <SettingsRow
+                  anchor="link-existing-organization"
+                  label={t(($) => $.workspace.organization_existing_label)}
+                >
+                  <div className="flex w-full flex-col gap-2 sm:items-end">
+                    {(manageableOrganizations.data ?? []).map((membership) => (
+                      <Button
+                        key={membership.organization.id}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleLinkOrganization(
+                          { organization_id: membership.organization.id },
+                          membership.organization.id,
+                        )}
+                        disabled={linkOrganization.isPending}
+                      >
+                        {organizationLinkId === membership.organization.id
+                          ? t(($) => $.workspace.organization_linking)
+                          : t(($) => $.workspace.organization_link_action, {
+                              name: membership.organization.name,
+                            })}
+                      </Button>
+                    ))}
+                  </div>
+                </SettingsRow>
+              )}
+            </>
+          ) : null}
         </SettingsCard>
       </SettingsSection>
 

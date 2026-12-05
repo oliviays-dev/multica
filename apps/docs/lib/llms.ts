@@ -97,9 +97,9 @@ export async function docsIndexMarkdown(lang: Lang): Promise<string> {
     .join(" · ");
 
   return [
-    "# Multica Docs",
+    "# HiTeam Docs",
     "",
-    "> Multica is a source-available workspace where people assign issues to AI coding agents the way they would to a teammate. Agents run on runtimes you control, with the coding tools you already use, and report progress back on the issue. Use Multica Cloud, the desktop app, or self-host it.",
+    "> HiTeam is a source-available workspace where people assign issues to AI coding agents the way they would to a teammate. Agents run on runtimes you control, with the coding tools you already use, and report progress back on the issue. Use HiTeam Cloud, the desktop app, or self-host it.",
     "",
     `Every page below is Markdown. On the site, append \`.md\` to a page URL or request it with \`Accept: text/markdown\`. The whole documentation is in [one file](${DOCS_URL}${langPrefix(lang)}/llms-full.txt). Other languages: ${otherLanguages}.`,
     "",

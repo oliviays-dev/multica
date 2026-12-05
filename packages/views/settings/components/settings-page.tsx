@@ -14,7 +14,6 @@ import {
   Mic,
   Palette,
   Search,
-  Server,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -54,7 +53,6 @@ import { KeyboardShortcutsTab } from "./keyboard-shortcuts-tab";
 import { localVoiceAPI } from "../../platform/local-voice";
 import { VoiceInputTab } from "./voice-input-tab";
 import { PluginsTab } from "./plugins-tab";
-import { McpTab } from "./mcp-tab";
 import { BillingTab } from "./billing-tab";
 import {
   SETTINGS_ANCHOR_ATTR,
@@ -255,9 +253,6 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
               MessagesSquare,
               <ChannelsTab />,
             ),
-            entry("mcp", t(($) => $.page.tabs.mcp), Server, <McpTab />, {
-              adminOnly: true,
-            }),
             ...(pluginsEnabled
               ? [
                   entry("plugins", t(($) => $.page.tabs.plugins), Blocks, <PluginsTab />, {
@@ -292,11 +287,15 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
   // The workspace's apps and accounts moved to their own page.
   const appsMoved = location.tab === "apps";
   const appsTarget = movedAppsHref(paths.apps(), navigation.searchParams, location.section);
+  // The workspace MCP library moved out of Settings into Resources.
+  const mcpMoved = location.tab === "mcp";
+  const mcpTarget = paths.mcp();
   const { replace } = navigation;
   useEffect(() => {
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
-  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, replace]);
+    else if (mcpMoved) replace(mcpTarget);
+  }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, mcpMoved, mcpTarget, replace]);
   const candidate =
     location.tab === "billing" && !billingEnabled ? "workspace" : location.tab;
   const active =

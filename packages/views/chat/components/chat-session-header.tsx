@@ -1,7 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Settings2, Trash2 } from "@multica/ui/icons";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
+  History,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Settings2,
+  Trash2,
+} from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   DropdownMenu,
@@ -21,6 +32,9 @@ import {
   AlertDialogTitle,
 } from "@multica/ui/components/ui/alert-dialog";
 import { useWorkspacePaths } from "@multica/core/paths";
+import {
+  sortChatSessions,
+} from "@multica/core/chat/queries";
 import {
   useUpdateChatSession,
   useDeleteChatSession,
@@ -46,6 +60,9 @@ export function ChatSessionHeader({
   agent,
   onArchive,
   leading,
+  sessions,
+  onSelectSession,
+  onNewSession,
 }: {
   session: ChatSession;
   agent: Agent | null;
@@ -58,6 +75,11 @@ export function ChatSessionHeader({
    * back to the list at compact widths. Nothing renders there without one.
    */
   leading?: ReactNode;
+  /** Same-subject sessions, used by the secondary session switcher. */
+  sessions?: ChatSession[];
+  onSelectSession?: (session: ChatSession) => void;
+  /** Starts another session with the same human/Bot subject. */
+  onNewSession?: () => void;
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -70,6 +92,18 @@ export function ChatSessionHeader({
   const wakeups = useChatWakeups(session.id);
 
   const isArchived = session.status === "archived";
+  const agentSessions = useMemo(
+    () =>
+      sessions
+        ? sortChatSessions(
+            sessions.filter(
+              (item) => item.agent_id === session.agent_id && item.status !== "archived",
+            ),
+          )
+        : [],
+    [sessions, session.agent_id],
+  );
+  const showSessionSwitcher = sessions !== undefined && (agentSessions.length > 1 || !!onNewSession);
 
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -242,6 +276,65 @@ export function ChatSessionHeader({
         leaf={leaf}
         actions={
           <div className="flex items-center gap-0.5">
+          {showSessionSwitcher && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 px-1.5 text-muted-foreground"
+                    aria-label={t(($) => $.window.history_group)}
+                  />
+                }
+              >
+                <History className="size-4" />
+                    <span className="text-caption">{t(($) => $.window.history_group)}</span>
+                <span className="tabular-nums text-micro">{agentSessions.length}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <div className="px-2 py-1 text-caption font-medium text-muted-foreground">
+                  {t(($) => $.window.history_group)}
+                </div>
+                {agentSessions.map((item) => {
+                  const isCurrent = item.id === session.id;
+                  const itemTitle = item.title?.trim() || t(($) => $.window.untitled);
+                  return (
+                    <DropdownMenuItem
+                      key={item.id}
+                      onClick={() => onSelectSession?.(item)}
+                      className={isCurrent ? "bg-menu-item-hover" : undefined}
+                    >
+                      <Check
+                        className={isCurrent ? "size-4 text-brand" : "size-4 opacity-0"}
+                        aria-hidden={!isCurrent || undefined}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{itemTitle}</span>
+                      {(item.unread_count ?? 0) > 0 &&
+                        (
+                          <>
+                            {" "}
+                            <span className="shrink-0 tabular-nums text-micro text-muted-foreground">
+                              {item.unread_count}
+                            </span>
+                          </>
+                        )}
+                    </DropdownMenuItem>
+                  );
+                })}
+                {onNewSession && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={onNewSession}>
+                      <Plus className="size-4" />
+                      {t(($) => $.window.new_chat_tooltip)}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <ChatWakeupHeaderButton sessionId={session.id} wakeups={wakeups} />
           <DropdownMenu>
             <DropdownMenuTrigger

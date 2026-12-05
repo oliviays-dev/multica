@@ -17,10 +17,12 @@ vi.mock("@dnd-kit/core", () => ({
   PointerSensor: vi.fn(),
   closestCenter: vi.fn(),
   pointerWithin: vi.fn(),
+  useDndContext: () => ({ active: null }),
   useDroppable: () => ({ setNodeRef: vi.fn(), isOver: false }),
   useSensor: vi.fn(),
   useSensors: vi.fn(),
 }));
+vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
 vi.mock("@multica/ui/components/common/tooltip-hint", () => ({
   TooltipHint: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -98,12 +100,12 @@ describe("ProjectsSection project row", () => {
     renderSection();
 
     const retry = await screen.findByRole("button", { name: "Retry" });
-    expect(screen.getByText("Couldn't load issues")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load tasks")).toBeInTheDocument();
     expect(listIssueTableRows).not.toHaveBeenCalled();
 
     fireEvent.click(retry);
 
-    await screen.findByText("No issues");
+    await screen.findByText("No tasks");
     expect(listIssueTableRows).toHaveBeenCalledWith(
       expect.objectContaining({ query: expect.objectContaining({ scope: { kind: "project", project_id: "p1" } }) }),
     );

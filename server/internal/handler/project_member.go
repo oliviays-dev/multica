@@ -52,9 +52,14 @@ type projectAccessUpdate struct {
 	// configuration ("make_private", "add_members"), or is "" when it does
 	// not. It decides whether the private_projects paid feature applies.
 	privateAddition string
+	// Set for a private project whose lead is an agent: the lead needs its
+	// own explicit membership because ownership alone no longer grants access.
+	addAgentLeadID pgtype.UUID
 }
 
-func (u projectAccessUpdate) empty() bool { return u.visibility == "" && len(u.addIDs) == 0 }
+func (u projectAccessUpdate) empty() bool {
+	return u.visibility == "" && len(u.addIDs) == 0 && !u.addAgentLeadID.Valid
+}
 
 func (h *Handler) requireHumanProjectAccessActor(w http.ResponseWriter, r *http.Request, workspaceID string) bool {
 	if actorType, _ := h.resolveActor(r, requestUserID(r), workspaceID); actorType == "agent" {
@@ -221,6 +226,9 @@ func (h *Handler) prepareProjectAccessUpdate(w http.ResponseWriter, r *http.Requ
 				}
 			}
 			update.addIDs = ids
+			if newLeadType.Valid && newLeadType.String == "agent" && newLeadID.Valid {
+				update.addAgentLeadID = newLeadID
+			}
 			update.privateAddition = privateProjectOpMakePrivate
 		} else if !h.requireExistingProjectMembers(w, r, project, rawMemberIDs) {
 			return projectAccessUpdate{}, false
@@ -252,6 +260,9 @@ func (h *Handler) prepareProjectAccessUpdate(w http.ResponseWriter, r *http.Requ
 			return projectAccessUpdate{}, false
 		}
 		update.addIDs = ids
+	}
+	if leadChanged && newLeadType.Valid && newLeadType.String == "agent" && newLeadID.Valid {
+		update.addAgentLeadID = newLeadID
 	}
 	if leadChanged && memberLead && !slices.Contains(update.addIDs, newLeadID) {
 		isMember, err := h.isProjectMember(r, project, newLeadID)
@@ -373,6 +384,11 @@ func (h *Handler) writeProjectUpdate(w http.ResponseWriter, r *http.Request, par
 			return db.Project{}, false
 		}
 		if !h.allProjectMembersExist(w, r, qtx, project, access.addIDs, inserted) {
+			return db.Project{}, false
+		}
+	}
+	if access.addAgentLeadID.Valid {
+		if !addAgentProjectLeadMembership(w, r, qtx, project, access.addAgentLeadID, parseUUIDOrInvalid(actorUserID)) {
 			return db.Project{}, false
 		}
 	}

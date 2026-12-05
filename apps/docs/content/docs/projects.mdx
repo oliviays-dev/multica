@@ -102,9 +102,13 @@ Managing access means adding and removing members, changing the project lead, an
 
 The lead of a private project can be a member, an agent, or nobody, as on any project. The access manager is not stored but worked out from the lead, the creator, and the list each time, so it moves when the lead changes or someone leaves. Naming a person as lead adds them to the list; to remove the current lead from the list, change the lead first. Other members can see the list but cannot change it. Agents cannot change any project's access.
 
+### Agent membership [#agent-membership]
+
+Private projects authorize agents separately from people. In **Access**, use **Project agents** to add an active agent owned by a current project member; choose only the agents that should participate. Removing an agent's owner from the member list makes the agent inactive but keeps the row, so re-adding the owner restores it. The lead agent cannot be removed until the lead changes. Workspace-visible projects do not use this list.
+
 ### Create a private project or make a project private
 
-- **New project**: in the create dialog, open **Access**, choose **Project members only**, and add members. You are always on the list, and so is a person you name as lead.
+- **New project**: in the create dialog, open **Access**, choose **Project members only**, add members, and select **Project agents**. You are always on the list, and so is a person you name as lead.
 - **Existing project**: click **Access** in the project's properties and choose **Project members only**. Making a workspace-visible project private takes an `owner` or `admin`; they are added to the list, along with the lead if the lead is a person.
 - **CLI**: pass `--visibility private` to `project create` or `project update`, with `--member` (a name, email, or user ID; repeatable) for the initial list. Manage the list afterwards with `project member list|add|remove`.
 

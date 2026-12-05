@@ -6,17 +6,27 @@ import {
   AlarmClock,
   Archive,
   ArchiveRestore,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  History,
   Link2,
   Loader2,
   Pencil,
   Pin,
   PinOff,
+  Plus,
   Square,
   Trash2,
 } from "@multica/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@multica/ui/components/ui/dropdown-menu";
 import { cn } from "@multica/ui/lib/utils";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { toast } from "sonner";
@@ -78,13 +88,40 @@ function toPreview(content: string): string {
     .trim();
 }
 
+interface ChatThreadGroup {
+  agentId: string;
+  sessions: ChatSession[];
+  displayed: ChatSession;
+}
+
+/** One row per human/Bot subject; sessions remain the secondary switcher. */
+function groupChatThreads(
+  sessions: ChatSession[],
+  activeSessionId: string | null,
+): ChatThreadGroup[] {
+  const byAgent = new Map<string, ChatSession[]>();
+  for (const session of sortChatSessions(sessions)) {
+    const group = byAgent.get(session.agent_id);
+    if (group) group.push(session);
+    else byAgent.set(session.agent_id, [session]);
+  }
+
+  return [...byAgent.entries()].map(([agentId, agentSessions]) => {
+    const sessionsInOrder = sortChatSessions(agentSessions);
+    const displayed =
+      sessionsInOrder.find((session) => session.id === activeSessionId) ??
+      sessionsInOrder[0]!;
+    return { agentId, sessions: sessionsInOrder, displayed };
+  });
+}
+
 /**
- * IM-style conversation list: each row is agent avatar + session title + agent
- * name + last-message preview + time, with a red unread *count* badge. An
- * in-flight agent shows a "typing…" indicator; a failed last reply shows a
- * destructive hint. Rows are rendered in the server's order (most-recent
- * activity first). Renaming lives in the conversation header's ⋯ menu, not
- * here.
+ * IM-style conversation list: each active row is a human/Bot subject, with
+ * that subject's current session shown as secondary metadata. Multiple
+ * sessions collapse behind a small history count. Rows show the last-message
+ * preview, time, and unread count; an in-flight agent shows "typing…" and a
+ * failed last reply shows a destructive hint. Renaming lives in the
+ * conversation header's ⋯ menu, not here.
  *
  * Two views, toggled locally: the default "history" view lists active chats and
  * hovering a row reveals pin + archive (or stop, while running) — archiving is
@@ -101,6 +138,13 @@ export function ChatThreadList({
   onSelectSession,
   onArchive,
   onPrefetchSession,
+  /** In compact master-detail rails, plain clicks must select in place. */
+  disableOpenInNewTab = false,
+  /** False keeps every session visible, such as a single agent's work rail. */
+  groupBySubject = true,
+  /** Strict update-time order, used when the surface already scopes one subject. */
+  sortByUpdated = false,
+  onNewSession,
 }: {
   sessions: ChatSession[];
   agents: Agent[];
@@ -112,6 +156,11 @@ export function ChatThreadList({
   onArchive: (session: ChatSession) => void;
   /** Warm a session's messages and context on pointer hover or keyboard focus. */
   onPrefetchSession?: (sessionId: string) => void;
+  disableOpenInNewTab?: boolean;
+  groupBySubject?: boolean;
+  sortByUpdated?: boolean;
+  /** Starts a second session for the same human/Bot subject. */
+  onNewSession?: (agent: Agent) => void;
 }) {
   const { t } = useT("chat");
   const { t: tLayout } = useT("layout");
@@ -131,12 +180,36 @@ export function ChatThreadList({
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
 
   // Split the flat cache locally: active chats fill the default history view,
-  // archived chats fill the "Archived" view. Both sorted pinned-first (then by
-  // activity) so the list stays ordered even after an optimistic pin/archive or
-  // a WS patch mutates the flat cache in place.
+  // archived chats fill the "Archived" view. The Chat page uses pinned-first
+  // then activity; a single-subject rail can request strict update-time order.
   const historySessions = useMemo(
-    () => sortChatSessions(sessions.filter((s) => s.status !== "archived")),
-    [sessions],
+    () => {
+      const active = sessions.filter((s) => s.status !== "archived");
+      return sortByUpdated
+        ? active.sort(
+            (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at),
+          )
+        : sortChatSessions(active);
+    },
+    [sessions, sortByUpdated],
+  );
+  // The default list is subject-major: an agent with two sessions occupies one
+  // row. Keep the active session visible when it belongs to that subject;
+  // otherwise show the subject's newest session.
+  const historyThreads = useMemo(
+    () =>
+      groupBySubject
+        ? groupChatThreads(historySessions, activeSessionId)
+        : historySessions.map((session) => ({
+            agentId: session.agent_id,
+            sessions: [session],
+            displayed: session,
+          })),
+    [groupBySubject, historySessions, activeSessionId],
+  );
+  const threadByDisplayedId = useMemo(
+    () => new Map(historyThreads.map((thread) => [thread.displayed.id, thread])),
+    [historyThreads],
   );
   const archivedSessions = useMemo(
     () => sortChatSessions(sessions.filter((s) => s.status === "archived")),
@@ -342,6 +415,14 @@ export function ChatThreadList({
     const isConfirmingAction = isConfirmingDelete || isConfirmingStop;
     const isRenaming = renamingId === session.id;
     const titleText = session.title?.trim() || t(($) => $.window.untitled);
+    // The human/Bot is the conversation's primary subject. A session is a way
+    // to switch context, so its title stays as quiet secondary metadata.
+    const primaryText = agentName ?? titleText;
+    const thread = threadByDisplayedId.get(session.id) ?? {
+      agentId: session.agent_id,
+      sessions: [session],
+      displayed: session,
+    };
     const last = session.last_message ?? null;
     const timeText = last
       ? formatChatTime(last.created_at, locale)
@@ -417,6 +498,7 @@ export function ChatThreadList({
           // there; modifier clicks keep the selection behavior instead.
           const href = sessionHref(session.id);
           if (
+            !disableOpenInNewTab &&
             href &&
             getShareableUrl &&
             !openInNewTab &&
@@ -479,18 +561,66 @@ export function ChatThreadList({
                 className="size-3 shrink-0 text-brand"
               />
             )}
-            {isRenaming ? (
-              <div className="min-w-0 flex-1">
-                <SessionRenameInput
-                  initialValue={session.title ?? ""}
-                  onSubmit={(value) => commitRename(session, value)}
-                  onCancel={() => setRenamingId(null)}
-                />
-              </div>
-            ) : (
-              <span className={cn("min-w-0 flex-1 truncate text-body", unread > 0 ? "font-semibold text-foreground" : "font-medium")}>
-                {titleText}
-              </span>
+            <span className={cn("min-w-0 flex-1 truncate text-body", unread > 0 ? "font-semibold text-foreground" : "font-medium")}>
+              {primaryText}
+            </span>
+            {groupBySubject && thread.sessions.length > 1 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={t(($) => $.window.history_group)}
+                      className="ml-1 inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-micro text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  <History className="size-3" />
+                  <span className="tabular-nums">{thread.sessions.length}</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64">
+                  <div className="px-2 py-1 text-caption font-medium text-muted-foreground">
+                    {t(($) => $.window.history_group)}
+                  </div>
+                  {thread.sessions.map((item) => {
+                    const isCurrent = item.id === session.id;
+                    return (
+                      <DropdownMenuItem
+                        key={item.id}
+                        onClick={() => onSelectSession(item)}
+                        className={isCurrent ? "bg-menu-item-hover" : undefined}
+                      >
+                        <Check
+                          className={isCurrent ? "size-4 text-brand" : "size-4 opacity-0"}
+                          aria-hidden={!isCurrent || undefined}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {item.title?.trim() || t(($) => $.window.untitled)}
+                        </span>
+                        {(item.unread_count ?? 0) > 0 &&
+                          (
+                            <>
+                              {" "}
+                              <span className="shrink-0 tabular-nums text-micro text-muted-foreground">
+                                {item.unread_count}
+                              </span>
+                            </>
+                          )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                  {agent && onNewSession && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => onNewSession(agent)}>
+                        <Plus className="size-4" />
+                        {t(($) => $.window.new_chat_tooltip)}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <span className="ml-auto shrink-0 text-micro text-muted-foreground">{timeText}</span>
           </div>
@@ -523,13 +653,21 @@ export function ChatThreadList({
                   onCancel={() => setConfirmingStopId(null)}
                   onConfirm={() => handleConfirmStop(session, pendingTask)}
                 />
+              ) : isRenaming ? (
+                <div className="min-w-0 flex-1">
+                  <SessionRenameInput
+                    initialValue={session.title ?? ""}
+                    onSubmit={(value) => commitRename(session, value)}
+                    onCancel={() => setRenamingId(null)}
+                  />
+                </div>
               ) : (
                 <>
                   <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-caption">
                     {agentName && (
                       <>
-                        <span className="max-w-[40%] shrink-0 truncate font-medium text-muted-foreground">
-                          {agentName}
+                        <span className="max-w-[35%] shrink-0 truncate text-caption text-muted-foreground">
+                          {titleText}
                         </span>
                         <span aria-hidden="true" className="shrink-0 text-faint-foreground">
                           ·
@@ -661,7 +799,7 @@ export function ChatThreadList({
     <>
       <SessionHistoryList
         key="history"
-        sessions={historySessions}
+        sessions={historyThreads.map((thread) => thread.displayed)}
         renderRow={renderRow}
         footer={archivedEntry}
         animateExit

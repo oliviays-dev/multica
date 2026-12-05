@@ -111,7 +111,7 @@ Retry.`);
 
 - [Discord](https://discord.gg/W8gYBn226t): Chat.
 - [GitHub](https://github.com/multica-ai/multica): Code.
-- [X](https://x.com/MulticaAI): News.`);
+- [X](https://x.com/HiTeamAI): News.`);
   });
 
   it("keeps the text of unknown components and drops expressions", async () => {

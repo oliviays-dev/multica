@@ -3277,29 +3277,34 @@ func (q *Queries) CreateRetryTask(ctx context.Context, arg CreateRetryTaskParams
 const createSystemUserAgent = `-- name: CreateSystemUserAgent :one
 INSERT INTO agent (
     workspace_id, name, description, avatar_url, runtime_mode, runtime_config,
-    runtime_id, model, visibility, permission_mode, max_concurrent_tasks,
-    owner_id, instructions, custom_env, custom_args, kind, system_key
+    mcp_config, runtime_id, model, visibility, composio_toolkit_allowlist,
+    permission_mode, max_concurrent_tasks, owner_id, instructions,
+    conversation_starters, custom_env, custom_args, kind, system_key
 ) VALUES (
     $1, $2, $3, $4, $5, '{}'::jsonb,
     $6, $7, $8, $9, $10,
-    $11, '', '{}'::jsonb, '[]'::jsonb, 'user', $12
+    $11, $12, $13, '',
+    $14, '{}'::jsonb, '[]'::jsonb, 'user', $15
 )
 RETURNING id, workspace_id, name, avatar_url, runtime_mode, runtime_config, visibility, status, max_concurrent_tasks, owner_id, created_at, updated_at, description, runtime_id, instructions, archived_at, archived_by, custom_env, custom_args, mcp_config, model, thinking_level, composio_toolkit_allowlist, permission_mode, kind, system_key, disabled_runtime_skills, service_tier, conversation_starters, tool_details_visibility
 `
 
 type CreateSystemUserAgentParams struct {
-	WorkspaceID        pgtype.UUID `json:"workspace_id"`
-	Name               string      `json:"name"`
-	Description        string      `json:"description"`
-	AvatarUrl          pgtype.Text `json:"avatar_url"`
-	RuntimeMode        string      `json:"runtime_mode"`
-	RuntimeID          pgtype.UUID `json:"runtime_id"`
-	Model              pgtype.Text `json:"model"`
-	Visibility         string      `json:"visibility"`
-	PermissionMode     string      `json:"permission_mode"`
-	MaxConcurrentTasks int32       `json:"max_concurrent_tasks"`
-	OwnerID            pgtype.UUID `json:"owner_id"`
-	SystemKey          pgtype.Text `json:"system_key"`
+	WorkspaceID              pgtype.UUID `json:"workspace_id"`
+	Name                     string      `json:"name"`
+	Description              string      `json:"description"`
+	AvatarUrl                pgtype.Text `json:"avatar_url"`
+	RuntimeMode              string      `json:"runtime_mode"`
+	McpConfig                []byte      `json:"mcp_config"`
+	RuntimeID                pgtype.UUID `json:"runtime_id"`
+	Model                    pgtype.Text `json:"model"`
+	Visibility               string      `json:"visibility"`
+	ComposioToolkitAllowlist []string    `json:"composio_toolkit_allowlist"`
+	PermissionMode           string      `json:"permission_mode"`
+	MaxConcurrentTasks       int32       `json:"max_concurrent_tasks"`
+	OwnerID                  pgtype.UUID `json:"owner_id"`
+	ConversationStarters     []byte      `json:"conversation_starters"`
+	SystemKey                pgtype.Text `json:"system_key"`
 }
 
 // Creates a product-defined agent that members can still see, chat with, and
@@ -3321,12 +3326,15 @@ func (q *Queries) CreateSystemUserAgent(ctx context.Context, arg CreateSystemUse
 		arg.Description,
 		arg.AvatarUrl,
 		arg.RuntimeMode,
+		arg.McpConfig,
 		arg.RuntimeID,
 		arg.Model,
 		arg.Visibility,
+		arg.ComposioToolkitAllowlist,
 		arg.PermissionMode,
 		arg.MaxConcurrentTasks,
 		arg.OwnerID,
+		arg.ConversationStarters,
 		arg.SystemKey,
 	)
 	var i Agent
@@ -9775,6 +9783,53 @@ type UpdateAgentDisabledRuntimeSkillsParams struct {
 
 func (q *Queries) UpdateAgentDisabledRuntimeSkills(ctx context.Context, arg UpdateAgentDisabledRuntimeSkillsParams) (Agent, error) {
 	row := q.db.QueryRow(ctx, updateAgentDisabledRuntimeSkills, arg.ID, arg.DisabledRuntimeSkills)
+	var i Agent
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.RuntimeMode,
+		&i.RuntimeConfig,
+		&i.Visibility,
+		&i.Status,
+		&i.MaxConcurrentTasks,
+		&i.OwnerID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Description,
+		&i.RuntimeID,
+		&i.Instructions,
+		&i.ArchivedAt,
+		&i.ArchivedBy,
+		&i.CustomEnv,
+		&i.CustomArgs,
+		&i.McpConfig,
+		&i.Model,
+		&i.ThinkingLevel,
+		&i.ComposioToolkitAllowlist,
+		&i.PermissionMode,
+		&i.Kind,
+		&i.SystemKey,
+		&i.DisabledRuntimeSkills,
+		&i.ServiceTier,
+		&i.ConversationStarters,
+		&i.ToolDetailsVisibility,
+	)
+	return i, err
+}
+
+const updateAgentInstructions = `-- name: UpdateAgentInstructions :one
+UPDATE agent SET instructions = $2, updated_at = now() WHERE id = $1 RETURNING id, workspace_id, name, avatar_url, runtime_mode, runtime_config, visibility, status, max_concurrent_tasks, owner_id, created_at, updated_at, description, runtime_id, instructions, archived_at, archived_by, custom_env, custom_args, mcp_config, model, thinking_level, composio_toolkit_allowlist, permission_mode, kind, system_key, disabled_runtime_skills, service_tier, conversation_starters, tool_details_visibility
+`
+
+type UpdateAgentInstructionsParams struct {
+	ID           pgtype.UUID `json:"id"`
+	Instructions string      `json:"instructions"`
+}
+
+func (q *Queries) UpdateAgentInstructions(ctx context.Context, arg UpdateAgentInstructionsParams) (Agent, error) {
+	row := q.db.QueryRow(ctx, updateAgentInstructions, arg.ID, arg.Instructions)
 	var i Agent
 	err := row.Scan(
 		&i.ID,

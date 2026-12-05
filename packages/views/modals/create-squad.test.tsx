@@ -240,15 +240,21 @@ function getSubmitButton(): HTMLButtonElement {
 
 // getAllByText is typed to never return undefined slots, but the indexed
 // access goes through `noUncheckedIndexedAccess` so we narrow explicitly.
-function firstMatch(label: string): HTMLElement {
-  const matches = screen.getAllByText(label);
-  if (matches.length === 0) throw new Error(`no match for "${label}"`);
-  return matches[0]!;
-}
-
 function lastMatch(label: string): HTMLElement {
   const matches = screen.getAllByText(label);
   if (matches.length === 0) throw new Error(`no match for "${label}"`);
+  return matches[matches.length - 1]!;
+}
+
+function firstAgentMatch(name: string): HTMLElement {
+  const matches = screen.getAllByText(`${name} · AI`);
+  if (matches.length === 0) throw new Error(`no match for "${name} · AI"`);
+  return matches[0]!;
+}
+
+function lastAgentMatch(name: string): HTMLElement {
+  const matches = screen.getAllByText(`${name} · AI`);
+  if (matches.length === 0) throw new Error(`no match for "${name} · AI"`);
   return matches[matches.length - 1]!;
 }
 
@@ -274,6 +280,18 @@ describe("CreateSquadModal", () => {
     mocks.members = [wsMember];
   });
 
+  it("names the leader neutrally and marks agent options as AI", () => {
+    renderModal();
+
+    expect(screen.getByText("Leader")).toBeInTheDocument();
+    expect(screen.getByText("Select a leader")).toBeInTheDocument();
+    // Both pickers render the same active agents; a suffix must appear on
+    // every agent option without changing the human member's label.
+    expect(screen.getAllByText("MineAgentOne · AI").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("OtherAgentOne · AI").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Workspace Pal").length).toBeGreaterThanOrEqual(2);
+  });
+
   it("supports the non-native members trigger without button warnings", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -295,7 +313,7 @@ describe("CreateSquadModal", () => {
 
       fireEvent.click(trigger);
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      fireEvent.click(lastMatch("MineAgentTwo"));
+      fireEvent.click(lastAgentMatch("MineAgentTwo"));
       const expandedBeforeRemoval = trigger.getAttribute("aria-expanded");
       fireEvent.click(screen.getByRole("button", { name: "Remove MineAgentTwo" }));
       expect(screen.queryByRole("button", { name: "Remove MineAgentTwo" })).toBeNull();
@@ -305,6 +323,29 @@ describe("CreateSquadModal", () => {
     }
   });
 
+  it("submits a workspace member as a human leader", async () => {
+    renderModal();
+    // The leader picker mounts before the additional-members picker, so the
+    // first human row is the leader option.
+    fireEvent.click(screen.getAllByText("Workspace Pal")[0]!);
+
+    mocks.createSquad.mockResolvedValue(makeSquad({ leader_id: OTHER }));
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. Frontend Team/i), {
+      target: { value: "Human-led Squad" },
+    });
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() => {
+      expect(mocks.createSquad).toHaveBeenCalledWith({
+        name: "Human-led Squad",
+        description: undefined,
+        leader_id: OTHER,
+        leader_type: "member",
+        avatar_url: undefined,
+      });
+    });
+  });
+
   it("accepts multiline descriptions without submitting on Enter", async () => {
     const user = userEvent.setup();
     renderModal();
@@ -312,7 +353,7 @@ describe("CreateSquadModal", () => {
     fireEvent.change(name, { target: { value: "Platform Team" } });
     expect(name.value).toBe("Platform Team");
 
-    fireEvent.click(firstMatch("MineAgentOne"));
+    fireEvent.click(firstAgentMatch("MineAgentOne"));
     expect(getSubmitButton()).toBeEnabled();
     const desc = screen.getByPlaceholderText(/Describe what this squad/i);
     expect(desc).toHaveAttribute("rows", "3");
@@ -349,15 +390,15 @@ describe("CreateSquadModal", () => {
     // then promote it to leader via the first.
     // The additional-members picker's MineAgentTwo row is the LAST occurrence —
     // leader picker renders earlier in the tree.
-    fireEvent.click(lastMatch("MineAgentTwo"));
+    fireEvent.click(lastAgentMatch("MineAgentTwo"));
 
     // Chip should appear (the trigger now lists MineAgentTwo).
     await waitFor(() => {
-      expect(screen.getAllByText("MineAgentTwo").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText("MineAgentTwo · AI").length).toBeGreaterThanOrEqual(2);
     });
 
     // Promote MineAgentTwo to leader by clicking the first occurrence.
-    fireEvent.click(firstMatch("MineAgentTwo"));
+    fireEvent.click(firstAgentMatch("MineAgentTwo"));
 
     // Wire up the rest of the submit path so we can verify the sanitized
     // payload sent to addSquadMember (none — leader was the only pick).
@@ -377,19 +418,19 @@ describe("CreateSquadModal", () => {
   it("removes a member promoted to leader from selectedMembers so switching leader away does not resurrect it", async () => {
     renderModal();
     // 1. Add MineAgentTwo as an additional member.
-    fireEvent.click(lastMatch("MineAgentTwo"));
+    fireEvent.click(lastAgentMatch("MineAgentTwo"));
     await waitFor(() => {
-      expect(screen.getAllByText("MineAgentTwo").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText("MineAgentTwo · AI").length).toBeGreaterThanOrEqual(2);
     });
 
     // 2. Promote MineAgentTwo to leader (first occurrence is the leader picker row).
-    fireEvent.click(firstMatch("MineAgentTwo"));
+    fireEvent.click(firstAgentMatch("MineAgentTwo"));
 
     // 3. Switch leader back to MineAgentOne. With MineAgentTwo now the leader,
     //    the additional-members picker filters it out, so MineAgentOne only
     //    appears twice (leader picker + members picker) and firstMatch hits
     //    the leader picker row.
-    fireEvent.click(firstMatch("MineAgentOne"));
+    fireEvent.click(firstAgentMatch("MineAgentOne"));
 
     // 4. Submit and assert MineAgentTwo is NOT submitted as a member — the
     //    promotion must have permanently dropped it from selectedMembers.
@@ -404,6 +445,7 @@ describe("CreateSquadModal", () => {
         name: "Swap Squad",
         description: undefined,
         leader_id: "agent-mine-1",
+        leader_type: "agent",
         avatar_url: undefined,
       });
     });
@@ -416,7 +458,7 @@ describe("CreateSquadModal", () => {
       target: { value: "Solo Squad" },
     });
     // Click MineAgentOne in the leader picker (first occurrence is leader picker row).
-    fireEvent.click(firstMatch("MineAgentOne"));
+    fireEvent.click(firstAgentMatch("MineAgentOne"));
 
     mocks.createSquad.mockResolvedValue(makeSquad({ id: "sq-1", leader_id: "agent-mine-1" }));
 
@@ -427,6 +469,7 @@ describe("CreateSquadModal", () => {
         name: "Solo Squad",
         description: undefined,
         leader_id: "agent-mine-1",
+        leader_type: "agent",
         avatar_url: undefined,
       });
     });
@@ -443,11 +486,11 @@ describe("CreateSquadModal", () => {
     fireEvent.change(screen.getByPlaceholderText(/e\.g\. Frontend Team/i), {
       target: { value: "Mixed Squad" },
     });
-    fireEvent.click(firstMatch("MineAgentOne"));
+    fireEvent.click(firstAgentMatch("MineAgentOne"));
 
     // Add two additional members: the workspace pal (member) + OtherAgentOne (agent).
     // Locate them in the additional-members picker (last occurrence of each).
-    fireEvent.click(lastMatch("OtherAgentOne"));
+    fireEvent.click(lastAgentMatch("OtherAgentOne"));
     fireEvent.click(lastMatch("Workspace Pal"));
 
     mocks.createSquad.mockResolvedValue(makeSquad({ id: "sq-2", leader_id: "agent-mine-1" }));
@@ -475,7 +518,7 @@ describe("CreateSquadModal", () => {
     fireEvent.change(screen.getByPlaceholderText(/e\.g\. Frontend Team/i), {
       target: { value: "Boom Squad" },
     });
-    fireEvent.click(firstMatch("MineAgentOne"));
+    fireEvent.click(firstAgentMatch("MineAgentOne"));
 
     mocks.createSquad.mockRejectedValueOnce(new Error("server down"));
 

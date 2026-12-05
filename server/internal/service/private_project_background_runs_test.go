@@ -16,7 +16,7 @@ import (
 // Background runs (wakeups, the sub-issue rule, app decisions, delegated
 // failure recovery) start without a person clicking anything, so the private
 // project rule (MUL-8472) has to hold where they are created: the run's human
-// and the agent's owner must both see the issue's project.
+// must see the issue's project and the agent must be an effective member.
 
 // privateRunFixture: a regular member who owns a private agent, and an issue
 // in a private project. inProject decides whether the member is a project

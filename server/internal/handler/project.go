@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -247,6 +248,8 @@ type CreateProjectRequest struct {
 	// always added.
 	Visibility *string  `json:"visibility,omitempty"`
 	MemberIDs  []string `json:"member_ids,omitempty"`
+	// AgentIDs seeds the explicit agent-member list of a private project.
+	AgentIDs []string `json:"agent_ids,omitempty"`
 	// WorkflowID picks the project's workflow at creation; omitted or null
 	// uses the workspace Default workflow. A new project has no issues, so no
 	// status mapping is involved. (MUL-7420)
@@ -546,6 +549,7 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	// transaction, so it is never briefly visible to the whole workspace.
 	private := false
 	var privateMemberIDs []pgtype.UUID
+	var privateAgentIDs []pgtype.UUID
 	if req.Visibility != nil && *req.Visibility != "" && *req.Visibility != projectaccess.VisibilityWorkspace {
 		if *req.Visibility != projectaccess.VisibilityPrivate {
 			writeError(w, http.StatusBadRequest, "invalid visibility: must be one of workspace, private")
@@ -566,8 +570,19 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 		if leadType.Valid && leadType.String == "member" && leadID.Valid {
 			ids = append(ids, leadID)
 		}
+		agentIDs, ok := parseProjectMemberIDs(w, req.AgentIDs, "agent_ids")
+		if !ok {
+			return
+		}
+		if leadType.Valid && leadType.String == "agent" && leadID.Valid && !slices.Contains(agentIDs, leadID) {
+			agentIDs = append(agentIDs, leadID)
+		}
 		private = true
 		privateMemberIDs = ids
+		privateAgentIDs = agentIDs
+	} else if len(req.AgentIDs) > 0 {
+		writeError(w, http.StatusBadRequest, "agent_ids only applies to a private project")
+		return
 	}
 	var admission featureAdmission
 	if private {
@@ -642,6 +657,25 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 		}
 		if !h.allProjectMembersExist(w, r, qtx, project, privateMemberIDs, inserted) {
 			return
+		}
+		if len(privateAgentIDs) > 0 {
+			insertedAgents, err := qtx.AddProjectAgentMembers(r.Context(), db.AddProjectAgentMembersParams{
+				ProjectID:   project.ID,
+				WorkspaceID: project.WorkspaceID,
+				AgentIds:    privateAgentIDs,
+				AddedByType: "member",
+				AddedByID:   parseUUIDOrInvalid(userID),
+			})
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to add project agent members")
+				return
+			}
+			// A new project has no prior memberships, so any omitted id was
+			// inactive, ownerless, guest-owned, or owned outside the member list.
+			if len(insertedAgents) != len(privateAgentIDs) {
+				writeError(w, http.StatusBadRequest, "agent_ids only accepts active agents owned by a non-guest project member")
+				return
+			}
 		}
 		project, err = qtx.UpdateProjectVisibility(r.Context(), db.UpdateProjectVisibilityParams{
 			ID:          project.ID,
@@ -928,6 +962,15 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to clear project chat context")
 		return
 	}
+	// The project memory doc is a soft reference (doc.project_id, no FK); it
+	// goes in the same transaction as the project row (no-FK repo rule).
+	if err := qtx.DeleteDocsByProject(r.Context(), db.DeleteDocsByProjectParams{
+		ProjectID:   project.ID,
+		WorkspaceID: project.WorkspaceID,
+	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete project memory doc")
+		return
+	}
 	// Project-scoped saved views live on the project page; once the project
 	// is gone they are unreachable, so they go in the same transaction.
 	if err := qtx.DeleteIssueViewsByProjectScope(r.Context(), db.DeleteIssueViewsByProjectScopeParams{
@@ -942,6 +985,13 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		WorkspaceID: project.WorkspaceID,
 	}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete project members")
+		return
+	}
+	if err := qtx.DeleteProjectAgentMembersByProject(r.Context(), db.DeleteProjectAgentMembersByProjectParams{
+		ProjectID:   project.ID,
+		WorkspaceID: project.WorkspaceID,
+	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete project agent members")
 		return
 	}
 	if err := qtx.DeleteProjectSubscribersByProject(r.Context(), db.DeleteProjectSubscribersByProjectParams{

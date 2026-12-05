@@ -726,11 +726,17 @@ deleted_profiles AS (
 deleted_project_members AS (
     DELETE FROM project_member WHERE project_member.workspace_id = $1
 ),
+deleted_project_agent_members AS (
+    DELETE FROM project_agent_member WHERE project_agent_member.workspace_id = $1
+),
 deleted_project_subscribers AS (
     DELETE FROM project_subscriber WHERE project_subscriber.workspace_id = $1
 ),
 deleted_project_folders AS (
     DELETE FROM project_folder WHERE project_folder.workspace_id = $1
+),
+deleted_workbenches AS (
+    DELETE FROM workbench WHERE workbench.workspace_id = $1
 )
 DELETE FROM project WHERE project.workspace_id = $1
 `

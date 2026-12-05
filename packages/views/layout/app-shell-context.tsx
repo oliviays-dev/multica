@@ -12,7 +12,7 @@ import { useNavigation } from "../navigation";
  * list-and-detail pages that already render their own list column in the
  * same card, so the shell adds no panel for them.
  */
-export const PANEL_SPACES: ReadonlySet<AppSpaceId> = new Set(["work", "team", "autopilots", "docs"]);
+export const PANEL_SPACES: ReadonlySet<AppSpaceId> = new Set(["workbench", "work", "team", "agentCenter", "autopilots", "docs", "resources", "governance"]);
 
 // Opening waits for the pointer to settle so sweeping across the rail does
 // not flash every panel; closing waits long enough to cross the gap between

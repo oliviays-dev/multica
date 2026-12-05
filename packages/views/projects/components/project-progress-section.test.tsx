@@ -75,41 +75,41 @@ beforeEach(() => {
 });
 
 describe("ProjectProgressSection", () => {
-  it("shows completion against scope, keeps cancelled issues out, and forecasts against the due date", async () => {
+  it("shows completion against scope, keeps cancelled tasks out, and forecasts against the due date", async () => {
     getProjectProgressMock.mockResolvedValue(detail);
     renderSection(baseProject);
 
     expect(screen.getByText("45%")).toBeInTheDocument();
-    expect(screen.getByText("5 of 11 issues done")).toBeInTheDocument();
-    expect(screen.getByText("1 cancelled issue isn't counted")).toBeInTheDocument();
+    expect(screen.getByText("5 of 11 tasks done")).toBeInTheDocument();
+    expect(screen.getByText("1 cancelled task isn't counted")).toBeInTheDocument();
 
     expect(await screen.findByText(/done by Dec 14, 4 days before the due date/)).toBeInTheDocument();
     expect(getProjectProgressMock).toHaveBeenCalledWith("project-1");
   });
 
-  it("keeps the section on an empty project with ways to add issues", async () => {
+  it("keeps the section on an empty project with ways to add tasks", async () => {
     getProjectProgressMock.mockResolvedValue({ ...detail, progress: { ...detail.progress, scope: 0, completed: 0, started: 0, unstarted: 0, cancelled: 0, percent: 0 }, by_assignee: [], history: [] });
     const open = vi.spyOn(useModalStore.getState(), "open");
     renderSection({ ...baseProject, issue_count: 0, done_count: 0, progress: { ...detail.progress, scope: 0, completed: 0, started: 0, unstarted: 0, cancelled: 0, percent: 0 } });
 
     expect(screen.getByText("0%")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "New issue" }));
+    await userEvent.click(screen.getByRole("button", { name: "New task" }));
     expect(open).toHaveBeenCalledWith("create-issue", { project_id: "project-1" });
-    await userEvent.click(screen.getByRole("button", { name: "Add existing issue" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add existing task" }));
     expect(open).toHaveBeenCalledWith("project-add-issue", { projectId: "project-1" });
   });
 
-  it("offers no way to add issues to an archived empty project", () => {
+  it("offers no way to add tasks to an archived empty project", () => {
     getProjectProgressMock.mockReturnValue(new Promise(() => {}));
     const empty = { ...detail.progress, scope: 0, completed: 0, started: 0, unstarted: 0, cancelled: 0, percent: 0 };
     renderSection({ ...baseProject, issue_count: 0, done_count: 0, progress: empty, archived_at: "2026-11-01T00:00:00Z" });
 
     expect(screen.getByText("0%")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New issue" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add existing issue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New task" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add existing task" })).not.toBeInTheDocument();
   });
 
-  it("offers a guest no way to add issues to an empty project", () => {
+  it("offers a guest no way to add tasks to an empty project", () => {
     getProjectProgressMock.mockReturnValue(new Promise(() => {}));
     const empty = { ...detail.progress, scope: 0, completed: 0, started: 0, unstarted: 0, cancelled: 0, percent: 0 };
     renderWithQueries(
@@ -117,8 +117,8 @@ describe("ProjectProgressSection", () => {
     );
 
     expect(screen.getByText("0%")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New issue" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add existing issue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New task" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add existing task" })).not.toBeInTheDocument();
   });
 });
 

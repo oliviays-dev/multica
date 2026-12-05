@@ -32,7 +32,7 @@
       "load_failed": "Failed to load pins: {{message}}"
     },
     "empty": "No pinned items yet.",
-    "unavailable_issue": "This pinned issue is unavailable.",
+    "unavailable_issue": "This pinned task is unavailable.",
     "unavailable_project": "This pinned project is unavailable."
   }
 }

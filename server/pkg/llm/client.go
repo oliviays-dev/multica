@@ -44,6 +44,9 @@
 //     Sends the tail of the conversation: up to 6 messages, the reply being
 //     answered capped at 3000 runes (2000 head + 1000 tail) and each older
 //     message at 800.
+//   - Project memory distillation —
+//     server/internal/handler/project_memory.go. Sends project timeline events,
+//     decisions, and the distiller's bounded output contract.
 //
 // Request shape beyond the prompts is deployment-controlled and lives in
 // Config: MaxRetries (transport budget) and DisableThinking, which appends

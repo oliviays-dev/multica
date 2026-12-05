@@ -59,7 +59,6 @@ vi.mock("./properties-tab", stub("PropertiesTab"));
 vi.mock("./quick-actions-tab", stub("QuickActionsTab"));
 vi.mock("./keyboard-shortcuts-tab", stub("KeyboardShortcutsTab"));
 vi.mock("./plugins-tab", stub("PluginsTab"));
-vi.mock("./mcp-tab", stub("McpTab"));
 vi.mock("./billing-tab", stub("BillingTab"));
 // The search index reads cached notification preferences; the shell has none.
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
@@ -77,7 +76,7 @@ vi.mock("../../common/use-composio-available", () => ({
 
 vi.mock("@multica/core/paths", () => ({
   useCurrentWorkspace: () => ({ id: "ws-1", name: "Acme" }),
-  useWorkspacePaths: () => ({ autopilots: () => "/acme/autopilots", apps: () => "/acme/apps" }),
+  useWorkspacePaths: () => ({ autopilots: () => "/acme/autopilots", apps: () => "/acme/apps", mcp: () => "/acme/mcp" }),
 }));
 vi.mock("@multica/core/workspace/avatar-url", () => ({
   resolvePublicFileUrl: (url: string | null | undefined) => url ?? null,
@@ -197,7 +196,6 @@ describe("SettingsPage header", () => {
     { search: "tab=shortcuts", label: "Shortcuts" },
     { search: "tab=members", label: "Members" },
     { search: "tab=channels", label: "Messaging" },
-    { search: "tab=mcp", label: "MCP servers" },
   ])("names the $label section in the page header", ({ search, label }) => {
     navigationState.search = search;
     renderWithI18n(<SettingsPage />);
@@ -348,7 +346,7 @@ describe("SettingsPage information architecture", () => {
     expect(sections.map((section) => within(section).getByRole("heading").textContent)).toEqual([
       "Personal",
       "Workspace",
-      "Issues & workflow",
+      "Tasks & workflow",
       "Connections & extensions",
     ]);
     const personal = within(nav()).getByRole("region", { name: "Personal" });
@@ -357,10 +355,10 @@ describe("SettingsPage information architecture", () => {
 
     const workspace = within(nav()).getByRole("region", { name: "Workspace" });
     expect(within(workspace).getByRole("link", { name: "Members" })).toBeInTheDocument();
-    const issues = within(nav()).getByRole("region", { name: "Issues & workflow" });
+    const issues = within(nav()).getByRole("region", { name: "Tasks & workflow" });
     expect(within(issues).getByRole("link", { name: "Workflows" })).toBeInTheDocument();
     const connections = within(nav()).getByRole("region", { name: "Connections & extensions" });
-    for (const name of ["Code", "Messaging", "MCP servers"]) {
+    for (const name of ["Code", "Messaging"]) {
       expect(within(connections).getByRole("link", { name })).toBeInTheDocument();
     }
   });
@@ -372,6 +370,12 @@ describe("SettingsPage information architecture", () => {
         name: /^(Issue|Chat|GitHub|Labs|Integrations|Repositories|Wakeups)$/,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens the MCP library at its Resources page", () => {
+    navigationState.search = "tab=mcp";
+    renderWithI18n(<SettingsPage />);
+    expect(replace).toHaveBeenCalledWith("/acme/mcp");
   });
 
   it("opens old issue bookmarks in preferences", () => {
@@ -508,7 +512,7 @@ describe("SettingsPage search", () => {
       target: { value: "side preview" },
     });
     const results = screen.getByRole("listbox", { name: "Search settings" });
-    const option = within(results).getByRole("option", { name: /Opening issues/ });
+    const option = within(results).getByRole("option", { name: /Opening tasks/ });
     expect(within(results).getAllByRole("option")).toHaveLength(1);
     fireEvent.click(option);
     expect(push).toHaveBeenCalledWith(

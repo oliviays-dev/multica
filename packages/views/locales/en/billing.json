@@ -142,7 +142,7 @@
       "members_pending": "Pending invitations: {{pending}}",
       "metering": "Runs from schedules, webhooks, and agents count. Runs a member starts with Run now don't.",
       "storage": "Attachment storage",
-      "storage_description": "Attachments in issues, comments, and chat.",
+      "storage_description": "Attachments in tasks, comments, and chat.",
       "storage_label": "Attachment storage usage",
       "app_calls": "App calls",
       "app_calls_description": "Calls agents run in connected apps. Searching for tools doesn't count.",
@@ -266,7 +266,7 @@
     "workspace_missing_title": "Could not find that workspace",
     "workspace_missing_description": "You came back from Stripe, but this workspace is no longer available to you — it may have been removed, or your access changed. Open Billing in the workspace you expected to check the current state.",
     "retry": "Try again",
-    "go_to_app": "Go to Multica"
+    "go_to_app": "Go to HiTeam"
   },
   "paid_feature": {
     "read_only": "Read-only. Upgrade to edit.",
@@ -360,7 +360,7 @@
   },
   "storage_limit": {
     "title": "{{filename}} wasn't uploaded",
-    "copy_title": "The sub-issue wasn't created: its source attachments couldn't be copied",
+    "copy_title": "The sub-task wasn't created: its source attachments couldn't be copied",
     "admin_body": "Attachment storage is full ({{used}} / {{limit}}). Existing attachments aren't affected.",
     "admin_body_no_figures": "Attachment storage is full. Existing attachments aren't affected.",
     "member_body": "Attachment storage is full. Ask an admin to upgrade the plan, or delete attachments you no longer need.",

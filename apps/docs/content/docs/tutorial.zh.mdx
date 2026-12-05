@@ -1,23 +1,23 @@
 ---
 title: 完整教程
-description: 从空工作区开始，用一个个人网站项目走完 Multica 的全部核心流程：空间导航、连接运行时、创建智能体、用任务与本地环境交付、PR 审查、组建小队、沉淀 Skill 与配置自动化。
+description: 从空工作区开始，用一个个人网站项目走完 HiTeam 的全部核心流程：空间导航、连接运行时、创建智能体、用任务与本地环境交付、PR 审查、组建小队、沉淀 Skill 与配置自动化。
 ---
 
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Multica 是人和 AI 智能体一起工作的平台。这篇教程从零开始，带你完整走一遍端到端的工作流：
+HiTeam 是人和 AI 智能体一起工作的平台。这篇教程从零开始，带你完整走一遍端到端的工作流：
 
-- 搭建自己的工作区，熟悉 **工作**、**团队**、**聊天** 与 **自动化** 四个空间
+- 搭建自己的工作区，熟悉 **任务**、**团队**、**聊天** 与 **自动化** 四个空间
 - 连接本机运行时，手动和通过对话创建智能体
 - 用任务交付代码、查看实时执行日志，并用 **环境（Environments）** 一键预览本地页面
 - 把审查反馈写进指令，让 **Engineer** 与只读 **Reviewer** 在同一条时间线上协作
 - 把协调工作交给 **小队（Squad）**，把通用方法沉淀为 **Skills**，把周期检查交给 **自动化（Autopilot）**
 
-教程以一个摄影师个人作品集网站为示例项目，把 Multica 的核心能力串成一条真实的交付链路。
+教程以一个摄影师个人作品集网站为示例项目，把 HiTeam 的核心能力串成一条真实的交付链路。
 
 **开始前准备：**
 
-- 一个 Multica 账号（在 [multica.ai](https://multica.ai) 注册）
+- 一个 HiTeam 账号（在 [multica.ai](https://multica.ai) 注册）
 - 一台安装并登录了至少一款 AI 编程工具的电脑，例如 Claude Code 或 Codex；全部支持的工具见[安装 AI 编程工具](/install-agent-runtime)
 
 ## 创建工作区
@@ -49,9 +49,9 @@ Multica 是人和 AI 智能体一起工作的平台。这篇教程从零开始�
 
 创建完成后即进入新工作区。先认识一下界面结构：
 
-- **最左侧应用导航栏**：顶部是工作区切换、**新建任务**（`C`）和 **搜索**（`⌘K`）；中间是四个核心空间——**工作**、**团队**、**聊天**、**自动化**；底部是帮助、**设置**和个人账号。
-- **工作面板**（紧邻导航栏）：顶部就是 **收件箱**，往下依次是内置与自定义 **视图** 以及 **项目**。
-- **底部状态栏**：左侧显示正在工作的智能体数量，右侧是 **Ask Multica** 快捷聊天入口（快捷键 `⌘J`）。
+- **最左侧应用导航栏**：顶部是工作区切换、**新建任务**（`C`）和 **搜索**（`⌘K`）；中间是四个核心空间——**任务**、**团队**、**聊天**、**自动化**；底部是帮助、**设置**和个人账号。
+- **任务面板**（紧邻导航栏）：顶部就是 **收件箱**，往下依次是内置与自定义 **视图** 以及 **项目**。
+- **底部状态栏**：左侧显示正在工作的智能体数量，右侧是 **Ask HiTeam** 快捷聊天入口（快捷键 `⌘J`）。
 
 中间的任务列表目前还是空的，接下来几步我们会让智能体把它填起来。
 
@@ -64,21 +64,21 @@ Multica 是人和 AI 智能体一起工作的平台。这篇教程从零开始�
 
 智能体在你连接的电脑上执行工作，调用的正是这台电脑上安装的 AI 编程工具。
 
-教程使用 [Multica Desktop](https://multica.ai/download) 演示：下载并登录后，桌面端会自动启动守护进程、把这台电脑注册为运行时，并检测已安装的 AI 编程工具。在应用导航栏切到 **团队**，打开 **资源** 下的 **运行时**，确认电脑已显示为 **在线**：
+教程使用 [HiTeam Desktop](https://multica.ai/download) 演示：下载并登录后，桌面端会自动启动守护进程、把这台电脑注册为运行时，并检测已安装的 AI 编程工具。在应用导航栏切到 **智能体**，打开 **运行时**，确认电脑已显示为 **在线**：
 
-![团队空间下的运行时列表，本机显示在线](/images/docs/tutorial-runtimes-list.webp)
+![智能体空间下的运行时列表，本机显示在线](/images/docs/tutorial-runtimes-list.webp)
 
 点进这台电脑，可以看到检测出的每一款 AI 编程工具及其状态：
 
 ![机器详情页，显示 Claude Code 和 Codex 在线](/images/docs/tutorial-runtime-detail.webp)
 
-不使用桌面端也可以：在 **运行时** 页面点击右上角 **+**，选择 **其他机器或服务器**，按提示在终端执行安装命令即可；守护进程会在后台常驻运行，详见[守护进程与运行时](/daemon-runtimes)。
+不使用桌面端也可以：在 **运行时** 页面点击右上角 **+**，选择 **用 CLI 连接**，按提示在终端执行安装命令即可；守护进程会在后台常驻运行，详见[守护进程与运行时](/daemon-runtimes)。
 
 ## 创建第一个智能体
 
 智能体是工作区的正式协作者：可以被分配任务、在评论线程中回复，也可以与你一对一对话。我们先创建一个负责日常事务的 helper，后续教程里的不少配置工作都可以直接交给它。
 
-在 **团队** 空间点击面板顶部的 **+**（或进入 **全部智能体** 后点击 **新建智能体**）：
+在 **团队** 空间点击面板顶部的 **+**（或进入 **AI机器人** 后点击 **新增Bot**）：
 
 <Steps>
 <Step>
@@ -90,7 +90,7 @@ Multica 是人和 AI 智能体一起工作的平台。这篇教程从零开始�
 
 **配置智能体**：填写核心字段（也可以点击右上角的 **让 AI 来写**，通过 Agent Builder 对话直接生成配置）：
 
-- **名称**：`Multica helper`
+- **名称**：`HiTeam helper`
 - **描述**：`Handles workspace chores, agent setup, and status updates.`
 - **指令**：每次运行时都会提供给智能体，写清它的职责与边界：
 
@@ -108,14 +108,14 @@ request is ambiguous, ask before acting.
 
 选择模型（教程选用 Claude Sonnet），**访问权限** 保持默认的 **仅自己可用**。
 
-![创建智能体配置页，已填写 Multica helper 的名称、描述和指令](/images/docs/tutorial-create-agent-form.webp)
+![创建智能体配置页，已填写 HiTeam helper 的名称、描述和指令](/images/docs/tutorial-create-agent-form.webp)
 
 </Step>
 <Step>
 
-点击 **创建智能体**。进入详情页后，**Multica helper** 已显示为 **在线 · 空闲**，随时可以接活：
+点击 **创建智能体**。进入详情页后，**HiTeam helper** 已显示为 **在线 · 空闲**，随时可以接活：
 
-![智能体详情页，Multica helper 在线待命](/images/docs/tutorial-agent-detail.webp)
+![智能体详情页，HiTeam helper 在线待命](/images/docs/tutorial-agent-detail.webp)
 
 </Step>
 </Steps>
@@ -124,11 +124,11 @@ request is ambiguous, ask before acting.
 
 建网站需要一名能写代码的工程师。这次不用再填表单：工作区里已经有了一名智能体，创建新智能体的操作可以直接在聊天里交给它通过 CLI 完成。
 
-在应用导航栏切换到 **聊天**，选择 **Multica helper**，让它在同一个 Claude Code 运行时上创建一名叫 **Engineer** 的智能体，模型使用 **Claude Opus 5**，负责建设和维护摄影师个人作品集网站。Multica helper 会在这台电脑上执行创建并回复结果：
+在应用导航栏切换到 **聊天**，选择 **HiTeam helper**，让它在同一个 Claude Code 运行时上创建一名叫 **Engineer** 的智能体，模型使用 **Claude Opus 5**，负责建设和维护摄影师个人作品集网站。HiTeam helper 会在这台电脑上执行创建并回复结果：
 
-![在聊天中让 Multica helper 创建 Engineer 智能体](/images/docs/tutorial-chat-create-engineer.webp)
+![在聊天中让 HiTeam helper 创建 Engineer 智能体](/images/docs/tutorial-chat-create-engineer.webp)
 
-打开 **团队 → 全部智能体 → Engineer** 确认结果：模型为 `claude-opus-5`，权限为仅所有者可用，指令由 Multica helper 自动生成，后续随时可以调整：
+打开 **团队 → 全部智能体 → Engineer** 确认结果：模型为 `claude-opus-5`，权限为仅所有者可用，指令由 HiTeam helper 自动生成，后续随时可以调整：
 
 ![Engineer 详情页与生成的指令](/images/docs/tutorial-engineer-instructions.webp)
 
@@ -152,7 +152,7 @@ request is ambiguous, ask before acting.
 
 ## 第一条任务：建站
 
-前期准备全部就绪。接下来进入 Multica 的日常协作节奏：把需求写成 **任务**，交给智能体执行，所有讨论、运行记录和 PR 都沉淀在同一条时间线上。
+前期准备全部就绪。接下来进入 HiTeam 的日常协作节奏：把需求写成 **任务**，交给智能体执行，所有讨论、运行记录和 PR 都沉淀在同一条时间线上。
 
 网站从 shadcn 的 Next.js 官方模板起步，让 Engineer 在干净的技术栈上专注内容与设计。
 
@@ -197,7 +197,7 @@ Open a pull request when it is ready.
 </Step>
 <Step>
 
-提交后，Multica 自动生成标题并创建 `SITE-1`，把负责人设为 **Engineer** 并立刻开始执行，任务状态变为 **进行中**。任务右侧栏集中展示了 **属性**、**唤醒**、**Pull requests**、**环境** 和 **执行日志**。
+提交后，HiTeam 自动生成标题并创建 `SITE-1`，把负责人设为 **Engineer** 并立刻开始执行，任务状态变为 **进行中**。任务右侧栏集中展示了 **属性**、**唤醒**、**Pull requests**、**环境** 和 **执行日志**。
 
 执行期间，可以通过顶部标题旁的 **Engineer is working** 徽章或右侧的 **执行日志** 随时查看进展。如果中途发现智能体跑偏了，也不必中断重来——直接在评论框发送纠正并选择 **加入当前运行**，即可在下一步安全边界[给运行中的智能体插话纠偏](/mentioning-agents#给正在运行的智能体插话)。
 
@@ -215,7 +215,7 @@ Open a pull request when it is ready.
 
 ## 验收与预览：快捷聊天与本地环境
 
-运行结束后，Engineer 自动将 `SITE-1` 改为 **审核中**，在任务下发表结构化的完成总结（列出每个占位图的替换路径），同时你的 **工作** 面板顶部 **收件箱** 收到新通知：
+运行结束后，Engineer 自动将 `SITE-1` 改为 **审核中**，在任务下发表结构化的完成总结（列出每个占位图的替换路径），同时你的 **任务** 面板顶部 **收件箱** 收到新通知：
 
 ![SITE-1 审核中，展示 Engineer 的完成评论与左侧收件箱通知](/images/docs/tutorial-issue-review-comment.webp)
 
@@ -224,7 +224,7 @@ Open a pull request when it is ready.
 <Steps>
 <Step>
 
-点击底部状态栏最右侧的 **Ask Multica**（或按 `⌘J` / `⇧⌘J`），选择 **Engineer**，输入 `@SITE-1` 带入当前任务上下文，把两件事一并问它。
+点击底部状态栏最右侧的 **Ask HiTeam**（或按 `⌘J` / `⇧⌘J`），选择 **Engineer**，输入 `@SITE-1` 带入当前任务上下文，把两件事一并问它。
 
 Engineer 直接在浮窗里回复：它已经通过 `multica env start web` 启动了本地预览服务；至于 PR #1，因为分支名和标题里漏掉了 `SITE-1` 没能触发自动关联，它已经把编号补进了 PR 标题。
 
@@ -271,7 +271,7 @@ Engineer 交付了第一版，但作者自己往往很难发现全部盲区。�
 <Steps>
 <Step>
 
-在聊天里让 **Multica helper** 创建 **Reviewer**，运行时选 **Codex**、模型选 `gpt-5.6-sol`，指令限定为只读审查：对照任务需求与代码规范检查 PR diff、按类别输出带文件路径和行号的发现、运行只读检查命令，绝不修改代码。打开 **团队 → 全部智能体 → Reviewer** 确认配置：
+在聊天里让 **HiTeam helper** 创建 **Reviewer**，运行时选 **Codex**、模型选 `gpt-5.6-sol`，指令限定为只读审查：对照任务需求与代码规范检查 PR diff、按类别输出带文件路径和行号的发现、运行只读检查命令，绝不修改代码。打开 **团队 → 全部智能体 → Reviewer** 确认配置：
 
 ![Reviewer 详情页，运行在 Codex 与 gpt-5.6-sol 上的只读审查智能体](/images/docs/tutorial-reviewer-detail.webp)
 
@@ -324,9 +324,9 @@ Reviewer 返回 **合并前需要修改**，列出两组共五条具体发现—
 - **Reviewer**（已有）：审查每个 PR（只读）。
 - **Maya Lin（你）**：最终产品验收与合入拍板。
 
-在聊天里把这套结构连同两个 Skill（`tdd` 挂给 Engineer、`delivery-brief` 挂给 Lead，下一节展开）和小队工作流一次性说给 **Multica helper**，它通过 CLI 一步配置完毕：
+在聊天里把这套结构连同两个 Skill（`tdd` 挂给 Engineer、`delivery-brief` 挂给 Lead，下一节展开）和小队工作流一次性说给 **HiTeam helper**，它通过 CLI 一步配置完毕：
 
-![Multica helper 一次完成 Website Team 小队、Lead 与 Skill 绑定](/images/docs/tutorial-helper-create-squad.webp)
+![HiTeam helper 一次完成 Website Team 小队、Lead 与 Skill 绑定](/images/docs/tutorial-helper-create-squad.webp)
 
 打开 **团队 → 小队 → Website Team** 检查成员名单、角色描述与交付工作流（也可以直接在这个页面用表单新建或编辑小队，详见[小队文档](/squads)）：
 
@@ -336,7 +336,7 @@ Reviewer 返回 **合并前需要修改**，列出两组共五条具体发现—
 
 前面把反馈写进指令，解决的是单个智能体的专属规则。如果一套方法需要让多个智能体共享，或者直接复用社区现成经验，就沉淀为 **Skill**。
 
-Skill 遵循开放的 Agent Skills 规范：以一份 `SKILL.md` 为核心，可附带参考文档、模板或脚本。挂载给智能体后，Multica 会在每次执行时自动同步到运行时。打开 **团队 → 资源 → Skills**，刚才配置的两个 Skill 及挂载对象一目了然：
+Skill 遵循开放的 Agent Skills 规范：以一份 `SKILL.md` 为核心，可附带参考文档、模板或脚本。挂载给智能体后，HiTeam 会在每次执行时自动同步到运行时。打开 **资源 → Skills**，刚才配置的两个 Skill 及挂载对象一目了然：
 
 ![团队 -> Skills 列表，显示 delivery-brief 与 tdd 及各自挂载的智能体](/images/docs/tutorial-skills-list.webp)
 
@@ -353,7 +353,7 @@ Skill 遵循开放的 Agent Skills 规范：以一份 `SKILL.md` 为核心，可
 
 ![Skills 页面右上角 + 菜单中的四种创建与导入方式](/images/docs/tutorial-skill-new-modal.webp)
 
-导入第三方 Skill 前请先审阅其中的文件：Multica 不对 Skill 做沙盒隔离，内容会原样交给 AI 编程工具执行。
+导入第三方 Skill 前请先审阅其中的文件：HiTeam 不对 Skill 做沙盒隔离，内容会原样交给 AI 编程工具执行。
 
 ## 第二条任务：交给小队
 
@@ -361,7 +361,7 @@ Skill 遵循开放的 Agent Skills 规范：以一份 `SKILL.md` 为核心，可
 
 按 `C` 打开 **新建任务**，保持 **通过智能体创建** 模式，在 **创建者** 中选择 **Website Team**，输入需求提交。小队和个人、单个智能体一样，可以出现在任何负责人位置。
 
-Multica 创建 `SITE-2` 并分配给 **Website Team**。接下来整条链路完全由 **Lead** 自动串联：
+HiTeam 创建 `SITE-2` 并分配给 **Website Team**。接下来整条链路完全由 **Lead** 自动串联：
 
 1. **Lead** 主动补齐约束（全站 `<title>`、Open Graph 元数据和 `README.md` 统一替换，并按 `tdd` 补单元测试），然后 `@Engineer` 派活。
 2. **Engineer** 先写测试再实现，提交 PR #2（`SITE-2: Convert portfolio into reusable template`）并回报。
@@ -383,7 +383,7 @@ Multica 创建 `SITE-2` 并分配给 **Website Team**。接下来整条链路完
 <Steps>
 <Step>
 
-在聊天里让 **Multica helper** 创建一条每周一早上 9:00 运行的自动化规则，指派给 **Reviewer**，采用 **创建任务** 模式：检出 `personal-website` 仓库，只读巡检死代码、未使用的导出、过时依赖和类型隐患，并将结果写进任务评论。
+在聊天里让 **HiTeam helper** 创建一条每周一早上 9:00 运行的自动化规则，指派给 **Reviewer**，采用 **创建任务** 模式：检出 `personal-website` 仓库，只读巡检死代码、未使用的导出、过时依赖和类型隐患，并将结果写进任务评论。
 
 在应用导航栏切换到 **自动化**，点开规则即可看到完整配置——**运行手册（Runbook）**、定时规则（`0 9 * * 1`、时区与下次运行时间）、执行模式（**创建任务** 或 **仅运行**）；面板左侧还提供 **任务唤醒（Issue wakeups）** 视图，用来管理单条已有任务的定时或事件回调。
 
@@ -394,7 +394,7 @@ Multica 创建 `SITE-2` 并分配给 **Website Team**。接下来整条链路完
 </Step>
 <Step>
 
-Multica 立刻创建出 `SITE-3` 并唤醒 **Reviewer** 开始只读巡检。此后每周一早上九点，同样的检查都会自动建单执行：
+HiTeam 立刻创建出 `SITE-3` 并唤醒 **Reviewer** 开始只读巡检。此后每周一早上九点，同样的检查都会自动建单执行：
 
 ![自动化创建的 SITE-3 任务，Reviewer 正在执行检查](/images/docs/tutorial-autopilot-issue.webp)
 
@@ -413,16 +413,16 @@ Multica 立刻创建出 `SITE-3` 并唤醒 **Reviewer** 开始只读巡检。此
 
 ## 结语
 
-当任务和项目逐渐增多时，Multica 已经为你准备好了顺滑扩展这套工作流的结构：
+当任务和项目逐渐增多时，HiTeam 已经为你准备好了顺滑扩展这套工作流的结构：
 
-- **四个空间**让日常关注点清晰分离：**工作**（收件箱、视图、项目）、**团队**（智能体、小队、Skills、运行时、统计）、**聊天** 与 **自动化**。
+- **四个空间**让日常关注点清晰分离：**任务**（收件箱、视图、项目）、**团队**（智能体、小队）、**资源**（Skills、MCP）、**治理**（统计），**智能体模版** 在智能体空间、**聊天** 与 **自动化**。
 - **项目（Projects）** 把关联任务聚合在一起，提供共享背景说明、代码仓库与目录资源、文件夹归类、进度预测，以及可按阶段自动交接的自定义[工作流（Workflows）](/workflows)。
 
 回头看走过的完整路径：从空白工作区起步，连上本机电脑，建起四名分工明确的智能体，用本地环境完成首次 PR 预览与交付，把经验固化成指令和可复用 Skill，再把协调交给小队、把周期巡检交给自动化。到最后，你需要投入精力的，只剩定方向和做验收。
 
 ## 接下来
 
-- [核心概念](/concepts) — 三分钟理清 Multica 全部核心对象之间的关系。
+- [核心概念](/concepts) — 三分钟理清 HiTeam 全部核心对象之间的关系。
 - [环境（Environments）](/environments) — 用 `.multica/environments.toml` 配置一键预览与实时日志。
 - [项目](/projects) — 用共享资源、文件夹与进度预测组织多任务项目。
 - [小队](/squads) — 深入了解队长路由规则、自动唤醒机制与协作协议。

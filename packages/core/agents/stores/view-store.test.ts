@@ -26,7 +26,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
-  useAgentsViewStore.setState({ scope: "mine", search: "" });
+  useAgentsViewStore.setState({ scope: "all", search: "" });
   setCurrentWorkspace(null, null);
 });
 
@@ -61,7 +61,7 @@ describe("useAgentsViewStore", () => {
     );
     localStorage.setItem(
       "multica_agents_view:beta",
-      JSON.stringify({ state: { scope: "mine" }, version: 0 }),
+      JSON.stringify({ state: { scope: "generic" }, version: 0 }),
     );
 
     setCurrentWorkspace("acme", "ws_a");
@@ -72,10 +72,10 @@ describe("useAgentsViewStore", () => {
     setCurrentWorkspace("beta", "ws_b");
     await flush();
     await flush();
-    expect(useAgentsViewStore.getState().scope).toBe("mine");
+    expect(useAgentsViewStore.getState().scope).toBe("generic");
   });
 
-  it("resets to 'mine' when switching to a workspace with no persisted value", async () => {
+  it("resets to 'all' when switching to a workspace with no persisted value", async () => {
     localStorage.setItem(
       "multica_agents_view:acme",
       JSON.stringify({ state: { scope: "all" }, version: 0 }),
@@ -89,8 +89,34 @@ describe("useAgentsViewStore", () => {
     setCurrentWorkspace("beta", "ws_b");
     await flush();
     await flush();
-    expect(useAgentsViewStore.getState().scope).toBe("mine");
+    expect(useAgentsViewStore.getState().scope).toBe("all");
     expect(localStorage.getItem("multica_agents_view:acme")).not.toBeNull();
+  });
+
+  it("migrates the previous mine default to the new all default", async () => {
+    localStorage.setItem(
+      "multica_agents_view:acme",
+      JSON.stringify({ state: { scope: "mine" }, version: 2 }),
+    );
+
+    setCurrentWorkspace("acme", "ws_a");
+    await flush();
+    await flush();
+
+    expect(useAgentsViewStore.getState().scope).toBe("all");
+  });
+
+  it("preserves an explicit generic-bot scope across rehydration", async () => {
+    localStorage.setItem(
+      "multica_agents_view:acme",
+      JSON.stringify({ state: { scope: "generic" }, version: 3 }),
+    );
+
+    setCurrentWorkspace("acme", "ws_a");
+    await flush();
+    await flush();
+
+    expect(useAgentsViewStore.getState().scope).toBe("generic");
   });
 
   it("backfills new filter dimensions when rehydrating a pre-owners payload", async () => {

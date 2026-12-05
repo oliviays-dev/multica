@@ -36,6 +36,8 @@ import type {
   CreateBillingCheckoutSessionResponse,
   CreateBillingPortalSessionResponse,
   WorkspaceSubscriptionEntitlements,
+  WorkspaceOrganization,
+  OrganizationList,
   WorkspaceFeatureState,
   WorkspaceFeatures,
   MemberLimit,
@@ -107,6 +109,7 @@ import type {
   PluginPackageListResponse,
   PluginPreview,
   PluginSurfaceLaunch,
+  ListProjectAgentMembersResponse,
   ResourceLabelsResponse,
   RuntimeModelListRequest,
   SearchIssuesResponse,
@@ -1929,6 +1932,63 @@ export const ProjectActivityPageSchema = z.object({
 
 export const EMPTY_PROJECT_ACTIVITY_PAGE: ProjectActivityPage = { entries: [], next_cursor: null };
 
+export const WorkbenchDataScopeSchema = z.object({
+  mode: z.enum(["allAccessible", "selected"]).default("allAccessible"),
+  projectIds: z.array(z.string()).default([]),
+  statuses: z.array(z.string()).default([]),
+  assignee: z.enum(["all", "me"]).default("all"),
+  timeRange: z.enum(["today", "last7days", "last30days", "custom"]).optional(),
+  customRange: z.object({ start: z.string().optional(), end: z.string().optional() }).optional(),
+}).loose();
+
+export const WorkbenchSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  user_id: z.string(),
+  title: z.string(),
+  description: z.string().nullable().default(null),
+  icon: z.string().nullable().default(null),
+  source: z.enum(["manual", "import", "template"]).default("manual"),
+  template_id: z.string().nullable().default(null),
+  template_version: z.string().nullable().default(null),
+  definition: z.unknown().default({}),
+  active_scope: WorkbenchDataScopeSchema.default({ mode: "allAccessible", projectIds: [], statuses: [], assignee: "all" }),
+  created_at: z.string(),
+  updated_at: z.string(),
+}).loose();
+
+export const ListWorkbenchesResponseSchema = z.object({
+  workbenches: z.array(WorkbenchSchema).default([]),
+  total: z.number().default(0),
+}).loose();
+
+export const WorkbenchDataResponseSchema = z.object({
+  sources: z.object({
+    issues: z.object({ items: z.array(IssueSchema).default([]) }).optional(),
+    projects: z.object({ items: z.array(ProjectSchema).default([]) }).optional(),
+    metrics: z.record(z.string(), z.number()).optional(),
+  }).loose().default({ issues: { items: [] }, projects: { items: [] } }),
+  scope: z.object({
+    requestedProjectIds: z.array(z.string()).default([]),
+    accessibleProjectIds: z.array(z.string()).default([]),
+    inaccessibleProjectCount: z.number().default(0),
+  }).loose().default({ requestedProjectIds: [], accessibleProjectIds: [], inaccessibleProjectCount: 0 }),
+}).loose();
+
+export type WorkbenchDataScope = z.infer<typeof WorkbenchDataScopeSchema>;
+export type Workbench = z.infer<typeof WorkbenchSchema>;
+export type ListWorkbenchesResponse = z.infer<typeof ListWorkbenchesResponseSchema>;
+export type WorkbenchDataResponse = z.infer<typeof WorkbenchDataResponseSchema>;
+
+export const EMPTY_WORKBENCH: Workbench = {
+  id: "", workspace_id: "", user_id: "", title: "", description: null, icon: null,
+  source: "manual", template_id: null, template_version: null,
+  definition: {}, active_scope: { mode: "allAccessible", projectIds: [], statuses: [], assignee: "all" },
+  created_at: "", updated_at: "",
+};
+export const EMPTY_LIST_WORKBENCHES_RESPONSE: ListWorkbenchesResponse = { workbenches: [], total: 0 };
+export const EMPTY_WORKBENCH_DATA: WorkbenchDataResponse = { sources: {}, scope: { requestedProjectIds: [], accessibleProjectIds: [], inaccessibleProjectCount: 0 } };
+
 export const EMPTY_LIST_PROJECTS_RESPONSE: ListProjectsResponse = { projects: [], total: 0 };
 
 export const ProjectMemberSchema = z.object({
@@ -1937,6 +1997,123 @@ export const ProjectMemberSchema = z.object({
   name: z.string(),
   email: z.string(),
   avatar_url: z.string().nullable().default(null),
+}).loose();
+
+export const ProjectAgentMemberSchema = z.object({
+  project_id: z.string(),
+  agent_id: z.string(),
+  name: z.string().catch(""),
+  avatar_url: z.string().nullable().default(null).catch(null),
+  owner_id: z.string().nullable().default(null).catch(null),
+  owner_name: z.string().catch(""),
+  owner_email: z.string().catch(""),
+  owner_is_project_member: z.boolean().catch(false),
+  archived_at: z.string().nullable().default(null).catch(null),
+  added_by: z.string().nullable().default(null).catch(null),
+  created_at: z.string().catch(""),
+}).loose();
+
+export const ProjectEligibleAgentSchema = z.object({
+  id: z.string(),
+  name: z.string().catch(""),
+  avatar_url: z.string().nullable().default(null).catch(null),
+  owner_id: z.string(),
+  owner_name: z.string().catch(""),
+  owner_email: z.string().catch(""),
+  is_member: z.boolean().catch(false),
+}).loose();
+
+export const ListProjectAgentMembersResponseSchema = z.object({
+  agents: z.array(ProjectAgentMemberSchema).catch([]),
+  total: z.number().catch(0),
+  eligible_agents: z.array(ProjectEligibleAgentSchema).default([]).catch([]),
+}).loose();
+
+export const EMPTY_LIST_PROJECT_AGENT_MEMBERS_RESPONSE: ListProjectAgentMembersResponse = {
+  agents: [], total: 0, eligible_agents: [],
+};
+
+export const ProjectDecisionSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  project_id: z.string(),
+  number: z.number(),
+  title: z.string().catch(""),
+  context: z.string().catch(""),
+  options: z.unknown().default([]),
+  decision: z.string().catch(""),
+  consequences: z.string().nullable().default(null).catch(null),
+  status: z.enum(["proposed", "accepted", "rejected", "superseded"]).catch("proposed"),
+  superseded_by: z.string().nullable().default(null).catch(null),
+  supersede_reason: z.string().nullable().default(null).catch(null),
+  superseded_at: z.string().nullable().default(null).catch(null),
+  consensus_scope: z.string().nullable().default(null).catch(null),
+  evidence_refs: z.unknown().default([]),
+  drafted_by_type: z.string().catch("member"),
+  drafted_by_id: z.string().catch(""),
+  decided_by_type: z.string().nullable().default(null).catch(null),
+  decided_by_id: z.string().nullable().default(null).catch(null),
+  decided_at: z.string().nullable().default(null).catch(null),
+  reject_reason: z.string().nullable().default(null).catch(null),
+  updated_by_type: z.string().nullable().default(null).catch(null),
+  updated_by_id: z.string().nullable().default(null).catch(null),
+  created_at: z.string().catch(""),
+  updated_at: z.string().catch(""),
+  can_decide: z.boolean().catch(false),
+}).loose();
+
+export const DecisionCountsSchema = z.object({
+  proposed: z.number().catch(0),
+  accepted: z.number().catch(0),
+  rejected: z.number().catch(0),
+  superseded: z.number().catch(0),
+  total: z.number().catch(0),
+}).loose();
+
+export const ListProjectDecisionsResponseSchema = z.object({
+  decisions: z.array(ProjectDecisionSchema).catch([]),
+  total: z.number().catch(0),
+  counts: DecisionCountsSchema.default({ proposed: 0, accepted: 0, rejected: 0, superseded: 0, total: 0 }),
+  can_decide: z.boolean().catch(false),
+}).loose();
+
+export const ProjectTimelineEventSchema = z.object({
+  id: z.string(),
+  issue_id: z.string().nullable().default(null).catch(null),
+  actor_type: z.string().nullable().default(null).catch(null),
+  actor_id: z.string().nullable().default(null).catch(null),
+  action: z.string().catch(""),
+  details: z.unknown().default({}),
+  created_at: z.string().catch(""),
+}).loose();
+
+export const GetProjectDecisionThreadResponseSchema = z.object({
+  thread: z.array(ProjectDecisionSchema).catch([]),
+}).loose();
+
+export const ProjectMemoryOverviewSchema = z.object({
+  content: z.string().catch(""),
+  exists: z.boolean().catch(false),
+  state: z.string().catch("idle"),
+  doc_id: z.string().optional().catch(undefined),
+  updated_by_type: z.string().nullable().optional().catch(null),
+  updated_by_id: z.string().nullable().optional().catch(null),
+  updated_at: z.string().nullable().optional().catch(null),
+  last_distilled_at: z.string().nullable().optional().catch(null),
+  last_events_count: z.number().optional().catch(undefined),
+  llm_enabled: z.boolean().catch(false),
+}).loose();
+
+export const DistillMemoryResultSchema = z.object({
+  content: z.string().catch(""),
+  events_consumed: z.number().catch(0),
+  cursor: z.string().catch(""),
+}).loose();
+
+export const ListProjectTimelineResponseSchema = z.object({
+  events: z.array(ProjectTimelineEventSchema).catch([]),
+  has_more: z.boolean().catch(false),
+  next_cursor: z.string().catch(""),
 }).loose();
 
 export const ListProjectMembersResponseSchema = z.object({
@@ -2889,6 +3066,78 @@ export const EMPTY_CANCEL_TASK_RESPONSE: CancelTaskResponse = {
   error: null,
   created_at: "",
 };
+
+const AgentTemplateSchema = z.object({
+  id: z.string(),
+  organization_id: z.string(),
+  workspace_categories: z.array(z.string()).catch([]),
+  role_key: z.string(),
+  name: z.string(),
+  description: z.string().catch(""),
+  avatar_url: z.string().nullish().catch(null),
+  instructions_core: z.string().catch(""),
+  behavior_guardrails: z.array(z.string()).catch([]),
+  goals: z.unknown().catch([]),
+  workflow_steps: z.unknown().catch([]),
+  allowed_tool_categories: z.array(z.string()).catch([]),
+  denied_tool_categories: z.array(z.string()).catch([]),
+  composio_allowlist: z.array(z.string()).catch([]),
+  allowed_skill_categories: z.array(z.string()).catch([]),
+  default_model: z.string().catch(""),
+  max_concurrent_tasks: z.number().catch(1),
+  conversation_starters: z.array(z.object({
+    label: z.string().catch(""),
+    prompt: z.string().catch(""),
+  })).catch([]),
+  skill_ids: z.array(z.string()).catch([]),
+  permission_scope: z.string().catch("private"),
+  member_ids: z.array(z.string()).catch([]),
+  status: z.string().catch("draft"),
+  is_system: z.boolean().catch(false),
+  version: z.number().catch(1),
+  created_by: z.string(),
+  created_at: z.string().catch(""),
+  updated_at: z.string().catch(""),
+}).loose();
+
+export const AgentTemplateResponseSchema = AgentTemplateSchema;
+export const AgentTemplateListSchema = z.object({
+  templates: z.array(AgentTemplateSchema).catch([]),
+  total: z.number().catch(0),
+  // Older backends omit these flags; absence must never enable template writes.
+  organization_linked: z.boolean().catch(false),
+  can_manage: z.boolean().catch(false),
+}).loose();
+
+export const EMPTY_AGENT_TEMPLATE_LIST = {
+  templates: [],
+  total: 0,
+  organization_linked: false,
+  can_manage: false,
+};
+
+// Inheritance is additive provenance metadata. Older backends omit the
+// endpoint, and malformed rows are dropped rather than hiding an agent's
+// instruction editor.
+export const AgentTemplateInheritanceSchema = z.object({
+  template_id: z.string(),
+  template_name: z.string().catch(""),
+  template_role_key: z.string().catch(""),
+  template_version: z.number().catch(1),
+  follow_updates: z.boolean().catch(true),
+  compliance_status: z.enum(["compliant", "review_required", "violation"]).catch("compliant"),
+}).loose();
+
+export const AgentTemplateInheritanceListSchema = z.object({
+  inheritance: z.array(z.unknown()).catch([]).transform((rows) =>
+    rows.flatMap((row) => {
+      const parsed = AgentTemplateInheritanceSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
+}).loose();
+
+export const EMPTY_AGENT_TEMPLATE_INHERITANCE = { inheritance: [] };
 
 export const AgentBuilderSessionSchema = z.object({
   session_id: z.string(),
@@ -5295,3 +5544,32 @@ export const WorkspaceListItemSchema = z.object({
 export const WorkspacePinnedSchema = z.object({
   pinned_at: z.iso.datetime({ offset: true }).nullable().catch(null),
 });
+
+export const OrganizationSchema = z.object({
+  id: z.string(),
+  name: z.string().catch(""),
+  slug: z.string().catch(""),
+  created_at: z.string().catch(""),
+}).loose();
+
+export const WorkspaceOrganizationSchema = z.object({
+  organization: OrganizationSchema.nullable().catch(null),
+  can_manage: z.boolean().catch(false),
+}).loose();
+
+export const EMPTY_WORKSPACE_ORGANIZATION: WorkspaceOrganization = {
+  organization: null,
+  can_manage: false,
+};
+
+export const OrganizationMembershipSchema = z.object({
+  organization: OrganizationSchema,
+  role: z.string().catch("member"),
+}).loose();
+
+export const OrganizationListSchema = z.object({
+  organizations: z.array(OrganizationMembershipSchema.nullable().catch(null))
+    .transform((rows) => rows.flatMap((row) => (row === null ? [] : [row]))),
+}).loose();
+
+export const EMPTY_ORGANIZATION_LIST: OrganizationList = { organizations: [] };

@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
+import { useAgentsViewStore } from "@multica/core/agents/stores";
 import { api } from "@multica/core/api";
-import { createAuthStore, registerAuthStore } from "@multica/core/auth";
+import { createAuthStore, registerAuthStore, useAuthStore } from "@multica/core/auth";
 import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
-import type { Agent, AgentRuntime, AgentTask } from "@multica/core/types";
+import type { Agent, AgentRuntime, AgentTask, MemberWithUser, Squad, User } from "@multica/core/types";
 import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-store";
+import { useModalStore } from "@multica/core/modals";
 import {
   agentListOptions,
   memberListOptions,
@@ -15,13 +17,22 @@ import {
   squadListOptions,
   workspaceListOptions,
 } from "@multica/core/workspace/queries";
+import {
+  agentTemplatesOptions,
+  SYSTEM_AGENT_TEMPLATE_ROLE_KEYS,
+  type AgentTemplate,
+} from "@multica/core/agents/templates";
 import { NavigationProvider, type NavigationAdapter } from "../../navigation";
+import { MotionProvider } from "../../common/motion-provider";
 import { renderWithI18n } from "../../test/i18n";
 import { TeamPanel } from "./team-panel";
 
 vi.mock("@multica/core/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@multica/core/api")>()),
-  api: { getIssue: vi.fn(() => new Promise(() => {})), getBaseUrl: () => "http://localhost" },
+  api: {
+    getIssue: vi.fn(() => new Promise(() => {})),
+    getBaseUrl: () => "http://localhost",
+  },
 }));
 
 const WS = "ws-test";
@@ -58,6 +69,7 @@ function runtime(overrides: Partial<AgentRuntime> = {}): AgentRuntime {
 }
 
 let qc: QueryClient;
+const CURRENT_USER_ID = "user-1";
 
 beforeEach(() => {
   vi.mocked(api.getIssue).mockClear();
@@ -69,6 +81,13 @@ beforeEach(() => {
       storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     }),
   );
+  useAuthStore.getState().setUser({
+    id: CURRENT_USER_ID,
+    name: "Alex Chen",
+    email: "alex@example.com",
+    avatar_url: null,
+  } as User);
+  useAgentsViewStore.setState({ scope: "all", search: "" });
   qc = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -107,7 +126,9 @@ function renderPanel(runtimes: AgentRuntime[]) {
     <QueryClientProvider client={qc}>
       <WorkspaceSlugProvider slug="acme">
         <NavigationProvider value={adapter}>
-          <TeamPanel />
+          <MotionProvider>
+            <TeamPanel />
+          </MotionProvider>
         </NavigationProvider>
       </WorkspaceSlugProvider>
     </QueryClientProvider>,
@@ -157,6 +178,38 @@ function seedAgents(count: number, status: "running" | "queued" = "running") {
   qc.setQueryData<AgentTask[]>(agentTaskSnapshotOptions(WS).queryKey, (current = []) => [...current, ...tasks]);
 }
 
+function systemTemplate(roleKey: string): AgentTemplate {
+  const id = `template-${roleKey}`;
+  return {
+    id,
+    organization_id: "org-1",
+    workspace_categories: [],
+    role_key: roleKey,
+    name: roleKey,
+    description: "",
+    instructions_core: "",
+    behavior_guardrails: [],
+    goals: {},
+    workflow_steps: [],
+    allowed_tool_categories: [],
+    denied_tool_categories: [],
+    composio_allowlist: [],
+    allowed_skill_categories: [],
+    default_model: "",
+    max_concurrent_tasks: 1,
+    conversation_starters: [],
+    skill_ids: [],
+    permission_scope: "workspace",
+    member_ids: [],
+    status: "active",
+    is_system: true,
+    version: 1,
+    created_by: "user-1",
+    created_at: new Date(NOW).toISOString(),
+    updated_at: new Date(NOW).toISOString(),
+  };
+}
+
 describe("TeamPanel agent previews", () => {
   it("previews five of 100 working agents, retaining the total and only fetching visible issue labels", async () => {
     const getIssue = vi.mocked(api.getIssue);
@@ -168,7 +221,8 @@ describe("TeamPanel agent previews", () => {
     expect(working.getAllByRole("link")).toHaveLength(5);
     expect(working.queryByText("running agent 6")).not.toBeInTheDocument();
     await waitFor(() => expect(getIssue).toHaveBeenCalledTimes(5));
-    expect(screen.getByRole("link", { name: /^All agents/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^My agents/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^All agents/ })).not.toBeInTheDocument();
 
     fireEvent.click(working.getByRole("button", { name: "Show 95 more..." }));
     expect(working.getAllByRole("link")).toHaveLength(100);
@@ -176,6 +230,126 @@ describe("TeamPanel agent previews", () => {
 
     fireEvent.click(working.getByRole("button", { name: "Show fewer" }));
     expect(working.getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("lists the viewer's agents under My agents", () => {
+    seedAgents(2);
+    qc.setQueryData<Agent[]>(agentListOptions(WS).queryKey, (current = []) =>
+      current.map((agent) => ({ ...agent, owner_id: CURRENT_USER_ID })),
+    );
+    renderPanel([runtime()]);
+
+    expect(screen.getByRole("link", { name: /^My agents/ })).toHaveAttribute(
+      "href",
+      "/acme/agents",
+    );
+    const childLinks = screen
+      .queryAllByRole("link", { name: /running agent [12]/ })
+      .filter((link) => link.className.includes("ml-5"));
+    expect(childLinks.map((link) => link.textContent?.trim())).toEqual([
+      "running agent 1",
+      "running agent 2",
+    ]);
+    expect(childLinks.every((link) => link.getAttribute("href")?.startsWith("/acme/agents/"))).toBe(true);
+  });
+
+  it("opens the new-agent flow from the Agents section action", () => {
+    renderPanel([runtime()]);
+
+    const agentsSection = screen.getByRole("region", { name: "Agents" });
+    fireEvent.click(within(agentsSection).getByRole("button", { name: "New agent" }));
+
+    expect(adapter.push).toHaveBeenCalledWith("/acme/agents/new");
+  });
+
+  it("filters the agents page to generic bots when their sidebar header is clicked", () => {
+    const templates = SYSTEM_AGENT_TEMPLATE_ROLE_KEYS.map(systemTemplate);
+    qc.setQueryData(agentTemplatesOptions(WS).queryKey, { templates, total: templates.length, can_manage: false });
+    const genericBots: Agent[] = templates.map((template, index) => ({
+      id: `generic-${index}`,
+      name: `Generic ${index}`,
+      workspace_id: WS,
+      runtime_id: "rt-online",
+      description: "",
+      instructions: "",
+      avatar_url: null,
+      runtime_mode: "local",
+      runtime_config: {},
+      custom_args: [],
+      visibility: "workspace",
+      permission_mode: "public_to",
+      invocation_targets: [],
+      status: "idle",
+      max_concurrent_tasks: 1,
+      model: "",
+      owner_id: CURRENT_USER_ID,
+      skills: [],
+      created_at: new Date(NOW).toISOString(),
+      updated_at: new Date(NOW).toISOString(),
+      archived_at: null,
+      archived_by: null,
+      system_key: `generic_agent:${template.id}`,
+    }));
+    qc.setQueryData<Agent[]>(agentListOptions(WS).queryKey, (current = []) => [
+      ...current,
+      ...genericBots,
+    ]);
+    renderPanel([runtime()]);
+
+    fireEvent.click(screen.getByRole("link", { name: /Generic agents/ }));
+
+    expect(useAgentsViewStore.getState().scope).toBe("generic");
+    expect(adapter.push).toHaveBeenCalledWith("/acme/agents");
+  });
+
+  it("collapses and expands bot child rows from their headers", () => {
+    const idleBot: Agent = {
+      id: "idle-bot",
+      name: "Idle bot",
+      workspace_id: WS,
+      runtime_id: "rt-online",
+      description: "",
+      instructions: "",
+      avatar_url: null,
+      runtime_mode: "local",
+      runtime_config: {},
+      custom_args: [],
+      visibility: "workspace",
+      permission_mode: "public_to",
+      invocation_targets: [],
+      status: "idle",
+      max_concurrent_tasks: 1,
+      model: "",
+      owner_id: CURRENT_USER_ID,
+      skills: [],
+      created_at: new Date(NOW).toISOString(),
+      updated_at: new Date(NOW).toISOString(),
+      archived_at: null,
+      archived_by: null,
+    };
+    qc.setQueryData<Agent[]>(agentListOptions(WS).queryKey, [idleBot]);
+    const templates = SYSTEM_AGENT_TEMPLATE_ROLE_KEYS.map(systemTemplate);
+    qc.setQueryData(agentTemplatesOptions(WS).queryKey, { templates, total: templates.length, can_manage: false });
+    renderPanel([runtime()]);
+
+    const myToggle = screen.getByRole("button", { name: "Show or hide my agents" });
+    const genericToggle = screen.getByRole("button", { name: "Show or hide generic agents" });
+    expect(myToggle).toHaveAttribute("aria-expanded", "true");
+    expect(genericToggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: /Idle bot/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Project manager/ })).toBeInTheDocument();
+
+    fireEvent.click(myToggle);
+    fireEvent.click(genericToggle);
+    expect(myToggle).toHaveAttribute("aria-expanded", "false");
+    expect(genericToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: /Idle bot/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Project manager/ })).not.toBeInTheDocument();
+
+    fireEvent.click(myToggle);
+    fireEvent.click(genericToggle);
+    expect(screen.getByRole("link", { name: /Idle bot/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Project manager/ })).toBeInTheDocument();
   });
 
   it("previews and collapses each status independently, retaining collapse state on remount", async () => {
@@ -211,7 +385,8 @@ describe("TeamPanel agent previews", () => {
     seedAgents(5);
     renderPanel([runtime()]);
     expect(screen.queryByRole("region", { name: "Needs attention" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
+    const working = within(screen.getByRole("region", { name: "Working now" }));
+    expect(working.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Working now" })).getAllByRole("link")).toHaveLength(5);
   });
 
@@ -252,7 +427,6 @@ describe("TeamPanel agent previews", () => {
     expect(working.getByText(/running agent 1.*running agent 2/)).toBeInTheDocument();
   });
 });
-
 describe("TeamPanel agent menu", () => {
   it("opens the agents page's row menu on right-click", async () => {
     seedAgents(1);
@@ -265,78 +439,96 @@ describe("TeamPanel agent menu", () => {
     ).toEqual(["Open in new tab", "Settings", "Duplicate"]);
   });
 });
+describe("TeamPanel squad members", () => {
+  function seedSquadWithMembers() {
+    qc.setQueryData<Agent[]>(agentListOptions(WS).queryKey, (current = []) =>
+      current.map((agent) => ({ ...agent, id: "agent-1", name: "Engineer", owner_id: "user-1" })),
+    );
+    const squad: Squad = {
+      id: "squad-jsquad",
+      workspace_id: WS,
+      name: "JSquad",
+      description: "",
+      instructions: "",
+      avatar_url: null,
+      leader_id: "agent-1",
+      creator_id: "user-1",
+      member_count: 2,
+      member_preview: [
+        { member_type: "agent", member_id: "agent-1", role: "leader" },
+        { member_type: "member", member_id: "user-1", role: "测试" },
+      ],
+      created_at: new Date(NOW).toISOString(),
+      updated_at: new Date(NOW).toISOString(),
+      archived_at: null,
+      archived_by: null,
+    };
+    const members: MemberWithUser[] = [{
+      id: "member-1",
+      workspace_id: WS,
+      user_id: "user-1",
+      role: "owner",
+      created_at: new Date(NOW).toISOString(),
+      name: "Alex Chen",
+      email: "alex@example.com",
+      avatar_url: null,
+    }];
+    qc.setQueryData(squadListOptions(WS).queryKey, [squad]);
+    qc.setQueryData(memberListOptions(WS).queryKey, members);
+  }
 
-describe("TeamPanel runtime badge", () => {
-  it("shows a green online machine count without a total or duplicate providers", () => {
-    renderPanel([
-      ...Array.from({ length: 4 }, (_, index) => [
-        runtime({ id: `online-${index}`, daemon_id: `daemon-${index}` }),
-        runtime({ id: `online-codex-${index}`, daemon_id: `daemon-${index}`, provider: "codex" }),
-      ]).flat(),
-      ...Array.from({ length: 4 }, (_, index) =>
-        runtime({
-          id: `stale-${index}`,
-          daemon_id: `daemon-${index}`,
-          provider: "copilot",
-          status: "offline",
-        }),
-      ),
-      runtime({ id: "offline-claude", daemon_id: "daemon-offline", status: "offline" }),
-      runtime({
-        id: "offline-codex",
-        daemon_id: "daemon-offline",
-        provider: "codex",
-        status: "offline",
-      }),
-    ]);
-
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
-    expect(within(link).getByText("4 online")).toHaveClass("text-success");
-    expect(link).not.toHaveTextContent(/offline|\//);
-  });
-
-  it("updates the count and warning when the last online provider disconnects and reconnects", async () => {
-    const online = runtime();
-    const stale = runtime({ id: "rt-stale", provider: "codex", status: "offline" });
-    renderPanel([online, stale]);
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
-
-    expect(within(link).getByText("1 online")).toHaveClass("text-success");
-
-    act(() => {
-      qc.setQueryData(runtimeListOptions(WS).queryKey, [{ ...online, status: "offline" }, stale]);
-    });
-    await waitFor(() => {
-      expect(within(link).getByText("0 online")).toHaveClass("text-warning");
-    });
-
-    act(() => {
-      qc.setQueryData(runtimeListOptions(WS).queryKey, [online, stale]);
-    });
-    await waitFor(() => {
-      expect(within(link).getByText("1 online")).toHaveClass("text-success");
-    });
-  });
-
-  it("does not count Qoder cloud services as machines", () => {
-    renderPanel([
-      runtime(),
-      runtime({
-        id: "rt-qoder-cloud",
-        daemon_id: "qoder-daemon",
-        provider: "qoder_cloud",
-        runtime_mode: "cloud",
-      }),
-    ]);
-
-    const link = screen.getByRole("link", { name: /^Runtimes/ });
-    expect(within(link).getByText("1 online")).toHaveClass("text-success");
-  });
-
-  it("hides the badge when there are no machines", () => {
+  it("lists squad members one per row and routes agents and people to their detail pages", async () => {
+    seedAgents(1);
+    seedSquadWithMembers();
     renderPanel([]);
 
-    expect(screen.getByRole("link", { name: "Runtimes" })).toBeInTheDocument();
-    expect(screen.queryByText(/online|offline/)).not.toBeInTheDocument();
+    const teamToggle = screen.getByRole("button", { name: "My team" });
+    expect(teamToggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(teamToggle);
+    expect(teamToggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Toggle members for JSquad" }));
+    expect(await screen.findByRole("link", { name: /Engineer·AI/ })).toHaveAttribute(
+      "href",
+      "/acme/agents/agent-1?mode=work",
+    );
+    expect(document.querySelector('[data-leader-avatar="true"]')).toBeTruthy();
+    expect(screen.getByText("leader")).toBeInTheDocument();
+    expect(screen.getByText("测试")).toBeInTheDocument();
+    const memberLink = screen
+      .getAllByRole("link", { name: /Alex Chen/ })
+      .find((link) => link.getAttribute("href") === "/acme/members/user-1");
+    expect(memberLink).toBeDefined();
+    expect(memberLink).toHaveAttribute("href", "/acme/members/user-1");
+  });
+
+  it("collapses and re-expands the squad member rows", async () => {
+    seedAgents(1);
+    seedSquadWithMembers();
+    renderPanel([]);
+    const squadMemberLink = () =>
+      screen
+        .queryAllByRole("link", { name: /Alex Chen/ })
+        .filter((link) => link.getAttribute("href") === "/acme/members/user-1" && link.className.includes("ml-5"));
+    fireEvent.click(screen.getByRole("button", { name: "My team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle members for JSquad" }));
+    await waitFor(() => expect(squadMemberLink()).toBeDefined());
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle members for JSquad" }));
+    await waitFor(() => expect(squadMemberLink()).toHaveLength(0));
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle members for JSquad" }));
+    await waitFor(() => expect(squadMemberLink()).toHaveLength(1));
+  });
+});
+
+describe("TeamPanel create squad entry", () => {
+  it("opens the squad creation modal from the section action", () => {
+    useModalStore.getState().close();
+    renderPanel([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "New squad" }));
+    expect(useModalStore.getState().modal).toBe("create-squad");
+    expect(useModalStore.getState().data).toBeNull();
+    useModalStore.getState().close();
   });
 });

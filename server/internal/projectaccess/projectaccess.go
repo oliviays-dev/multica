@@ -62,6 +62,7 @@ type Querier interface {
 	ListHiddenProjectIDsForUser(ctx context.Context, arg db.ListHiddenProjectIDsForUserParams) ([]pgtype.UUID, error)
 	ListHiddenProjectIDsForGuest(ctx context.Context, arg db.ListHiddenProjectIDsForGuestParams) ([]pgtype.UUID, error)
 	ListPrivateProjectIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error)
+	ListHiddenProjectIDsForAgent(ctx context.Context, arg db.ListHiddenProjectIDsForAgentParams) ([]pgtype.UUID, error)
 }
 
 // Hidden is the set of private projects a viewer may not see. The zero value
@@ -200,13 +201,61 @@ func ForPrincipals(ctx context.Context, q Querier, workspaceID pgtype.UUID, prin
 	return h, nil
 }
 
-// RunPrincipals returns the humans that bound an agent run's access: the
-// run's originator (falling back to its accountable user, which is how
-// owner_fallback and autopilot runs record their human) and the agent owner.
-func RunPrincipals(task db.AgentTaskQueue, agentOwnerID pgtype.UUID) []pgtype.UUID {
-	originator := task.OriginatorUserID
-	if !originator.Valid {
-		originator = task.AccountableUserID
+// ForAgentPrincipals intersects an agent's own explicit project membership
+// with the private projects visible to the listed human principals. The agent
+// authorization is dormant when the agent is archived or its owner is no
+// longer a non-guest project member.
+func ForAgentPrincipals(ctx context.Context, q Querier, workspaceID, agentID pgtype.UUID, principals ...pgtype.UUID) (Hidden, error) {
+	agentIDs, err := q.ListHiddenProjectIDsForAgent(ctx, db.ListHiddenProjectIDsForAgentParams{
+		WorkspaceID: workspaceID,
+		AgentID:     agentID,
+	})
+	if err != nil {
+		return Hidden{}, err
 	}
-	return []pgtype.UUID{originator, agentOwnerID}
+	agentHidden := newHidden()
+	agentHidden.add(agentIDs)
+	humanHidden, err := ForPrincipals(ctx, q, workspaceID, principals...)
+	if err != nil {
+		return Hidden{}, err
+	}
+	return agentHidden.intersect(humanHidden), nil
+}
+
+// ForAgentMember reports the projects an agent itself may see. Assignment
+// validation uses this without a human principal: the enqueue-time run check
+// separately keeps the human trigger from granting access.
+func ForAgentMember(ctx context.Context, q Querier, workspaceID, agentID pgtype.UUID) (Hidden, error) {
+	ids, err := q.ListHiddenProjectIDsForAgent(ctx, db.ListHiddenProjectIDsForAgentParams{
+		WorkspaceID: workspaceID,
+		AgentID:     agentID,
+	})
+	if err != nil {
+		return Hidden{}, err
+	}
+	h := newHidden()
+	h.add(ids)
+	return h, nil
+}
+
+// intersect returns projects hidden by either viewer.
+func (h Hidden) intersect(other Hidden) Hidden {
+	if h.Empty() {
+		return other
+	}
+	if other.Empty() {
+		return h
+	}
+	out := newHidden()
+	for _, id := range h.ids {
+		if !other.CanSeeProject(id) {
+			out.add([]pgtype.UUID{id})
+		}
+	}
+	for _, id := range other.ids {
+		if !h.CanSeeProject(id) {
+			out.add([]pgtype.UUID{id})
+		}
+	}
+	return out
 }

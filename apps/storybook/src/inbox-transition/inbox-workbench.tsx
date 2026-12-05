@@ -41,7 +41,7 @@ import "./inbox-transition.css";
 type LatencyPreset = 0 | 250 | 600;
 
 const COPY = {
-  work: { zh: "工作", en: "Work" },
+  work: { zh: "任务", en: "Work" },
   pinned: { zh: "置顶", en: "Pinned" },
   inbox: { zh: "收件箱", en: "Inbox" },
   projects: { zh: "项目", en: "Projects" },

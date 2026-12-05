@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, RefreshCw } from "@multica/ui/icons";
+import { BarChart3, RefreshCw, Settings2 } from "@multica/ui/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "@multica/ui/components/common/icon-button";
+import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@multica/ui/components/ui/tabs";
 import {
@@ -43,9 +44,11 @@ import { PageHeader } from "../../layout/page-header";
 import { KpiCard } from "../../runtimes/components/shared";
 import { useNavigation } from "../../navigation";
 import { useRestoredScrollRef } from "../../platform/scroll-restoration";
+import { CustomPricingDialog } from "../../runtimes/components/custom-pricing-dialog";
 import {
   addDaysIso,
   aggregateByWeek,
+  collectUnmappedModels,
   formatTokens,
   todayIso,
 } from "../../runtimes/utils";
@@ -226,6 +229,7 @@ export function DashboardPage() {
   }, [history.ready, history.maxDays]);
   const [projectValue, setProjectValue] = useState<string>(ALL_PROJECTS);
   const [squadValue, setSquadValue] = useState<string>(ALL_SQUADS);
+  const [pricingOpen, setPricingOpen] = useState(false);
   const [leaderboardGroupBy, setLeaderboardGroupBy] =
     useState<LeaderboardGroupBy>("agent");
   // One scroller for both tabs: the offset restored is the shown tab's.
@@ -631,6 +635,14 @@ export function DashboardPage() {
     [agentRows, knownAgentIds],
   );
 
+  // Models seen anywhere in the cached history that no built-in rate covers.
+  // Read from the full cache rather than the selected window so the always-
+  // visible header button can price a model from outside the current range.
+  const unmappedPricingModels = useMemo(
+    () => collectUnmappedModels(dailyUsage),
+    [dailyUsage],
+  );
+
   const allowedDims = dimsForDays(days);
   const lessThanMinuteLabel = t(($) => $.duration.less_than_minute);
 
@@ -695,6 +707,16 @@ export function DashboardPage() {
               onSquadChange={setSquadValue}
             />
           ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setPricingOpen(true)}
+          >
+            <Settings2 aria-hidden="true" className="size-3.5" />
+            {t(($) => $.header.custom_pricing)}
+          </Button>
           <IconButton
             label={t(($) => $.header.refresh)}
             tooltipSide="bottom"
@@ -704,6 +726,11 @@ export function DashboardPage() {
           >
             <RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
           </IconButton>
+          <CustomPricingDialog
+            open={pricingOpen}
+            onOpenChange={setPricingOpen}
+            unmappedModels={unmappedPricingModels}
+          />
         </div>
       </PageHeader>
 

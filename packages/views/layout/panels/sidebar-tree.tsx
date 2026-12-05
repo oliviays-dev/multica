@@ -2,6 +2,7 @@
 
 import { forwardRef, memo, useLayoutEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useDraggable } from "@dnd-kit/core";
 import { ChevronDown, ChevronRight, ChevronUp, Lock } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
@@ -29,6 +30,7 @@ import { useStatusLabel } from "../../issues/utils/status-label";
 import { DeferredPopup } from "../../common/deferred-popup";
 import { useT, useTimeAgo } from "../../i18n";
 import { PANEL_ROW_CLASS, panelRowAnchor, panelRowStateClass, usePanelDisclosureSettled } from "../panel-nav";
+import { CSS } from "@dnd-kit/utilities";
 
 /** A working agent's issue title: dimmer at rest and a wider highlight than
  *  the default shimmer, so the sweep reads at sidebar size. */
@@ -37,6 +39,13 @@ export const SIDEBAR_SHIMMER_CLASS =
 
 export const TREE_ROW_BUTTON_CLASS =
   "relative z-10 flex size-5 shrink-0 items-center justify-center rounded-md outline-none transition-[color,opacity] hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
+
+/** `active.data.current.type` for a task dropped onto a project row. */
+export const SIDEBAR_ISSUE_DRAG_TYPE = "sidebar-issue";
+
+/** A draggable sidebar row at rest, lifted above nearby rows while dragging. */
+export const SIDEBAR_ROW_DRAGGING_CLASS =
+  "relative z-20 rounded-lg bg-surface-raised shadow-[var(--menu-shadow)] ring-1 ring-surface-border";
 
 interface TreeRowProps extends React.ComponentProps<"div"> {
   href: string;
@@ -58,7 +67,7 @@ interface TreeRowProps extends React.ComponentProps<"div"> {
   trailing?: React.ReactNode;
   onNavigate?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   onNavigateInPlace?: () => void;
-  rowRef?: React.Ref<HTMLDivElement>;
+  rowRef?: (node: HTMLDivElement | null) => void;
 }
 
 // A step below the selected row: no fill, so it marks the place without
@@ -88,7 +97,7 @@ interface TreeToggleRowProps extends React.ComponentProps<"div"> {
   listId: string;
   onPrefetch?: () => void;
   trailing?: React.ReactNode;
-  rowRef?: React.Ref<HTMLDivElement>;
+  rowRef?: (node: HTMLDivElement | null) => void;
 }
 
 /**
@@ -319,6 +328,7 @@ export function SidebarIssueList({
   openIssueId = activeIssueId,
   ownsOpen,
   onCollapse,
+  draggable = false,
 }: {
   id: string;
   wsId: string;
@@ -330,6 +340,8 @@ export function SidebarIssueList({
   openIssueId?: string | null;
   ownsOpen?: (issue: Issue) => boolean;
   onCollapse: () => void;
+  /** Lets a task be dropped on another project row to change its project. */
+  draggable?: boolean;
 }) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
@@ -404,11 +416,12 @@ export function SidebarIssueList({
         </li>
       ) : (
         <>
-          {issues.map((issue) => (
-            <li key={issue.id}>
-              <SidebarIssueRow
-                wsId={wsId}
+          {issues.map((issue) =>
+            draggable ? (
+              <DraggableSidebarIssueRow
+                key={issue.id}
                 issue={issue}
+                wsId={wsId}
                 href={p.issueDetail(issueRouteRef(issue))}
                 active={issue.id === activeIssueId}
                 locating={locating && settled && issue.id === activeIssueId}
@@ -417,8 +430,22 @@ export function SidebarIssueList({
                 statusLabel={statusLabel(issue.status)}
                 onKeyDown={onKeyDown}
               />
-            </li>
-          ))}
+            ) : (
+              <li key={issue.id}>
+                <SidebarIssueRow
+                  wsId={wsId}
+                  issue={issue}
+                  href={p.issueDetail(issueRouteRef(issue))}
+                  active={issue.id === activeIssueId}
+                  locating={locating && settled && issue.id === activeIssueId}
+                  statusColor={statusCatalog.colorOf(issue.status)}
+                  statusIcon={statusCatalog.iconOf(issue.status)}
+                  statusLabel={statusLabel(issue.status)}
+                  onKeyDown={onKeyDown}
+                />
+              </li>
+            ),
+          )}
           {total > listed.length ? (
             <li>
               <button
@@ -596,6 +623,8 @@ const SidebarIssueRow = memo(function SidebarIssueRow({
   statusIcon,
   statusLabel,
   onKeyDown,
+  rowRef: externalRowRef,
+  dragHandleProps,
 }: {
   wsId: string;
   issue: Issue;
@@ -607,13 +636,19 @@ const SidebarIssueRow = memo(function SidebarIssueRow({
   statusIcon: string | null;
   statusLabel: string;
   onKeyDown: (event: React.KeyboardEvent) => void;
+  rowRef?: (node: HTMLDivElement | null) => void;
+  dragHandleProps?: React.ComponentProps<"div">;
 }) {
   const agents = useIssueAgentState(wsId, issue.id);
   const unread = useIssueUnread(wsId, issue.id);
-  const rowRef = useRef<HTMLDivElement>(null);
+  const rowNodeRef = useRef<HTMLDivElement>(null);
+  const setRowRef = (node: HTMLDivElement | null) => {
+    rowNodeRef.current = node;
+    externalRowRef?.(node);
+  };
   useLayoutEffect(() => {
     if (!locating) return;
-    rowRef.current?.scrollIntoView?.({ block: "nearest" });
+    rowNodeRef.current?.scrollIntoView?.({ block: "nearest" });
     useSidebarTreeStore.getState().requestLocate(null);
   }, [locating]);
 
@@ -621,7 +656,8 @@ const SidebarIssueRow = memo(function SidebarIssueRow({
     <IssueActionsContextMenu issue={issue}>
       <div
         {...panelRowAnchor(active)}
-        ref={rowRef}
+        {...dragHandleProps}
+        ref={setRowRef}
         className={cn(TREE_CHILD_ROW_CLASS, panelRowStateClass(active), issueRowMenuOpenClass(active), "relative")}
       >
         <SidebarIssueStatus
@@ -651,3 +687,24 @@ const SidebarIssueRow = memo(function SidebarIssueRow({
     </IssueActionsContextMenu>
   );
 });
+
+/** A task row under an expanded project-like row, ready to drop on another one. */
+function DraggableSidebarIssueRow({
+  issue,
+  ...row
+}: Omit<React.ComponentProps<typeof SidebarIssueRow>, "rowRef" | "dragHandleProps">) {
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({
+    id: issue.id,
+    data: { type: SIDEBAR_ISSUE_DRAG_TYPE, issue },
+  });
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform) }}
+      className={cn(isDragging && SIDEBAR_ROW_DRAGGING_CLASS)}
+    >
+      <SidebarIssueRow issue={issue} {...row} rowRef={(node) => setActivatorNodeRef(node)} dragHandleProps={listeners} />
+    </li>
+  );
+}

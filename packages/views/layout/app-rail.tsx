@@ -16,7 +16,7 @@ import {
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckCheck, ExternalLink, Link2, RotateCcw, Settings, Users, type IconComponent } from "@multica/ui/icons";
+import { CheckCheck, ExternalLink, Link2, RotateCcw, Bot, Package, Settings, ShieldCheck, Users, type IconComponent } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useChatStore } from "@multica/core/chat";
 import { useMarkAllChatSessionsRead } from "@multica/core/chat/mutations";
@@ -429,6 +429,12 @@ export function AppRail({
   );
 
   const items: Record<RailSpaceId, { href: string; icon: IconComponent; label: string; fullLabel: string }> = {
+    workbench: {
+      href: p.workbenches(),
+      icon: routeIconForPath(p.workbenches()),
+      label: t(($) => $.rail.workbench),
+      fullLabel: t(($) => $.nav.workbenches),
+    },
     work: {
       href: p.issues(),
       icon: routeIconForPath(p.issues()),
@@ -447,6 +453,12 @@ export function AppRail({
       label: t(($) => $.rail.team),
       fullLabel: t(($) => $.spaces.team),
     },
+    agentCenter: {
+      href: p.runtimes(),
+      icon: Bot,
+      label: t(($) => $.rail.agents),
+      fullLabel: t(($) => $.nav.agent_center),
+    },
     chat: {
       href: p.chat(),
       icon: routeIconForPath(p.chat()),
@@ -458,6 +470,18 @@ export function AppRail({
       icon: routeIconForPath(p.autopilots()),
       label: t(($) => $.rail.autopilots),
       fullLabel: t(($) => $.nav.autopilots),
+    },
+    resources: {
+      href: p.skills(),
+      icon: Package,
+      label: t(($) => $.nav.resources),
+      fullLabel: t(($) => $.nav.resources),
+    },
+    governance: {
+      href: p.usage(),
+      icon: ShieldCheck,
+      label: t(($) => $.rail.governance),
+      fullLabel: t(($) => $.rail.governance),
     },
   };
 

@@ -17,28 +17,28 @@ export const useCaseText: Record<SupportedLocale, UseCaseText> = {
   en: {
     indexTitle: "Use cases",
     indexSubtitle:
-      "See how teams organize people and agents together with Multica.",
+      "See how teams organize people and agents together with HiTeam.",
     indexMetadataTitle: "Use cases",
     indexMetadataDescription:
-      "See how teams put people and agents to work together with Multica.",
+      "See how teams put people and agents to work together with HiTeam.",
     cardReadMore: "Read →",
     tableOfContents: "On this page",
   },
   "zh-Hans": {
     indexTitle: "案例",
-    indexSubtitle: "看看团队怎么用 Multica 把人和 agent 一起组织起来。",
+    indexSubtitle: "看看团队怎么用 HiTeam 把人和 agent 一起组织起来。",
     indexMetadataTitle: "案例",
     indexMetadataDescription:
-      "看看团队怎么用 Multica 把人和 agent 一起组织起来。",
+      "看看团队怎么用 HiTeam 把人和 agent 一起组织起来。",
     cardReadMore: "阅读 →",
     tableOfContents: "目录",
   },
   "zh-Hant": {
     indexTitle: "案例",
-    indexSubtitle: "看看團隊怎麼用 Multica 把人和 agent 一起組織起來。",
+    indexSubtitle: "看看團隊怎麼用 HiTeam 把人和 agent 一起組織起來。",
     indexMetadataTitle: "案例",
     indexMetadataDescription:
-      "看看團隊怎麼用 Multica 把人和 agent 一起組織起來。",
+      "看看團隊怎麼用 HiTeam 把人和 agent 一起組織起來。",
     cardReadMore: "閱讀 →",
     tableOfContents: "目錄",
   },

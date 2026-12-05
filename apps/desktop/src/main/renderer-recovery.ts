@@ -143,43 +143,43 @@ const RELOAD_PROMPT_COPY: Record<
   en: {
     reload: "Reload",
     dismiss: "Dismiss",
-    title: "Multica needs to reload",
+    title: "HiTeam needs to reload",
     gone: "The desktop window stopped unexpectedly.",
     preload: "The desktop window could not finish starting.",
     unresponsive: "The desktop window has been stuck for a few seconds.",
-    guidanceRefresh: "Click Reload to refresh this window and keep using Multica.",
+    guidanceRefresh: "Click Reload to refresh this window and keep using HiTeam.",
     guidanceReport:
       "If this keeps happening, please tell us what you were doing right before this message appeared and whether Reload recovered the window.",
     guidanceMacSample:
-      "For macOS reports, an Activity Monitor sample of the Multica Helper (Renderer) process helps us find what blocked the app.",
+      "For macOS reports, an Activity Monitor sample of the HiTeam Helper (Renderer) process helps us find what blocked the app.",
     diagnosticsHeading: "Diagnostic details:",
   },
   "zh-Hans": {
     reload: "重新加载",
     dismiss: "关闭",
-    title: "Multica 需要重新加载",
+    title: "HiTeam 需要重新加载",
     gone: "桌面窗口意外停止。",
     preload: "桌面窗口未能完成启动。",
     unresponsive: "桌面窗口已无响应数秒。",
-    guidanceRefresh: "点击「重新加载」刷新此窗口以继续使用 Multica。",
+    guidanceRefresh: "点击「重新加载」刷新此窗口以继续使用 HiTeam。",
     guidanceReport:
       "如果此问题反复出现，请告诉我们出现前你正在进行的操作，以及重新加载是否恢复了窗口。",
     guidanceMacSample:
-      "在 macOS 上反馈时，附上活动监视器中 Multica Helper (Renderer) 进程的采样有助于排查卡顿原因。",
+      "在 macOS 上反馈时，附上活动监视器中 HiTeam Helper (Renderer) 进程的采样有助于排查卡顿原因。",
     diagnosticsHeading: "诊断详情：",
   },
   "zh-Hant": {
     reload: "重新載入",
     dismiss: "關閉",
-    title: "Multica 需要重新載入",
+    title: "HiTeam 需要重新載入",
     gone: "桌面視窗意外停止。",
     preload: "桌面視窗未能完成啟動。",
     unresponsive: "桌面視窗已無回應數秒。",
-    guidanceRefresh: "點擊「重新載入」重新整理此視窗以繼續使用 Multica。",
+    guidanceRefresh: "點擊「重新載入」重新整理此視窗以繼續使用 HiTeam。",
     guidanceReport:
       "若問題重複發生，請告訴我們發生前你正在執行的操作，以及重新載入是否恢復了視窗。",
     guidanceMacSample:
-      "在 macOS 回報時，附上活動監視器中 Multica Helper (Renderer) 程序的取樣有助於排查原因。",
+      "在 macOS 回報時，附上活動監視器中 HiTeam Helper (Renderer) 程序的取樣有助於排查原因。",
     diagnosticsHeading: "診斷詳情：",
   },
   ja: {

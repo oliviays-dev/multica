@@ -1,0 +1,50 @@
+{
+  "title": "智能体模版",
+  "nav_agent_templates": "智能体模版",
+  "new_template": "新建模版",
+  "managed_by_org": "智能体模版由组织管理员管理。",
+  "count": "{{count}} 个模版",
+  "empty": "还没有智能体模版",
+  "loading": "正在加载模版...",
+  "load_failed": "无法加载智能体模版。",
+  "not_found": "找不到该模版。",
+  "read_only": "系统内置模版，仅可查看。",
+  "inherited_from_one": "继承自 {{names}} 智能体模版",
+  "inherited_from_other": "继承自 {{names}} 智能体模版",
+  "cancel": "取消",
+  "create": "创建",
+  "save": "保存",
+  "saving": "正在保存...",
+  "saved": "模版已保存",
+  "save_failed": "无法保存模版。",
+  "sections": {
+    "identity": "身份",
+    "behavior": "行为",
+    "execution": "执行"
+  },
+  "fields": {
+    "avatar": "头像",
+    "name": "名称",
+    "role_key": "角色标识",
+    "description": "描述",
+    "instructions": "指令",
+    "guardrails": "行为约束",
+    "allowed_tools": "允许的工具",
+    "denied_tools": "禁止的工具",
+    "default_model": "默认模型",
+    "concurrency": "并发任务数",
+    "status": "状态"
+  },
+  "placeholders": {
+    "instructions": "写下这个智能体该做什么、关注什么、要避开什么。",
+    "guardrails": "每行一条行为约束。",
+    "tools": "用英文逗号分隔"
+  },
+  "statuses": {
+    "draft": "草稿",
+    "active": "启用",
+    "deprecated": "已弃用",
+    "archived": "已归档"
+  },
+  "organization_required": "智能体模版需要关联组织的工作区。"
+}

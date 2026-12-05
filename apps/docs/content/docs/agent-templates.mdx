@@ -1,0 +1,24 @@
+---
+title: Agent expert templates
+description: Maintain reusable role configurations that agents can inherit during creation.
+---
+
+An agent template is an organization-level role definition. Use it to keep a reusable expert setup—identity, instructions, skills, and access—without binding it to a runtime. Individual agents can inherit one or more templates when they are created.
+
+Organization admins manage the library from a workspace linked to their organization. If the workspace is not linked yet, create or link the organization in **Settings → General → Organization**.
+
+## Manage templates
+
+Open **Agents → Agent templates** in the workspace rail. Organization admins can create and edit templates. New templates are active immediately.
+
+| Setting | Purpose |
+|---|---|
+| **Identity** | Names the role and gives it an avatar and short description. |
+| **Behavior and capabilities** | Define the role's instructions and reusable skills. |
+| **Access** | Decide who may derive and run agents from the template. |
+
+A template stores no runtime. During agent creation, the template contributes role knowledge while the creation flow still chooses where the resulting agent executes.
+
+## Use templates
+
+In the agent creation flow, choose **Use a template**, select one or more active templates, and review the merged suggestion before creating the agent. Templates stay reusable; the resulting agent is an independent workspace collaborator. Built-in system templates are read-only.

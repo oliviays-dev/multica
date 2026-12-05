@@ -20,7 +20,7 @@
   },
   "archive": {
     "confirm_title": "Archive all?",
-    "confirm_body": "This archives every inbox item, read or unread. You can still find them via the issue pages."
+    "confirm_body": "This archives every inbox item, read or unread. You can still find them via the task pages."
   },
   "errors": {
     "load_failed": "Failed to load inbox: {{message}}"
@@ -41,14 +41,14 @@
     "billing_disabled": "Billing changes are unavailable for this workspace. Contact your workspace administrator for help.",
     "contact_admin": "Ask a workspace owner or admin to upgrade the plan or buy more runs.",
     "review_billing": "Review billing options",
-    "review_billing_web": "Open Multica on the web to review billing options.",
+    "review_billing_web": "Open HiTeam on the web to review billing options.",
     "buy_runs": "Buy more runs",
-    "buy_runs_web": "Open Multica on the web to buy more runs."
+    "buy_runs_web": "Open HiTeam on the web to buy more runs."
   },
   "type": {
     "assigned": "Assigned",
     "subscribed": "Subscribed",
-    "issue_created": "New issue",
+    "issue_created": "New task",
     "unassigned": "Unassigned",
     "reassigned": "Reassigned",
     "status_changed": "Status changed",
@@ -69,7 +69,7 @@
     "quick_create_failed": "Create with agent failed",
     "quick_create_unconfirmed": "Create with agent unconfirmed",
     "autopilot_paused": "Autopilot paused",
-    "children_done": "Sub-issues finished",
+    "children_done": "Sub-tasks finished",
     "blockers_done": "Waiting tasks ended",
     "project_owner_joined": "Owner joined project",
     "autopilot_quota_exceeded": "Autopilot run limit reached",
@@ -94,6 +94,6 @@
     "autopilot_title_limit": "Autopilot \"{{title}}\" was not started because this workspace has reached its limit of {{limit}} runs for the current period. The allowance resets {{resetAt}}; a workspace owner or admin can also upgrade or buy more runs.",
     "autopilot_limit": "This workspace has reached its limit of {{limit}} autopilot runs for the current period. This execution was not started. The allowance resets {{resetAt}}; a workspace owner or admin can also upgrade or buy more runs.",
     "app_tool_calls_limit": "This workspace has used its {{limit}} app calls for this month. Agents can't run app tools until the allowance resets {{resetAt}}, or until the workspace upgrades or adds seats.",
-    "project_owner_joined": "{{name}} is a workspace owner and added themselves to this private project. They can now see its issues, comments, and attachments."
+    "project_owner_joined": "{{name}} is a workspace owner and added themselves to this private project. They can now see its tasks, comments, and attachments."
   }
 }

@@ -1,5 +1,5 @@
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
-import type { AgentTemplate as AgentTemplateWire, MergeSuggestionResponse as MergeSuggestionWire, ValidateMergeResponse as ValidateMergeWire, ValidateMergeWireInput, TemplateInheritance as TemplateInheritanceWire } from "../agents/templates/types";
+import type { AgentTemplate as AgentTemplateWire, CreateAgentTemplateInput, MergeSuggestionResponse as MergeSuggestionWire, UpdateAgentTemplateInput, ValidateMergeResponse as ValidateMergeWire, ValidateMergeWireInput, TemplateInheritance as TemplateInheritanceWire } from "../agents/templates/types";
 
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
 import {
@@ -114,6 +114,8 @@ import type {
   Workspace,
   WorkspaceRepo,
   WorkspaceMcpServer,
+  WorkspaceOrganization,
+  OrganizationList,
   MemberWithUser,
   User,
   Skill,
@@ -173,6 +175,7 @@ import type {
   UpdateProjectRequest,
   ListProjectsResponse,
   ListProjectMembersResponse,
+  ListProjectAgentMembersResponse,
   ListPrivateProjectsResponse,
   ProjectResource,
   CreateProjectResourceRequest,
@@ -300,6 +303,7 @@ import type {
   RedeemTelegramBindingTokenResponse,
   Squad,
   SquadMember,
+  SquadMemberType,
   SquadMemberStatusListResponse,
   SquadBriefsResponse,
   SquadHandoffMode,
@@ -388,6 +392,11 @@ import {
   CloudRuntimeNodeListSchema,
   CloudRuntimeNodeSchema,
   AgentBuilderRuntimeSwitchSchema,
+  AgentTemplateListSchema,
+  AgentTemplateInheritanceListSchema,
+  EMPTY_AGENT_TEMPLATE_INHERITANCE,
+  AgentTemplateResponseSchema,
+  EMPTY_AGENT_TEMPLATE_LIST,
   AgentBuilderSessionSchema,
   AgentBuilderSessionListSchema,
   EMPTY_AGENT_BUILDER_SESSION_LIST,
@@ -464,11 +473,19 @@ import {
   ProjectActivityPageSchema,
   EMPTY_PROJECT_ACTIVITY_PAGE,
   ListProjectMembersResponseSchema,
+  ListProjectAgentMembersResponseSchema,
+  EMPTY_LIST_PROJECT_AGENT_MEMBERS_RESPONSE,
   ListPrivateProjectsResponseSchema,
   ProjectSubscriptionSchema,
   ListProjectsResponseSchema,
+  ListWorkbenchesResponseSchema,
+  WorkbenchSchema,
+  WorkbenchDataResponseSchema,
   EMPTY_PROJECT,
   EMPTY_LIST_PROJECTS_RESPONSE,
+  EMPTY_LIST_WORKBENCHES_RESPONSE,
+  EMPTY_WORKBENCH,
+  EMPTY_WORKBENCH_DATA,
   SearchProjectsResponseSchema,
   SearchIndexManifestSchema,
   SearchIndexSnapshotPageSchema,
@@ -669,9 +686,17 @@ import {
   EMPTY_JOIN_SHARE_LINK_RESPONSE,
   WorkspaceListItemSchema,
   WorkspacePinnedSchema,
+  WorkspaceOrganizationSchema,
+  EMPTY_WORKSPACE_ORGANIZATION,
+  OrganizationListSchema,
+  EMPTY_ORGANIZATION_LIST,
   type IssueView,
   type IssueViewPreference,
   type CreateIssueViewRequest,
+  type Workbench,
+  type WorkbenchDataScope,
+  type WorkbenchDataResponse,
+  type ListWorkbenchesResponse,
 } from "./schemas";
 
 /** Identifies the calling client to the server.
@@ -2347,12 +2372,59 @@ export class ApiClient {
     });
   }
 
-  async listAgentTemplates(): Promise<{ templates: AgentTemplateWire[]; total: number }> {
-    return this.fetch("/api/agent-templates");
+  async createGenericAgent(data: { template_id: string; runtime_id: string }): Promise<Agent> {
+    return this.fetch("/api/agents/generic", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async listAgentTemplates(params?: { include_inactive?: boolean }): Promise<{
+    templates: AgentTemplateWire[];
+    total: number;
+    organization_linked?: boolean;
+    can_manage: boolean;
+  }> {
+    const search = new URLSearchParams();
+    if (params?.include_inactive) search.set("include_inactive", "true");
+    const suffix = search.size ? `?${search}` : "";
+    const raw = await this.fetch(`/api/agent-templates${suffix}`);
+    return parseWithFallback(raw, AgentTemplateListSchema, EMPTY_AGENT_TEMPLATE_LIST, {
+      endpoint: "GET /api/agent-templates",
+    });
   }
 
   async getAgentTemplate(id: string): Promise<AgentTemplateWire> {
-    return this.fetch(`/api/agent-templates/${id}`);
+    const raw = await this.fetch(`/api/agent-templates/${encodeURIComponent(id)}`);
+    const template = parseWithFallback<AgentTemplateWire | null>(raw, AgentTemplateResponseSchema, null, {
+      endpoint: "GET /api/agent-templates/:id",
+    });
+    if (!template) throw new Error("Malformed agent template response");
+    return template;
+  }
+
+  async createAgentTemplate(data: CreateAgentTemplateInput): Promise<AgentTemplateWire> {
+    const raw = await this.fetch("/api/agent-templates", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    const template = parseWithFallback<AgentTemplateWire | null>(raw, AgentTemplateResponseSchema, null, {
+      endpoint: "POST /api/agent-templates",
+    });
+    if (!template) throw new Error("Malformed agent template response");
+    return template;
+  }
+
+  async updateAgentTemplate(id: string, data: UpdateAgentTemplateInput): Promise<AgentTemplateWire> {
+    const raw = await this.fetch(`/api/agent-templates/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    const template = parseWithFallback<AgentTemplateWire | null>(raw, AgentTemplateResponseSchema, null, {
+      endpoint: "PUT /api/agent-templates/:id",
+    });
+    if (!template) throw new Error("Malformed agent template response");
+    return template;
   }
 
   async mergeAgentTemplateSuggestions(templateIds: string[]): Promise<MergeSuggestionWire> {
@@ -2371,7 +2443,10 @@ export class ApiClient {
 
 
   async getAgentInheritance(agentId: string): Promise<{ inheritance: TemplateInheritanceWire[] }> {
-    return this.fetch(`/api/agents/${agentId}/inheritance`);
+    const raw = await this.fetch(`/api/agents/${agentId}/inheritance`);
+    return parseWithFallback(raw, AgentTemplateInheritanceListSchema, EMPTY_AGENT_TEMPLATE_INHERITANCE, {
+      endpoint: "GET /api/agents/:id/inheritance",
+    });
   }
 
   /**
@@ -3871,6 +3946,30 @@ export class ApiClient {
     });
   }
 
+  async getWorkspaceOrganization(workspaceId: string): Promise<WorkspaceOrganization> {
+    const raw = await this.fetch<unknown>(`/api/workspaces/${workspaceId}/organization`);
+    return parseWithFallback(raw, WorkspaceOrganizationSchema, EMPTY_WORKSPACE_ORGANIZATION, {
+      endpoint: "GET /api/workspaces/{id}/organization",
+    });
+  }
+
+  async listOrganizations(): Promise<OrganizationList> {
+    const raw = await this.fetch<unknown>("/api/organizations");
+    return parseWithFallback(raw, OrganizationListSchema, EMPTY_ORGANIZATION_LIST, {
+      endpoint: "GET /api/organizations",
+    });
+  }
+
+  async linkWorkspaceOrganization(workspaceId: string, input: { name?: string; organization_id?: string }): Promise<WorkspaceOrganization> {
+    const raw = await this.fetch<unknown>(`/api/workspaces/${workspaceId}/organization`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return parseWithFallback(raw, WorkspaceOrganizationSchema, EMPTY_WORKSPACE_ORGANIZATION, {
+      endpoint: "POST /api/workspaces/{id}/organization",
+    });
+  }
+
   async listPluginInstallations(workspaceId: string): Promise<PluginInstallationListResponse> {
     let raw: unknown;
     try {
@@ -4995,6 +5094,68 @@ export class ApiClient {
     return res.blob();
   }
 
+  // Personal workbenches. Scope is a user-selected view state, not an ACL:
+  // /data intersects it with the caller's live project permissions.
+  async listWorkbenches(): Promise<ListWorkbenchesResponse> {
+    const raw = await this.fetch<unknown>("/api/workbenches");
+    return parseWithFallback(raw, ListWorkbenchesResponseSchema, EMPTY_LIST_WORKBENCHES_RESPONSE, {
+      endpoint: "GET /api/workbenches",
+    });
+  }
+
+  async getWorkbench(id: string): Promise<Workbench> {
+    const raw = await this.fetch<unknown>(`/api/workbenches/${id}`);
+    return parseWithFallback(raw, WorkbenchSchema, EMPTY_WORKBENCH, {
+      endpoint: "GET /api/workbenches/:id",
+    });
+  }
+
+  async createWorkbench(data: { title: string; description?: string | null; icon?: string | null; definition?: unknown; active_scope?: WorkbenchDataScope }): Promise<Workbench> {
+    const raw = await this.fetch<unknown>("/api/workbenches", { method: "POST", body: JSON.stringify(data) });
+    return parseWithFallback(raw, WorkbenchSchema, EMPTY_WORKBENCH, {
+      endpoint: "POST /api/workbenches",
+    });
+  }
+
+  async updateWorkbench(id: string, data: { title?: string; description?: string | null; icon?: string | null; definition?: unknown; active_scope?: WorkbenchDataScope }): Promise<Workbench> {
+    const raw = await this.fetch<unknown>(`/api/workbenches/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+    return parseWithFallback(raw, WorkbenchSchema, EMPTY_WORKBENCH, {
+      endpoint: "PATCH /api/workbenches/:id",
+    });
+  }
+
+  async deleteWorkbench(id: string): Promise<void> {
+    await this.fetch(`/api/workbenches/${id}`, { method: "DELETE" });
+  }
+
+  async importWorkbench(file: File, title: string, activeScope?: WorkbenchDataScope): Promise<Workbench> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("title", title);
+    if (activeScope) formData.append("active_scope", JSON.stringify(activeScope));
+    // This request intentionally bypasses `this.fetch`: the browser must set
+    // the multipart boundary itself.
+    const res = await fetch(`${this.baseUrl}/api/workbenches/import`, {
+      method: "POST", headers: this.authHeaders(), body: formData, credentials: "include",
+    });
+    if (!res.ok) {
+      const { message, body } = await this.parseErrorBody(res, `Workbench import failed: ${res.status}`);
+      throw new ApiError(message, res.status, res.statusText, body);
+    }
+    const raw = (await res.json()) as unknown;
+    return parseWithFallback(raw, WorkbenchSchema, EMPTY_WORKBENCH, {
+      endpoint: "POST /api/workbenches/import",
+    });
+  }
+
+  async getWorkbenchData(id: string, sources: Array<"issues" | "projects" | "metrics">): Promise<WorkbenchDataResponse> {
+    const search = new URLSearchParams({ sources: sources.join(",") });
+    const raw = await this.fetch<unknown>(`/api/workbenches/${id}/data?${search}`);
+    return parseWithFallback(raw, WorkbenchDataResponseSchema, EMPTY_WORKBENCH_DATA, {
+      endpoint: "GET /api/workbenches/:id/data",
+    });
+  }
+
   // Projects
   async listProjects(params?: { status?: string; include_archived?: boolean }): Promise<ListProjectsResponse> {
     const search = new URLSearchParams();
@@ -5227,6 +5388,26 @@ export class ApiClient {
 
   async removeProjectMember(id: string, userId: string): Promise<void> {
     await this.fetch(`/api/projects/${id}/members/${userId}`, { method: "DELETE" });
+  }
+
+  async listProjectAgentMembers(id: string): Promise<ListProjectAgentMembersResponse> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/agents`);
+    return parseWithFallback(raw, ListProjectAgentMembersResponseSchema, EMPTY_LIST_PROJECT_AGENT_MEMBERS_RESPONSE, {
+      endpoint: "GET /api/projects/:id/agents",
+    });
+  }
+
+  async addProjectAgentMembers(id: string, agentIds: string[]): Promise<ListProjectAgentMembersResponse> {
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/agents`, {
+      method: "POST", body: JSON.stringify({ agent_ids: agentIds }),
+    });
+    return parseWithFallback(raw, ListProjectAgentMembersResponseSchema, EMPTY_LIST_PROJECT_AGENT_MEMBERS_RESPONSE, {
+      endpoint: "POST /api/projects/:id/agents",
+    });
+  }
+
+  async removeProjectAgentMember(id: string, agentId: string): Promise<void> {
+    await this.fetch(`/api/projects/${id}/agents/${agentId}`, { method: "DELETE" });
   }
 
   // Workspace owners only: every private project with its member list, so an
@@ -5837,7 +6018,13 @@ export class ApiClient {
     }) as Squad;
   }
 
-  async createSquad(data: { name: string; description?: string; leader_id: string; avatar_url?: string }): Promise<Squad> {
+  async createSquad(data: {
+    name: string;
+    description?: string;
+    leader_id: string;
+    leader_type?: SquadMemberType;
+    avatar_url?: string;
+  }): Promise<Squad> {
     const raw = await this.fetch<unknown>("/api/squads", { method: "POST", body: JSON.stringify(data) });
     return parseWithFallback(raw, SquadSchema, EMPTY_SQUAD, {
       endpoint: "POST /api/squads",

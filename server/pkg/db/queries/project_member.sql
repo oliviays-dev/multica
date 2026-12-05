@@ -233,3 +233,116 @@ JOIN project_member pm ON pm.project_id = p.id
 WHERE pm.workspace_id = sqlc.arg('workspace_id')
   AND pm.user_id = sqlc.arg('user_id')
   AND p.lead_type = 'agent' AND p.lead_id IS NOT NULL;
+
+-- name: ListProjectAgentMembers :many
+-- Every explicitly authorized agent for a project, including rows that are
+-- currently ineffective because the agent is archived or its owner is no
+-- longer a non-guest project member. The caller filters by project visibility.
+SELECT pam.workspace_id, pam.project_id, pam.agent_id, pam.added_by_type,
+       pam.added_by_id, pam.created_at,
+       a.name AS agent_name, a.avatar_url AS agent_avatar_url,
+       a.archived_at AS agent_archived_at, a.owner_id,
+       u.name AS owner_name, u.email AS owner_email,
+       (pm.user_id IS NOT NULL AND m.role <> 'guest') AS owner_is_project_member
+FROM project_agent_member pam
+JOIN agent a ON a.id = pam.agent_id
+LEFT JOIN "user" u ON u.id = a.owner_id
+LEFT JOIN member m ON m.workspace_id = pam.workspace_id AND m.user_id = a.owner_id
+LEFT JOIN project_member pm ON pm.project_id = pam.project_id AND pm.user_id = a.owner_id
+WHERE pam.project_id = sqlc.arg('project_id')
+  AND pam.workspace_id = sqlc.arg('workspace_id')
+ORDER BY pam.created_at ASC, a.name ASC, pam.agent_id ASC;
+
+-- name: ListAgentIDsEffectiveInProject :many
+-- Explicit authorizations that are effective right now. Owner membership is
+-- checked at read time so owner removal/transfer and archiving take effect
+-- without cascading writes.
+SELECT pam.agent_id
+FROM project_agent_member pam
+JOIN agent a ON a.id = pam.agent_id
+    AND a.archived_at IS NULL
+    AND a.owner_id IS NOT NULL
+JOIN member m ON m.workspace_id = pam.workspace_id
+    AND m.user_id = a.owner_id
+    AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = pam.project_id
+    AND pm.user_id = a.owner_id
+WHERE pam.project_id = sqlc.arg('project_id')
+  AND pam.workspace_id = sqlc.arg('workspace_id');
+
+-- name: AddProjectAgentMembers :many
+-- Insert only agents that can currently be effective: same workspace,
+-- unarchived, and owned by a non-guest project member. Existing rows are left
+-- untouched. The caller compares returned rows to reject ineligible ids.
+INSERT INTO project_agent_member
+    (workspace_id, project_id, agent_id, added_by_type, added_by_id)
+SELECT a.workspace_id, sqlc.arg('project_id')::uuid, a.id,
+       sqlc.arg('added_by_type')::text, sqlc.arg('added_by_id')::uuid
+FROM agent a
+JOIN member m ON m.workspace_id = a.workspace_id
+    AND m.user_id = a.owner_id
+    AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = sqlc.arg('project_id')::uuid
+    AND pm.user_id = a.owner_id
+WHERE a.workspace_id = sqlc.arg('workspace_id')
+  AND a.archived_at IS NULL
+  AND a.owner_id IS NOT NULL
+  AND a.id = ANY(sqlc.arg('agent_ids')::uuid[])
+ON CONFLICT (project_id, agent_id) DO NOTHING
+RETURNING *;
+
+-- name: DeleteProjectAgentMember :execrows
+DELETE FROM project_agent_member
+WHERE project_id = sqlc.arg('project_id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND agent_id = sqlc.arg('agent_id');
+
+-- name: DeleteProjectAgentMembersByProject :exec
+DELETE FROM project_agent_member
+WHERE project_id = sqlc.arg('project_id')
+  AND workspace_id = sqlc.arg('workspace_id');
+
+-- name: ListHiddenProjectIDsForAgent :many
+-- Private projects this agent cannot access despite the run's human possibly
+-- being able to: explicit membership, an eligible owner, and an active agent
+-- must all hold.
+SELECT p.id
+FROM project p
+WHERE p.workspace_id = sqlc.arg('workspace_id')
+  AND p.visibility = 'private'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM project_agent_member pam
+      JOIN agent a ON a.id = pam.agent_id
+          AND a.archived_at IS NULL
+          AND a.owner_id IS NOT NULL
+      JOIN member m ON m.workspace_id = pam.workspace_id
+          AND m.user_id = a.owner_id
+          AND m.role <> 'guest'
+      JOIN project_member pm ON pm.project_id = pam.project_id
+          AND pm.user_id = a.owner_id
+      WHERE pam.project_id = p.id
+        AND pam.agent_id = sqlc.arg('agent_id')
+  );
+
+-- name: ListProjectEligibleAgents :many
+-- Naming metadata for the project access picker: active user agents whose
+-- owner is currently a non-guest project member. This intentionally bypasses
+-- the agent invocation-visibility directory because an access manager must be
+-- able to name the agent being authorized; no configuration is returned.
+SELECT a.id, a.name, a.avatar_url, a.owner_id,
+       u.name AS owner_name, u.email AS owner_email,
+       ((pam.agent_id IS NOT NULL)::bool) AS is_member
+FROM agent a
+JOIN member m ON m.workspace_id = a.workspace_id
+  AND m.user_id = a.owner_id
+  AND m.role <> 'guest'
+JOIN project_member pm ON pm.project_id = sqlc.arg('project_id')::uuid
+  AND pm.user_id = a.owner_id
+JOIN "user" u ON u.id = a.owner_id
+LEFT JOIN project_agent_member pam ON pam.project_id = sqlc.arg('project_id')::uuid
+  AND pam.agent_id = a.id
+WHERE a.workspace_id = sqlc.arg('workspace_id')
+  AND a.kind = 'user'
+  AND a.archived_at IS NULL
+ORDER BY u.name ASC, a.name ASC, a.id ASC;

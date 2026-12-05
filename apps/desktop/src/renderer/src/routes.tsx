@@ -1,7 +1,7 @@
 import { DocsHomePage } from "@multica/views/docs";
 import { DocRoute, DocHistoryRoute, DocFolderRoute } from "./pages/doc-pages";
 import { useLayoutEffect } from "react";
-import { createMemoryRouter, Outlet, useLocation } from "react-router-dom";
+import { createMemoryRouter, Outlet, useParams, useLocation } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 import { IssueDetailPage } from "./pages/issue-detail-page";
 import { ProjectDetailPage } from "./pages/project-detail-page";
@@ -22,9 +22,13 @@ import { DashboardPage } from "@multica/views/dashboard";
 import { AutopilotsPage } from "@multica/views/autopilots/components";
 import { MyIssuesPage } from "@multica/views/my-issues";
 import { SkillsPage } from "@multica/views/skills";
+import { WorkbenchesPage, WorkbenchDetailPage } from "./pages/workbench-pages";
+import { McpPage } from "@multica/views/resources";
 import { AppsPage } from "@multica/views/apps";
 import { DesktopRuntimesPage } from "./components/desktop-runtimes-page";
 import { DesktopAgentsPage } from "./components/desktop-agents-page";
+import { AgentTemplatesPage, AgentTemplateEditor } from "@multica/views/agent-templates";
+import { MembersPage } from "@multica/views/members";
 import { ManualCreateAgentPage } from "@multica/views/agents";
 import { DesktopChooseRuntimePage } from "./components/desktop-choose-runtime-page";
 import { AgentCreatedPage } from "./pages/agent-created-page";
@@ -85,6 +89,11 @@ function RenderedPathnameSync() {
   return null;
 }
 
+function DesktopAgentTemplateRoute() {
+  const { id } = useParams();
+  return <AgentTemplateEditor templateId={id} />;
+}
+
 function PageShell() {
   return (
     <>
@@ -131,6 +140,8 @@ export const appRoutes: RouteObject[] = [
           // safety net instead of an in-router <Navigate> (MUL-4741
           // invariant 1: the router never self-navigates).
           { index: true, element: null },
+          { path: "workbenches", element: <WorkbenchesPage /> },
+          { path: "workbenches/:workbenchId", element: <WorkbenchDetailPage /> },
           {
             path: "issues",
             element: (
@@ -169,6 +180,7 @@ export const appRoutes: RouteObject[] = [
           { path: "docs/:id/history", element: <DocHistoryRoute /> },
           { path: "skills", element: <SkillsPage /> },
           { path: "skills/:id", element: <SkillDetailPage /> },
+          { path: "mcp", element: <McpPage /> },
           { path: "apps", element: <AppsPage /> },
           { path: "apps/:slug", element: <AppDetailPage /> },
           { path: "agents", element: <DesktopAgentsPage /> },
@@ -177,6 +189,13 @@ export const appRoutes: RouteObject[] = [
           { path: "agents/new/manual", element: <ManualCreateAgentPage /> },
           { path: "agents/new/ai/:sessionId", element: <AiBuilderSessionPage /> },
           { path: "agents/:id", element: <AgentDetailPage /> },
+          { path: "agent-templates", element: <AgentTemplatesPage /> },
+          { path: "agent-templates/new", element: <AgentTemplateEditor /> },
+          {
+            path: "agent-templates/:id",
+            element: <DesktopAgentTemplateRoute />,
+          },
+          { path: "members", element: <MembersPage /> },
           { path: "members/:id", element: <MemberDetailPage /> },
           { path: "squads", element: <SquadsPage /> },
           { path: "views", element: <AllViewsPage /> },

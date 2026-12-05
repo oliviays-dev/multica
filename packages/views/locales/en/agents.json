@@ -9,8 +9,9 @@
     "list_load_failed_default": "Something went wrong fetching the agent list.",
     "try_again": "Try again",
     "scope_title": {
-      "mine": "My agents",
       "all": "All agents",
+      "mine": "My agents",
+      "generic": "Generic agents",
       "archived": "Archived agents"
     }
   },
@@ -50,7 +51,7 @@
       "label": "Setup steps",
       "runtime": "Connect a runtime",
       "agent": "Create an agent",
-      "issue": "Assign it an issue",
+      "issue": "Assign it an task",
       "done": "(done)",
       "connect_runtime": "Connect"
     }
@@ -388,6 +389,32 @@
     },
     "configure_title": "Configure the agent",
     "ask_ai": "Let AI write it",
+    "use_template": "Use a template",
+    "merge": {
+      "inherited_aria": "Inherited from templates",
+      "inherited": "Inherited SOP & guardrails",
+      "tool_boundary_aria": "Tool boundary",
+      "tool_boundary": "Tool boundary (narrow-only)",
+      "personal_aria": "Personal instructions",
+      "personal": "Personal instructions (optional)",
+      "personal_placeholder": "Add personal work-style preferences, communication tone, or domain-specific guidance. Cannot contradict template guardrails.",
+      "violations": "Merge exceeds template boundaries",
+      "back": "Back",
+      "validating": "Validating…",
+      "create": "Create AI companion"
+    },
+    "template_picker": {
+      "loading": "Loading templates…",
+      "empty": "No templates are available for this workspace yet.",
+      "intro": "Select one or more templates to inherit. You can customize the result before creating your agent.",
+      "merge_action_one": "Merge {{count}} template",
+      "merge_action_other": "Merge {{count}} templates",
+      "generating": "Generating merge…",
+      "guardrail_count_one": "{{count}} guardrail",
+      "guardrail_count_other": "{{count}} guardrails",
+      "tools": "Tools: {{tools}}",
+      "version": "v{{version}}"
+    },
     "change_runtime": "Change",
     "runtime_label": "Runtime",
     "runtime_loading": "Loading runtime...",
@@ -400,7 +427,7 @@
       "joined_squad": "Added to squad {{squad}}",
       "next": "What next",
       "assign_title": "Assign its first task",
-      "mention_title": "Mention it in an issue",
+      "mention_title": "Mention it in an task",
       "squad_title": "Add it to a squad",
       "open_squad_title": "Open {{squad}}",
       "open_agent": "Open agent",
@@ -532,13 +559,13 @@
       "intro": "Tell this agent how to work on every run. Markdown is supported.",
       "system_prompt_label": "Instructions",
       "placeholder": "Define this agent's role, expertise, and working style.\n\n# Example\nYou are a frontend engineer specializing in React and TypeScript.\n\n## Working Style\n- Write small, focused PRs — one commit per logical change\n- Prefer composition over inheritance\n- Always add unit tests for new components\n\n## Constraints\n- Do not modify shared/ types without explicit approval\n- Follow the existing component patterns in features/",
-      "system_layer_label": "Maintained by Multica",
-      "system_layer_hint": "Updates with each Multica release. You can't edit it, and your notes below are never overwritten.",
+      "system_layer_label": "Maintained by HiTeam",
+      "system_layer_hint": "Updates with each HiTeam release. You can't edit it, and your notes below are never overwritten.",
       "system_layer_show": "Show",
       "system_layer_hide": "Hide",
       "workspace_notes_label": "Workspace notes",
-      "workspace_notes_intro": "Add your team's context and preferences below. They apply on top of the instructions Multica maintains for this agent. Markdown is supported.",
-      "workspace_notes_placeholder": "Add context this agent should always have.\n\n# Example\nOur main repository is github.com/acme/platform.\nWrite issues in English even when we chat in Chinese.\nWe do not deploy on Fridays.",
+      "workspace_notes_intro": "Add your team's context and preferences below. They apply on top of the instructions HiTeam maintains for this agent. Markdown is supported.",
+      "workspace_notes_placeholder": "Add context this agent should always have.\n\n# Example\nOur main repository is github.com/acme/platform.\nWrite tasks in English even when we chat in Chinese.\nWe do not deploy on Fridays.",
       "mode_aria": "Editor mode",
       "mode_write": "Write",
       "mode_preview": "Preview",
@@ -597,12 +624,12 @@
       "save_failed_toast": "Failed to save custom arguments"
     },
     "mcp_config": {
-      "managed_title": "Managed by Multica",
-      "managed_empty": "No MCP servers are managed by Multica yet.",
+      "managed_title": "Managed by HiTeam",
+      "managed_empty": "No MCP servers are managed by HiTeam yet.",
       "add_action": "Add MCP",
       "agent_disabled_badge": "Off for agent",
       "runtime_disabled_badge": "Off in runtime",
-      "runtime_overridden_badge": "Overridden by Multica",
+      "runtime_overridden_badge": "Overridden by HiTeam",
       "workspace_title": "From the workspace library",
       "workspace_action_failed": "Could not update this agent's MCP servers",
       "workspace_removed_toast": "MCP server removed from this agent",
@@ -790,20 +817,20 @@
       "cancelled_count": "{{count}} cancelled",
       "avg_duration_label": "average duration",
       "failed_label": "failed",
-      "source_issue": "Issue",
+      "source_issue": "Task",
       "source_chat": "Chat",
       "source_autopilot": "Autopilot",
       "source_doc": "Doc",
       "source_untracked": "Untracked",
       "source_quick_create": "Quick create",
-      "source_creating_issue": "Creating issue",
+      "source_creating_issue": "Creating task",
       "source_chat_session": "Chat session",
       "source_autopilot_run": "Autopilot run",
       "source_doc_comment": "Doc comment",
-      "issue_short_fallback": "Issue {{prefix}}...",
+      "issue_short_fallback": "Task {{prefix}}...",
       "triggered_by": "Triggered by",
-      "open_issue_aria": "Open issue",
-      "open_issue_tooltip": "Open issue",
+      "open_issue_aria": "Open task",
+      "open_issue_tooltip": "Open task",
       "transcript_tooltip": "View transcript",
       "cancel_task_aria": "Cancel run",
       "cancel_task_tooltip": "Cancel run",
@@ -894,7 +921,7 @@
   },
   "live_peek": {
     "current_issue_label": "Now on",
-    "no_current_issue": "No issue",
+    "no_current_issue": "No task",
     "last_activity_label": "Last seen",
     "no_recent_activity": "No recent activity",
     "failed_indicator": "Failed"
@@ -1104,7 +1131,7 @@
   },
   "intro": {
     "title": "Hire your first AI teammate",
-    "description": "Agents take on issues like teammates do: they work on your runtime with tools like Claude Code and Codex, then deliver in the comments.",
+    "description": "Agents take on tasks like teammates do: they work on your runtime with tools like Claude Code and Codex, then deliver in the comments.",
     "slides": {
       "describe": {
         "title": "Say what it does in a sentence",
@@ -1112,11 +1139,11 @@
       },
       "assign": {
         "title": "Assign it work like a teammate",
-        "description": "Pick it as the assignee on any issue. It gets started on its own, no need to watch over it."
+        "description": "Pick it as the assignee on any task. It gets started on its own, no need to watch over it."
       },
       "deliver": {
         "title": "Watch it work, get results in comments",
-        "description": "Each step is visible while it runs. When it's done, it posts the result and the PR on the issue."
+        "description": "Each step is visible while it runs. When it's done, it posts the result and the PR on the task."
       }
     },
     "art": {
@@ -1160,5 +1187,22 @@
   "lifecycle": {
     "danger_zone": "Danger zone",
     "restore_label": "Restore agent"
+  },
+  "scope_title": {
+    "all": "All agents",
+    "mine": "My agents",
+    "generic": "Generic agents",
+    "archived": "Archived agents"
+  },
+  "work_mode": {
+    "manage_mode": "Manage",
+    "work_mode_label": "Work",
+    "tasks_tab": "Tasks",
+    "configuration_tab": "Configuration",
+    "queue_section": "Execution queue",
+    "status_section": "Task status",
+    "switcher_label": "View mode",
+    "chats_tab": "Chat",
+    "sessions_label": "{{count}} sessions"
   }
 }

@@ -202,6 +202,7 @@ export function PanelSection({
   action,
   collapsed,
   onCollapsedChange,
+  onLabelClick,
   children,
   ...props
 }: Omit<React.ComponentProps<"section">, "children" | "className"> & {
@@ -218,11 +219,14 @@ export function PanelSection({
   /** With `onCollapsedChange`, the label toggles the section's content. */
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** Makes a non-collapsible label clickable, for section-level destinations. */
+  onLabelClick?: () => void;
   children: React.ReactNode;
 }) {
   const id = useId();
   const contentId = useId();
   const collapsible = !!onCollapsedChange;
+  const clickable = !!onLabelClick;
   const chevron = (
     <ChevronDown
       aria-hidden
@@ -265,16 +269,20 @@ export function PanelSection({
           </>
         ) : (
           <h3 id={id} className="min-w-0 flex-1 truncate text-caption font-medium text-muted-foreground">
-            {collapsible ? (
+            {collapsible || clickable ? (
               <button
                 type="button"
-                aria-expanded={!collapsed}
-                aria-controls={collapsed ? undefined : contentId}
-                onClick={() => onCollapsedChange(!collapsed)}
+                {...(collapsible
+                  ? {
+                      "aria-expanded": !collapsed,
+                      "aria-controls": collapsed ? undefined : contentId,
+                      onClick: () => onCollapsedChange(!collapsed),
+                    }
+                  : { onClick: onLabelClick })}
                 className="-mx-1 flex max-w-full items-center gap-0.5 rounded-md px-1 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
               >
                 <span className="truncate">{label}</span>
-                {chevron}
+                {collapsible && chevron}
               </button>
             ) : (
               label

@@ -14,7 +14,13 @@
     "apps": "應用程式",
     "settings": "設定",
     "views": "檢視",
-    "docs": "知識庫"
+    "docs": "知識庫",
+    "agent_templates": "智能體範本",
+    "members": "成員",
+    "resources": "資源",
+    "mcp": "MCP",
+    "agent_center": "智能體",
+    "workbenches": "工作台"
   },
   "tab": {
     "issue": "任務",
@@ -67,9 +73,9 @@
   },
   "star_prompt": {
     "title_other": "{{agent}} 已經完成了 {{count}} 個任務",
-    "body": "如果 Multica 幫上了忙，在 GitHub 上按個 Star，能讓更多團隊發現它。",
+    "body": "如果 HiTeam 幫上了忙，在 GitHub 上按個 Star，能讓更多團隊發現它。",
     "star": "Star",
-    "star_label": "在 GitHub 上給 Multica 按 Star",
+    "star_label": "在 GitHub 上給 HiTeam 按 Star",
     "later": "以後再說",
     "close": "關閉"
   },
@@ -96,13 +102,13 @@
     "show_fewer_pins": "收起"
   },
   "spaces": {
-    "work": "工作",
+    "work": "任務",
     "team": "團隊"
   },
   "rail": {
     "label": "應用導覽",
     "sheet_description": "切換檢視與工作區。",
-    "work": "工作",
+    "work": "任務",
     "team": "團隊",
     "chat": "聊天",
     "autopilots": "自動化",
@@ -122,7 +128,10 @@
     "reset_order": "恢復預設順序",
     "copy_workspace_link": "複製工作區連結",
     "workspace_meta_other": "{{slug}} · {{count}} 位成員",
-    "docs": "知識庫"
+    "docs": "知識庫",
+    "governance": "治理",
+    "agents": "智能體",
+    "workbench": "工作台"
   },
   "bottom_bar": {
     "label": "狀態列",
@@ -180,7 +189,7 @@
       "inbox_compact": "緊湊顯示",
       "inbox_open": "開啟",
       "inbox_show_count": "未讀數量",
-      "inbox_rail_badge": "在「工作」上顯示未讀數",
+      "inbox_rail_badge": "在「任務」上顯示未讀數",
       "inbox_types": "接收以下通知",
       "inbox_types_hint": "關閉後將不再傳送此類通知，之後重新開啟也不會補發關閉期間的通知。",
       "inbox_more_settings": "全部通知設定",
@@ -192,10 +201,12 @@
       "guest_badge": "訪客",
       "guest_badge_hint": "你可以查看和評論分享給你的專案。",
       "involved": "我參與的",
-      "shared_projects": "分享給你的專案"
+      "shared_projects": "分享給你的專案",
+      "issue_moved": "已將 {{identifier}} 移至 {{project}}",
+      "issue_move_failed": "無法移動任務"
     },
     "team": {
-      "new_agent": "新建 AI 代理",
+      "new_agent": "新增Bot",
       "needs_attention": "需要處理",
       "stuck_other": "{{count}} 次執行正在等待離線的執行時",
       "working_now": "正在工作",
@@ -203,13 +214,28 @@
       "show_fewer_agents": "收起",
       "running_tasks_other": "{{count}} 次執行進行中",
       "all_agents": "全部 AI 代理",
-      "my_agents": "我的 AI 代理",
-      "squads_and_members": "小隊與成員",
+      "my_agents": "我的Bot",
+      "squads_and_members": "我的團隊",
+      "badge_owner_me": "Owner 我",
+      "badge_owner": "Owner {{name}}",
+      "badge_me": "我",
+      "generic_agents": "常規Bot",
+      "generic_project_manager": "專案經理",
+      "generic_data_analyst": "資料分析",
+      "generic_meeting_host": "會議主持",
+      "generic_project_memory": "專案記憶",
+      "generic_needs_runtime": "連接執行時後啟用",
+      "all_members": "所有成員",
+      "toggle_all_members": "展開或收起所有成員",
+      "toggle_squad_members": "展開或收起 {{name}} 的成員",
       "members_other": "{{count}} 位成員",
       "resources": "資源",
       "runtimes_online_other": "{{count}} 台線上",
       "invite_member": "邀請成員",
-      "open_issue": "開啟 {{identifier}}"
+      "new_squad": "建立小隊",
+      "open_issue": "開啟 {{identifier}}",
+      "toggle_my_agents": "展開或收起我的Bot",
+      "toggle_generic_agents": "展開或收起常規Bot"
     },
     "autopilots": {
       "all": "全部自動化",

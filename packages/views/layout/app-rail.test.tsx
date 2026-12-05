@@ -6,6 +6,7 @@ import { DEFAULT_APPEARANCE, useAppearanceStore } from "@multica/core/appearance
 import { configStore } from "@multica/core/config";
 import { DOCS_V1_FLAG } from "@multica/core/feature-flags";
 import { useRailOrderStore } from "@multica/core/navigation";
+import type { SupportedLocale } from "@multica/core/i18n";
 import {
   DEFAULT_SIDEBAR_INBOX_SETTINGS,
   useSidebarTreeStore,
@@ -113,7 +114,11 @@ function CollapseButton() {
   );
 }
 
-function renderRail(children?: ReactNode, rail: ReactNode = <AppRail />) {
+function renderRail(
+  children?: ReactNode,
+  rail: ReactNode = <AppRail />,
+  locale: SupportedLocale = "en",
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -130,7 +135,7 @@ function renderRail(children?: ReactNode, rail: ReactNode = <AppRail />) {
       </SidebarProvider>
     </QueryClientProvider>
   );
-  const result = renderWithI18n(tree());
+  const result = renderWithI18n(tree(), { locale });
   const visit = (pathname: string, search = "") => {
     state.pathname = pathname;
     state.search = search;
@@ -166,7 +171,7 @@ const railOrder = () =>
 describe("AppRail global actions", () => {
   it("carries New issue and search", () => {
     renderRail();
-    expect(screen.getByRole("button", { name: /^new issue$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^new task$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Search..." })).toBeTruthy();
   });
 });
@@ -174,22 +179,68 @@ describe("AppRail global actions", () => {
 describe("AppRail order", () => {
   it("lists the spaces in the default order", () => {
     renderRail();
-    expect(railOrder()).toEqual(["work", "docs", "team", "chat", "autopilots"]);
+    expect(railOrder()).toEqual([
+      "workbench",
+      "work",
+      "chat",
+      "team",
+      "agentCenter",
+      "autopilots",
+      "docs",
+      "resources",
+      "governance",
+    ]);
+  });
+
+  it("uses the compact Chinese rail label for the agent center", () => {
+    renderRail(undefined, undefined, "zh-Hans");
+    const item = document.querySelector<HTMLElement>('[data-space="agentCenter"]');
+    expect(item).toHaveTextContent("智能体");
+    expect(item).not.toHaveTextContent("AI机器人");
   });
 
   it("follows the saved order", () => {
-    const order = ["chat", "work", "docs", "team", "autopilots"] as const;
+    const order = [
+      "workbench",
+      "chat",
+      "work",
+      "docs",
+      "team",
+      "autopilots",
+      "agentCenter",
+      "resources",
+      "governance",
+    ] as const;
     useRailOrderStore.getState().setOrder(order);
     renderRail();
     expect(railOrder()).toEqual(order);
   });
 
   it("leaves Docs out while docs_v1 is off, keeping its saved place", () => {
-    const order = ["chat", "docs", "work", "team", "autopilots"] as const;
+    const order = [
+      "workbench",
+      "chat",
+      "docs",
+      "work",
+      "team",
+      "autopilots",
+      "agentCenter",
+      "resources",
+      "governance",
+    ] as const;
     useRailOrderStore.getState().setOrder(order);
     configStore.getState().setFeatureFlags({});
     renderRail();
-    expect(railOrder()).toEqual(["chat", "work", "team", "autopilots"]);
+    expect(railOrder()).toEqual([
+      "workbench",
+      "chat",
+      "work",
+      "team",
+      "autopilots",
+      "agentCenter",
+      "resources",
+      "governance",
+    ]);
     expect(useRailOrderStore.getState().order).toEqual(order);
   });
 
@@ -215,7 +266,14 @@ describe("AppRail spaces", () => {
     state.pathname = "/acme/projects/p-1";
     renderRail();
 
-    for (const href of ["/acme/issues", "/acme/agents", "/acme/chat", "/acme/autopilots"]) {
+    for (const href of [
+      "/acme/issues",
+      "/acme/agents",
+      "/acme/chat",
+      "/acme/autopilots",
+      "/acme/skills",
+      "/acme/usage",
+    ]) {
       expect(link(href)).not.toBeNull();
     }
     // Projects belong to the work space, which links to Issues.
@@ -239,7 +297,23 @@ describe("AppRail spaces", () => {
   it("lands Team on agents and keeps it lit across the team pages", () => {
     state.pathname = "/acme/runtimes";
     renderRail();
-    expect(link("/acme/agents")).toHaveAttribute("aria-current", "page");
+    expect(link("/acme/agents")).not.toHaveAttribute("aria-current");
+    expect(link("/acme/runtimes")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("lands Resources on skills and keeps it lit across MCP", () => {
+    state.pathname = "/acme/mcp";
+    renderRail();
+    expect(document.querySelector('a[data-space="resources"]')).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("lands Governance on Analytics and keeps it lit", () => {
+    state.pathname = "/acme/usage";
+    renderRail();
+    expect(link("/acme/usage")).toHaveAttribute("aria-current", "page");
   });
 });
 

@@ -26,6 +26,7 @@ import {
   type AgentListFilters,
   useAgentsViewStore,
   AGENT_SCOPES,
+  isGenericAgent,
   type AgentColumnKey,
   type AgentsScope,
   type AgentSortField,
@@ -401,7 +402,7 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
     new Set(),
   );
   const rawScope = useAgentsViewStore((s) => s.scope);
-  const scope = AGENT_SCOPES.includes(rawScope) ? rawScope : "mine";
+  const scope = AGENT_SCOPES.includes(rawScope) ? rawScope : "all";
   const setScope = useAgentsViewStore((s) => s.setScope);
   const sortField = useAgentsViewStore((s) => s.sortField);
   const sortDirection = useAgentsViewStore((s) => s.sortDirection);
@@ -445,6 +446,7 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
   // Archived ignores the ownership lens (see the view store comment).
   const scopeCounts = useMemo<Record<AgentsScope, number>>(() => {
     let mine = 0;
+    let generic = 0;
     let all = 0;
     let archived = 0;
     for (const a of agents) {
@@ -453,9 +455,13 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
         continue;
       }
       all++;
-      if (currentUser && a.owner_id === currentUser.id) mine++;
+      if (isGenericAgent(a)) {
+        generic++;
+      } else if (currentUser && a.owner_id === currentUser.id) {
+        mine++;
+      }
     }
-    return { mine, all, archived };
+    return { mine, generic, all, archived };
   }, [agents, currentUser]);
 
   // Rows within the current scope, unfiltered, fully assembled — the
@@ -465,8 +471,9 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
     const inScope = agents.filter((a) => {
       if (scope === "archived") return !!a.archived_at;
       if (a.archived_at) return false;
+      if (scope === "generic") return isGenericAgent(a);
       if (scope === "mine") {
-        return !!currentUser && a.owner_id === currentUser.id;
+        return !!currentUser && a.owner_id === currentUser.id && !isGenericAgent(a);
       }
       return true;
     });
@@ -660,6 +667,7 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
   };
   const scopeTitles: Record<AgentsScope, string> = {
     mine: t(($) => $.page.scope_title.mine),
+    generic: t(($) => $.page.scope_title.generic),
     all: t(($) => $.page.scope_title.all),
     archived: t(($) => $.page.scope_title.archived),
   };

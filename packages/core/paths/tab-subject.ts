@@ -21,6 +21,7 @@ export type TabActorType = "agent" | "member" | "squad";
 export type TabSubject =
   /** A collection or tool page with no specific resource. */
   | { kind: "page"; page: WorkspacePageKey }
+  | { kind: "workbench"; id: string }
   /** My agents' work: the My issues route's `?scope=agents`. */
   | { kind: "myAgents" }
   /** A single issue detail. */
@@ -84,6 +85,8 @@ export function parseTabSubject(url: string): TabSubject {
   const id = segments[2] ?? "";
 
   switch (segment) {
+    case "workbenches":
+      return id ? { kind: "workbench", id } : { kind: "page", page: "workbenches" };
     case "issues":
       return id ? { kind: "issue", id } : { kind: "page", page: "issues" };
     case "my-issues":
@@ -100,8 +103,9 @@ export function parseTabSubject(url: string): TabSubject {
         ? { kind: "actor", actorType: "agent", id }
         : { kind: "page", page: "agents" };
     case "members":
-      // No members collection route exists; only `/members/:id`.
-      return id ? { kind: "actor", actorType: "member", id } : { kind: "unknown" };
+      return id
+        ? { kind: "actor", actorType: "member", id }
+        : { kind: "page", page: "members" };
     case "squads":
       return id
         ? { kind: "actor", actorType: "squad", id }
@@ -158,6 +162,8 @@ export function tabSubjectKey(subject: TabSubject): string {
   switch (subject.kind) {
     case "page":
       return `page:${subject.page}`;
+    case "workbench":
+      return `workbench:${subject.id}`;
     case "myAgents":
       return "my-agents";
     case "issue":

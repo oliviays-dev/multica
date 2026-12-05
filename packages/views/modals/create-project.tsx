@@ -186,6 +186,7 @@ export function CreateProjectModal({
   const [dueDate, setDueDate] = useState<string>(draft.dueDate ?? "");
   const [visibility, setVisibility] = useState<ProjectVisibility>(draft.visibility ?? "workspace");
   const [memberIds, setMemberIds] = useState<string[]>(draft.memberIds ?? []);
+  const [agentIds, setAgentIds] = useState<string[]>(draft.agentIds ?? []);
   // Optional properties stay in the ⋯ menu until selected or opened.
   const [startDatePickerOpen, setStartDatePickerOpen] = useState(false);
   const [dueDatePickerOpen, setDueDatePickerOpen] = useState(false);
@@ -426,7 +427,13 @@ export function CreateProjectModal({
         ...(workflowId ? { workflow_id: workflowId } : {}),
         // Server attaches these in the same transaction as the project.
         resources,
-        ...(visibility === "private" ? { visibility, member_ids: memberIds } : {}),
+        ...(visibility === "private"
+          ? {
+              visibility,
+              member_ids: memberIds,
+              ...(agentIds.length > 0 ? { agent_ids: agentIds } : {}),
+            }
+          : {}),
       });
       if (folderId && folders.canFile) folders.moveProject(project.id, folderId);
       clearDraft();
@@ -655,9 +662,21 @@ export function CreateProjectModal({
 
           <WorkflowPill value={workflowId} onChange={setWorkflowId} />
           {FolderField && <FolderField value={folderId} onChange={setFolderId} />}
-          {<ProjectAccessDraftPicker visibility={visibility} memberIds={memberIds} members={members}
-            leadId={leadType === "member" ? leadId : undefined}
-            onChange={(value, ids) => { setVisibility(value); setMemberIds(ids); setDraft({ visibility: value, memberIds: ids }); }} />}
+          {<ProjectAccessDraftPicker visibility={visibility} memberIds={memberIds} members={members} agents={agents}
+            agentIds={agentIds} leadType={leadType} leadId={leadId}
+            onChange={(value, ids) => {
+              setVisibility(value); setMemberIds(ids);
+              const selected = new Set(ids);
+              const nextAgentIds = value === "private"
+                ? agentIds.filter((id) => {
+                    const owner = agents.find((agent) => agent.id === id)?.owner_id;
+                    return !!owner && selected.has(owner);
+                  })
+                : [];
+              setAgentIds(nextAgentIds);
+              setDraft({ visibility: value, memberIds: ids, agentIds: nextAgentIds });
+            }}
+            onAgentIdsChange={(ids) => { setAgentIds(ids); setDraft({ agentIds: ids }); }} />}
 
           <Popover
             open={leadOpen}

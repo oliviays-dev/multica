@@ -21,6 +21,7 @@ import {
   Settings2,
   Shapes,
   Tag,
+  Flag,
   X as XIcon,
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -376,6 +377,10 @@ export function ManualCreatePanel({
   // object, and we never need to hydrate from an ID the way we do for parent.
   const [childIssues, setChildIssues] = useState<Issue[]>([]);
   const [childPickerOpen, setChildPickerOpen] = useState(false);
+  // A manual prerequisite is a blocker picked before the issue exists; the
+  // create request writes the edge atomically, so no queued follow-up is needed.
+  const [prerequisiteIssue, setPrerequisiteIssue] = useState<Issue | null>(null);
+  const [prerequisitePickerOpen, setPrerequisitePickerOpen] = useState(false);
   // Fetch parent issue details for the chip (status/identifier/title).
   // List cache usually has it already, so this resolves synchronously.
   const wsId = useWorkspaceId();
@@ -511,6 +516,7 @@ export function ManualCreatePanel({
     setUnavailablePropertyRemoved(false);
     setProjectId(undefined);
     setChildIssues([]);
+    setPrerequisiteIssue(null);
     // Keep status and assignee in this batch. Parent and stage stay in local
     // state, while other manual and shared fields reset for the next issue.
     setManual({
@@ -609,6 +615,7 @@ export function ManualCreatePanel({
               due_date: dueDate || undefined,
               attachment_ids: activeAttachmentIds.length > 0 ? activeAttachmentIds : undefined,
               label_ids: labelIds.length > 0 ? labelIds : undefined,
+              blocked_by: prerequisiteIssue ? [prerequisiteIssue.id] : undefined,
               ...(Object.keys(propertyValues).length > 0 ? { properties: propertyValues } : {}),
               stage: parentIssueId && stage != null ? stage : undefined,
               project_id: projectId,
@@ -626,6 +633,7 @@ export function ManualCreatePanel({
           start_date: startDate || undefined,
           due_date: dueDate || undefined,
           attachment_ids: activeAttachmentIds.length > 0 ? activeAttachmentIds : undefined,
+          blocked_by: prerequisiteIssue ? [prerequisiteIssue.id] : undefined,
           // The server attaches these in the same transaction as the create and
           // echoes them back as `issue.labels`, so a stale selection fails the
           // create instead of leaving a committed-but-unlabeled issue. A legacy
@@ -1235,6 +1243,32 @@ export function ManualCreatePanel({
                 />
               )}
 
+              {/* Prerequisite — always available because a blocker is part of
+                  the work relationship, not a workspace display preference. */}
+              {prerequisiteIssue ? (
+                <ClearablePillButton
+                  onClick={() => setPrerequisitePickerOpen(true)}
+                  onClear={() => setPrerequisiteIssue(null)}
+                  clearLabel={t(($) => $.create_issue.clear_prerequisite_aria)}
+                  aria-haspopup="dialog"
+                >
+                  <Flag aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="shrink-0 text-muted-foreground">
+                    {prerequisiteIssue.identifier}
+                  </span>
+                  <span className="truncate">{prerequisiteIssue.title}</span>
+                </ClearablePillButton>
+              ) : (
+                <PillButton
+                  onClick={() => setPrerequisitePickerOpen(true)}
+                  aria-label={t(($) => $.create_issue.prerequisite_aria)}
+                  aria-haspopup="dialog"
+                >
+                  <Flag aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  {t(($) => $.create_issue.prerequisite_none)}
+                </PillButton>
+              )}
+
               {/* Stage — only relevant when creating a sub-issue under a parent */}
               {parentIssueId && (
                 <StagePicker
@@ -1552,6 +1586,19 @@ export function ManualCreatePanel({
               ]}
               onSelect={(selected) => {
                 updateParent(selected.id);
+              }}
+            />
+            <IssuePickerModal
+              open={prerequisitePickerOpen}
+              onOpenChange={setPrerequisitePickerOpen}
+              title={t(($) => $.create_issue.prerequisite_picker.title)}
+              description={t(($) => $.create_issue.prerequisite_picker.description)}
+              excludeIds={[
+                ...childIssues.map((c) => c.id),
+                ...(parentIssueId ? [parentIssueId] : []),
+              ]}
+              onSelect={(selected) => {
+                setPrerequisiteIssue(selected);
               }}
             />
             <IssuePickerModal

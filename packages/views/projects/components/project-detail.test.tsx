@@ -345,7 +345,7 @@ describe("ProjectDetail tabs", () => {
   it("opens on Overview, with the title and description in the page and not the sidebar", () => {
     renderProjectDetail();
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: /Issues\s*3/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Tasks\s*3/ })).toBeInTheDocument();
     expect(screen.queryByTestId("issue-view-header")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Description" })).toBeInTheDocument();
     expect(within(screen.getByRole("complementary")).queryByText("Description")).not.toBeInTheDocument();
@@ -400,13 +400,13 @@ describe("ProjectDetail tabs", () => {
   it("shows the issue views for ?tab=issues and remembers that choice", () => {
     renderProjectDetail("tab=issues");
     expect(screen.getByTestId("issue-view-header")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Issues/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /Tasks/ })).toHaveAttribute("aria-selected", "true");
     expect(useProjectTabStore.getState().lastTab["project-1"]).toBe("issues");
   });
 
   it("switches tabs through the URL", async () => {
     renderProjectDetail();
-    await userEvent.click(screen.getByRole("tab", { name: /Issues/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Tasks/ }));
     expect(mocks.replace).toHaveBeenCalledWith("/test-workspace/projects/project-1?tab=issues");
     expect(useProjectTabStore.getState().lastTab["project-1"]).toBe("issues");
   });
@@ -465,7 +465,7 @@ describe("ProjectDetail for a guest", () => {
   it("keeps sharing, pinning and following, and drops every change to the project", async () => {
     renderProjectDetail();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Subscribe to all issues" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Subscribe to all tasks" })).toBeInTheDocument();
     for (const name of ["Rename project", "Archive project", "Delete project"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
@@ -490,7 +490,7 @@ describe("ProjectDetail for a guest", () => {
   it("does not ask for the members of a private project it was shared", async () => {
     qc.setQueryData(projectKeys.detail("workspace-1", PROJECT.id), { ...PROJECT, visibility: "private" });
     renderProjectDetail();
-    expect(await screen.findByRole("button", { name: "Subscribe to all issues" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Subscribe to all tasks" })).toBeInTheDocument();
     expect(mocks.getProjectMembers).not.toHaveBeenCalled();
   });
 
@@ -543,13 +543,13 @@ describe("ProjectDetail subscription", () => {
     const user = userEvent.setup();
     renderProjectDetail();
 
-    await user.click(await screen.findByRole("button", { name: "Subscribe to all issues" }));
+    await user.click(await screen.findByRole("button", { name: "Subscribe to all tasks" }));
     expect(mocks.setProjectSubscription).toHaveBeenCalledWith("project-1", true);
     expect(mocks.toastSuccess).toHaveBeenCalled();
 
     await user.click(await screen.findByRole("button", { name: "Unsubscribe from project" }));
     expect(mocks.setProjectSubscription).toHaveBeenLastCalledWith("project-1", false);
-    expect(await screen.findByRole("button", { name: "Subscribe to all issues" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Subscribe to all tasks" })).toBeInTheDocument();
   });
 
   it("keeps the current state and reports a failed update", async () => {
@@ -557,9 +557,9 @@ describe("ProjectDetail subscription", () => {
     const user = userEvent.setup();
     renderProjectDetail();
 
-    await user.click(await screen.findByRole("button", { name: "Subscribe to all issues" }));
+    await user.click(await screen.findByRole("button", { name: "Subscribe to all tasks" }));
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: "Subscribe to all issues" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Subscribe to all tasks" })).toBeInTheDocument();
   });
 });
 

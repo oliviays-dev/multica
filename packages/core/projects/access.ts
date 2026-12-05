@@ -60,6 +60,30 @@ export function useProjectAccessManagerId(
   return needed ? data?.manager_id ?? null : null;
 }
 
+type AgentAccessChange =
+  | { type: "add-agent"; agentId: string }
+  | { type: "remove-agent"; agentId: string };
+
+export function useProjectAgentAccessMutation(wsId: string, projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    retry: false,
+    mutationFn: async (change: AgentAccessChange) => {
+      if (!onlineManager.isOnline()) throw new Error("You're offline. Reconnect and try again.");
+      if (change.type === "add-agent") {
+        return await api.addProjectAgentMembers(projectId, [change.agentId]);
+      }
+      await api.removeProjectAgentMember(projectId, change.agentId);
+      return;
+    },
+    onError: (err) => refreshFeaturesOnLockedError(qc, wsId, err),
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: projectKeys.all(wsId) });
+    },
+  });
+}
+
 type AccessChange =
   | { type: "visibility"; visibility: ProjectVisibility; memberIds: string[] }
   | { type: "add"; userId: string }

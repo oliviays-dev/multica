@@ -202,14 +202,24 @@ export function SquadDetailPage() {
         member_id: input.id,
         role: input.role?.trim() || undefined,
       }),
-    onSuccess: () => { refetchMembers(); refreshBriefs(); toast.success(t(($) => $.toasts.member_added)); },
+    onSuccess: () => {
+      refetchMembers();
+      refreshBriefs();
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.squads(wsId) });
+      toast.success(t(($) => $.toasts.member_added));
+    },
     onError: (err) =>
       toast.error(err instanceof Error && err.message ? err.message : t(($) => $.toasts.member_add_failed)),
   });
 
   const removeMemberMut = useMutation({
     mutationFn: (m: SquadMember) => api.removeSquadMember(squadId, { member_type: m.member_type, member_id: m.member_id }),
-    onSuccess: () => { refetchMembers(); refreshBriefs(); toast.success(t(($) => $.toasts.member_removed)); },
+    onSuccess: () => {
+      refetchMembers();
+      refreshBriefs();
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.squads(wsId) });
+      toast.success(t(($) => $.toasts.member_removed));
+    },
     onError: (err) =>
       toast.error(err instanceof Error && err.message ? err.message : t(($) => $.toasts.member_remove_failed)),
   });
@@ -221,7 +231,12 @@ export function SquadDetailPage() {
         member_id: input.member.member_id,
         role: input.role,
       }),
-    onSuccess: () => { refetchMembers(); refreshBriefs(); toast.success(t(($) => $.toasts.role_updated)); },
+    onSuccess: () => {
+      refetchMembers();
+      refreshBriefs();
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.squads(wsId) });
+      toast.success(t(($) => $.toasts.role_updated));
+    },
     onError: (err) =>
       toast.error(err instanceof Error && err.message ? err.message : t(($) => $.toasts.role_update_failed)),
   });
@@ -249,6 +264,11 @@ export function SquadDetailPage() {
     if (type === "agent") return agents.find((a: Agent) => a.id === id)?.name ?? id.slice(0, 8);
     return wsMembers.find((m) => m.user_id === id)?.name ?? id.slice(0, 8);
   };
+  // leader_id may point at either an agent or a human member. Resolve it from
+  // the actual roster instead of assuming it is always an agent; otherwise a
+  // human-led squad degrades to a truncated UUID in the handoff copy.
+  const leaderType = members.find((member) => member.member_id === squad?.leader_id)?.member_type ?? "agent";
+  const leaderName = squad ? getEntityName(leaderType, squad.leader_id) : "";
 
   const segments = [{ href: p.squads(), label: t(($) => $.page.title) }];
   const layoutId = "multica_squad_detail_layout";
@@ -465,7 +485,7 @@ export function SquadDetailPage() {
 
         <SquadHandoffSection
           squad={squad}
-          leaderName={getEntityName("agent", squad.leader_id)}
+          leaderName={leaderName}
           canManage={canManage && !archived}
           pending={updateSquadMut.isPending}
           onChange={(mode) => updateSquadMut.mutate({ handoff_mode: mode }, { onSuccess: () => toast.success(t(($) => $.handoff.saved)) })}

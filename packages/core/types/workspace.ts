@@ -9,6 +9,27 @@ export interface WorkspaceRepo {
   description?: string;
 }
 
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  created_at: string;
+}
+
+export interface WorkspaceOrganization {
+  organization: Organization | null;
+  can_manage: boolean;
+}
+
+export interface OrganizationList {
+  organizations: OrganizationMembership[];
+}
+
+export interface OrganizationMembership {
+  organization: Organization;
+  role: string;
+}
+
 export interface Workspace {
   id: string;
   name: string;

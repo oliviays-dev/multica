@@ -11,6 +11,21 @@ import {
   unmarkWorkspaceDeletePending,
 } from "./pending-delete";
 
+export function useLinkWorkspaceOrganization(wsId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name?: string; organization_id?: string }) =>
+      api.linkWorkspaceOrganization(wsId, input),
+    onSuccess: (data) => {
+      qc.setQueryData(workspaceKeys.organization(wsId), data);
+      void qc.invalidateQueries({ queryKey: ["workspaces", wsId, "agent-templates"] });
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: workspaceKeys.organization(wsId) });
+    },
+  });
+}
+
 export function useCreateWorkspace() {
   const qc = useQueryClient();
   return useMutation({

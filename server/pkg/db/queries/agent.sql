@@ -2899,12 +2899,14 @@ LIMIT 1;
 -- tuples and would both insert.
 INSERT INTO agent (
     workspace_id, name, description, avatar_url, runtime_mode, runtime_config,
-    runtime_id, model, visibility, permission_mode, max_concurrent_tasks,
-    owner_id, instructions, custom_env, custom_args, kind, system_key
+    mcp_config, runtime_id, model, visibility, composio_toolkit_allowlist,
+    permission_mode, max_concurrent_tasks, owner_id, instructions,
+    conversation_starters, custom_env, custom_args, kind, system_key
 ) VALUES (
     @workspace_id, @name, @description, @avatar_url, @runtime_mode, '{}'::jsonb,
-    @runtime_id, @model, @visibility, @permission_mode, @max_concurrent_tasks,
-    @owner_id, '', '{}'::jsonb, '[]'::jsonb, 'user', @system_key
+    @mcp_config, @runtime_id, @model, @visibility, @composio_toolkit_allowlist,
+    @permission_mode, @max_concurrent_tasks, @owner_id, '',
+    @conversation_starters, '{}'::jsonb, '[]'::jsonb, 'user', @system_key
 )
 RETURNING *;
 

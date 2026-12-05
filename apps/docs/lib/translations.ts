@@ -90,20 +90,20 @@ export const localeLabels: Record<Lang, string> = {
 // this dict only carries TSX-rendered chrome above the MDX body.
 export const homeCopy = {
   en: {
-    eyebrow: "Multica Docs",
+    eyebrow: "HiTeam Docs",
     titleLead: "Humans and agents,",
     titleAccent: "in one place.",
     byline: ["Getting started", "Updated July 2026", "2 min read"],
   },
   zh: {
-    eyebrow: "Multica 文档",
-    titleLead: "Multica 是人类与 AI 智能体",
+    eyebrow: "HiTeam 文档",
+    titleLead: "HiTeam 是人类与 AI 智能体",
     titleAccent: "共同工作的地方。",
     byline: ["开始使用", "2026 年 7 月更新", "阅读约 2 分钟"],
   },
   "zh-Hant": {
-    eyebrow: "Multica 文件",
-    titleLead: "Multica 是人類與 AI 代理",
+    eyebrow: "HiTeam 文件",
+    titleLead: "HiTeam 是人類與 AI 代理",
     titleAccent: "共同工作的地方。",
     byline: ["開始使用", "2026 年 7 月更新", "閱讀約 2 分鐘"],
   },

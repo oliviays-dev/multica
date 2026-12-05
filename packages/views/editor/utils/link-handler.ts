@@ -25,17 +25,20 @@ import type { LinkClickIntent } from "../../navigation/click-intent";
  * as intentional. Only "/issues/..." style paths get auto-prefixed.
  */
 const WORKSPACE_ROUTE_SEGMENTS = new Set([
+  "workbenches",
   "docs",
   "usage",
   "issues",
   "projects",
   "autopilots",
   "agents",
+  "agent-templates",
   "chat",
   "inbox",
   "my-issues",
   "runtimes",
   "skills",
+  "mcp",
   "apps",
   "settings",
 ]);

@@ -25,7 +25,7 @@
     "paused_project_archived": "Paused — its project is archived"
   },
   "execution_mode": {
-    "create_issue": "Create issue",
+    "create_issue": "Create task",
     "run_only": "Run only"
   },
   "relative_date": {
@@ -99,8 +99,8 @@
     "link_copy_failed": "Couldn't copy the link",
     "open_project": "Open project",
     "summary": {
-      "create_issue": "{{agent}} creates an issue each run",
-      "run_only": "{{agent}} runs it without creating an issue",
+      "create_issue": "{{agent}} creates an task each run",
+      "run_only": "{{agent}} runs it without creating an task",
       "with_trigger": "{{trigger}} · {{action}}"
     },
     "add_trigger": "Add trigger",
@@ -133,7 +133,7 @@
     "owner_note": "The creator and workspace admins always have access."
   },
   "run_status": {
-    "issue_created": "Issue created",
+    "issue_created": "Task created",
     "running": "Running",
     "skipped": "Skipped",
     "completed": "Completed",
@@ -146,7 +146,7 @@
     "api": "API"
   },
   "run": {
-    "issue_linked": "Issue linked",
+    "issue_linked": "Task linked",
     "view_log": "View execution log",
     "stop": "Stop run",
     "stop_failed": "Could not stop the run.",
@@ -271,7 +271,7 @@
     "type_webhook": "Webhook",
     "label_field": "Label (optional)",
     "label_placeholder": "e.g. Weekday morning",
-    "webhook_help": "Multica will generate a webhook URL after you save. POST any JSON to it to fire this autopilot.",
+    "webhook_help": "HiTeam will generate a webhook URL after you save. POST any JSON to it to fire this autopilot.",
     "submit": "Add trigger",
     "submitting": "Adding...",
     "toast_added_schedule": "Schedule trigger added",
@@ -330,7 +330,7 @@
     "no_project": "No project",
     "section_output_mode": "Output mode",
     "section_subscribers": "Subscribers",
-    "subscribers_hint": "Auto-subscribed to every issue this autopilot creates",
+    "subscribers_hint": "Auto-subscribed to every task this autopilot creates",
     "subscribers_empty": "No subscribers — add a teammate to notify them on every run",
     "subscribers_add": "Add subscriber",
     "subscribers_search_placeholder": "Search members by name...",
@@ -341,7 +341,7 @@
     "trigger_kind_schedule": "Schedule",
     "trigger_kind_webhook": "Webhook",
     "section_webhook": "Webhook",
-    "webhook_help_create": "Multica will generate a webhook URL after this autopilot is created. POST any JSON to that URL to fire it.",
+    "webhook_help_create": "HiTeam will generate a webhook URL after this autopilot is created. POST any JSON to that URL to fire it.",
     "webhook_help_edit": "This autopilot is fired by webhook. Manage the URL (copy / rotate) on the autopilot's detail page.",
     "webhook_created_title": "Webhook autopilot ready",
     "webhook_created_description": "POST any JSON to the URL below and the autopilot will fire. Copy it now — you can also find and rotate it on the autopilot's detail page.",
@@ -389,12 +389,12 @@
     "error_assignee_required": "Choose the agent or squad that will run this autopilot.",
     "output_modes": {
       "create_issue": {
-        "label": "Create issue",
-        "description": "Each run creates a tracked issue"
+        "label": "Create task",
+        "description": "Each run creates a tracked task"
       },
       "run_only": {
         "label": "Run only",
-        "description": "Silent run, no issue created"
+        "description": "Silent run, no task created"
       }
     },
     "event_filter_condition_all": "And payload matches all conditions"
@@ -521,8 +521,8 @@
     }
   },
   "wakeups": {
-    "title": "Issue wakeups",
-    "issue": "Issue",
+    "title": "Task wakeups",
+    "issue": "Task",
     "trigger": "Trigger",
     "enabled": "Enabled",
     "all_triggers": "All triggers",
@@ -532,7 +532,7 @@
     "all_agents": "All agents",
     "running": "Running",
     "active_runs": "{{count}} active runs",
-    "issue_closed": "Issue closed",
+    "issue_closed": "Task closed",
     "read_only": "Only the creator or a workspace admin can manage this wakeup",
     "select_row": "Select {{issue}}, {{agent}}",
     "select_page": "Select all enabled wakeups",
@@ -565,7 +565,7 @@
     },
     "runs_7d": "Runs (7 days)",
     "ends": "Ends",
-    "until_issue_ends": "Until the issue ends",
+    "until_issue_ends": "Until the task ends",
     "fires_once": "Triggers once",
     "assignee_target": "Assignee · {{name}}",
     "no_target": "No agent assignee",
@@ -573,36 +573,36 @@
     "banner_other": "{{count}} wakeups were paused automatically. Latest: {{issue}} “{{condition}}” — {{reason}}",
     "banner_view": "View",
     "create": "New wakeup",
-    "create_pick_issue": "Choose the issue to add a wakeup to",
-    "create_pick_issue_description": "The wakeup belongs to this issue and ends with it.",
+    "create_pick_issue": "Choose the task to add a wakeup to",
+    "create_pick_issue_description": "The wakeup belongs to this task and ends with it.",
     "intro": {
       "title": "Bring agents back at the right moment",
-      "description": "Wakeups live on issues: when a PR merges, someone replies, or the time comes, the agent comes back to pick up the work. When the issue ends, its wakeups stop.",
+      "description": "Wakeups live on tasks: when a PR merges, someone replies, or the time comes, the agent comes back to pick up the work. When the task ends, its wakeups stop.",
       "slides": {
         "event": {
           "title": "Wait for something to happen",
-          "description": "No need to keep an agent spinning while it waits. When the condition is met, Multica wakes it up."
+          "description": "No need to keep an agent spinning while it waits. When the condition is met, HiTeam wakes it up."
         },
         "time": {
           "title": "Or pick a time",
           "description": "A one-time wakeup suits \"check again tomorrow afternoon\"; a recurring one suits a daily check."
         },
         "ends": {
-          "title": "Stops when the issue ends",
-          "description": "Wakeups belong to their issue. Once it's done or cancelled they turn off, so no stray rules are left behind."
+          "title": "Stops when the task ends",
+          "description": "Wakeups belong to their task. Once it's done or cancelled they turn off, so no stray rules are left behind."
         }
       },
       "art": {
         "issue_inbox": "Empty state for inbox groups",
         "issue_board": "Resizable board columns",
         "issue_paste": "Paste images into comments",
-        "reply": "\"The PR is merged. Updating the docs and closing the issue.\"",
+        "reply": "\"The PR is merged. Updating the docs and closing the task.\"",
         "event_examples": "PR merged, new comment"
       }
     },
     "defaults": {
-      "title": "When sub-issues finish",
-      "description": "Wakes the parent's assignee when a stage finishes and a later stage is waiting, and once more when every sub-issue is closed. A member assignee gets an inbox notification instead.",
+      "title": "When sub-tasks finish",
+      "description": "Wakes the parent's assignee when a stage finishes and a later stage is waiting, and once more when every sub-task is closed. A member assignee gets an inbox notification instead.",
       "badge": "Workspace default",
       "enabled": "On by default",
       "instruction": "Default instruction",
@@ -613,8 +613,8 @@
       "save": "Save",
       "saving": "Saving...",
       "save_error": "Could not save the default.",
-      "customized_one": "{{count}} open issue has its own setting and ignores this default.",
-      "customized_other": "{{count}} open issues have their own setting and ignore this default.",
+      "customized_one": "{{count}} open task has its own setting and ignores this default.",
+      "customized_other": "{{count}} open tasks have their own setting and ignore this default.",
       "admin_only": "Only owners and admins can change these defaults.",
       "load_error": "Could not load wakeup defaults.",
       "edit_instruction": "Edit default instruction",
@@ -625,7 +625,7 @@
   "intro": {
     "label": "Autopilot",
     "title": "Let agents start work on their own",
-    "description": "Set a schedule or a webhook. Each time it fires, Multica creates an issue for an agent, or runs the agent directly. Pick a template and adjust it.",
+    "description": "Set a schedule or a webhook. Each time it fires, HiTeam creates an task for an agent, or runs the agent directly. Pick a template and adjust it.",
     "templates": "Start from a template"
   }
 }

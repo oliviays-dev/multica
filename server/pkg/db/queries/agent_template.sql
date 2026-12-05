@@ -66,6 +66,7 @@ INSERT INTO agent_template (
     workflow_steps, allowed_tool_categories, denied_tool_categories,
     mcp_config_template, composio_allowlist, allowed_skill_categories,
     default_model, default_runtime_config, max_concurrent_tasks,
+    conversation_starters, skill_ids, permission_scope, member_ids,
     status, version, created_by
 ) VALUES (
     $1, $2, $3, $4, $5,
@@ -73,7 +74,8 @@ INSERT INTO agent_template (
     $10, $11, $12,
     $13, $14, $15,
     $16, $17, $18,
-    $19, $20, $21
+    $19, $20, $21, $22,
+    $23, $24, $25
 )
 RETURNING *;
 
@@ -87,8 +89,9 @@ ORDER BY created_at ASC;
 
 -- name: ListActiveAgentTemplatesForWorkspace :many
 SELECT at.* FROM agent_template at
-JOIN organization_workspace ow ON ow.organization_id = at.organization_id
-WHERE ow.workspace_id = $1
+LEFT JOIN organization_workspace ow ON ow.workspace_id = $1
+  AND ow.organization_id = at.organization_id
+WHERE (at.organization_id IS NULL OR ow.id IS NOT NULL)
   AND at.status = 'active'
   AND ('*' = ANY(at.workspace_categories) OR ow.classification = ANY(at.workspace_categories))
 ORDER BY at.created_at ASC;
@@ -107,6 +110,12 @@ UPDATE agent_template SET
     composio_allowlist = COALESCE(sqlc.narg('composio_allowlist'), composio_allowlist),
     allowed_skill_categories = COALESCE(sqlc.narg('allowed_skill_categories'), allowed_skill_categories),
     workspace_categories = COALESCE(sqlc.narg('workspace_categories'), workspace_categories),
+    conversation_starters = COALESCE(sqlc.narg('conversation_starters'), conversation_starters),
+    skill_ids = COALESCE(sqlc.narg('skill_ids'), skill_ids),
+    permission_scope = COALESCE(sqlc.narg('permission_scope'), permission_scope),
+    member_ids = COALESCE(sqlc.narg('member_ids'), member_ids),
+    default_model = COALESCE(sqlc.narg('default_model'), default_model),
+    max_concurrent_tasks = COALESCE(sqlc.narg('max_concurrent_tasks'), max_concurrent_tasks),
     status = COALESCE(sqlc.narg('status'), status),
     version = version + 1,
     updated_at = now()

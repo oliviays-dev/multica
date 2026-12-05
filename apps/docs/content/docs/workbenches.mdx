@@ -1,0 +1,25 @@
+---
+title: Workbenches
+description: Build a personal page from the projects you choose.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+A workbench is a personal page in the current workspace. One member can create several workbenches, and each one can show a different view of the projects that member can access.
+
+## Create a workbench
+
+Select **Workbench** at the top of the app rail, then **New workbench**. A new workbench starts with project metrics, a project list, and a task list. The page definition stays private to you.
+
+## Choose the data range
+
+The data range is view state, not a permanent project binding. Switch between:
+
+- **All visible projects**
+- **Selected projects**
+
+When you select projects, only projects you can currently access are returned. If a selected project later becomes inaccessible, it is excluded and the workbench tells you how many projects were skipped.
+
+## Import a bundle
+
+Use **Import ZIP** to load a declarative workbench bundle. The archive must contain `manifest.json` and page JSON files. It may also include static assets. The app validates the manifest, allowed components, and data sources, then renders the definition with built-in components. Bundles do not execute scripts.

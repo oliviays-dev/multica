@@ -1,23 +1,23 @@
 ---
 title: 完整教程
-description: 從空工作區開始，用一個個人網站專案走完 Multica 的全部核心流程：空間導覽、連線執行時、建立 AI 代理、用任務與本地環境交付、PR 審查、組建小隊、沉澱 Skill 與配置自動化。
+description: 從空工作區開始，用一個個人網站專案走完 HiTeam 的全部核心流程：空間導覽、連線執行時、建立 AI 代理、用任務與本地環境交付、PR 審查、組建小隊、沉澱 Skill 與配置自動化。
 ---
 
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Multica 是人和 AI 代理一起工作的平臺。這篇教程從零開始，帶你完整走一遍端到端的工作流程：
+HiTeam 是人和 AI 代理一起工作的平臺。這篇教程從零開始，帶你完整走一遍端到端的工作流程：
 
-- 搭建自己的工作區，熟悉 **工作**、**團隊**、**聊天** 與 **自動化** 四個空間
+- 搭建自己的工作區，熟悉 **任務**、**團隊**、**聊天** 與 **自動化** 四個空間
 - 連線本機執行時，手動和透過對話建立 AI 代理
 - 用任務交付程式碼、檢視即時執行日誌，並用 **環境（Environments）** 一鍵預覽本地頁面
 - 把審查回饋寫進指令，讓 **Engineer** 與唯讀 **Reviewer** 在同一條時間線上協作
 - 把協調工作交給 **小隊（Squad）**，把通用方法沉澱為 **Skills**，把週期巡檢交給 **自動化（Autopilot）**
 
-教程以一個攝影師個人作品集網站為示例專案，把 Multica 的核心能力串成一條真實的交付鏈路。
+教程以一個攝影師個人作品集網站為示例專案，把 HiTeam 的核心能力串成一條真實的交付鏈路。
 
 **開始前準備：**
 
-- 一個 Multica 帳號（在 [multica.ai](https://multica.ai) 註冊）
+- 一個 HiTeam 帳號（在 [multica.ai](https://multica.ai) 註冊）
 - 一臺安裝並登入了至少一款 AI 程式設計工具的電腦，例如 Claude Code 或 Codex；全部支援的工具見[安裝 AI 程式設計工具](/install-agent-runtime)
 
 ## 建立工作區
@@ -49,9 +49,9 @@ Multica 是人和 AI 代理一起工作的平臺。這篇教程從零開始，�
 
 建立完成後即進入新工作區。先認識一下版面配置：
 
-- **最左側應用導覽欄**：頂部是工作區切換、**新建任務**（`C`）與 **搜尋**（`⌘K`）；中間是四個核心空間——**工作**、**團隊**、**聊天**、**自動化**；底部是幫助、**設定** 與個人帳戶。
-- **工作面板**（緊鄰導覽欄）：頂部即為 **收件箱**，往下依序是內建與自訂 **檢視** 以及 **專案**。
-- **底部狀態列**：左側顯示正在工作的 AI 代理數量，右側是 **Ask Multica** 快捷聊天入口（快速鍵 `⌘J`）。
+- **最左側應用導覽欄**：頂部是工作區切換、**新建任務**（`C`）與 **搜尋**（`⌘K`）；中間是四個核心空間——**任務**、**團隊**、**聊天**、**自動化**；底部是幫助、**設定** 與個人帳戶。
+- **任務面板**（緊鄰導覽欄）：頂部即為 **收件箱**，往下依序是內建與自訂 **檢視** 以及 **專案**。
+- **底部狀態列**：左側顯示正在工作的 AI 代理數量，右側是 **Ask HiTeam** 快捷聊天入口（快速鍵 `⌘J`）。
 
 中間的任務列表目前還是空的，接下來幾步我們會讓 AI 代理把它填起來。
 
@@ -64,21 +64,21 @@ Multica 是人和 AI 代理一起工作的平臺。這篇教程從零開始，�
 
 AI 代理在你連線的電腦上執行工作，呼叫的正是這臺電腦上安裝的 AI 程式設計工具。
 
-教程使用 [Multica Desktop](https://multica.ai/download) 示範：下載並登入後，桌面端會自動啟動守護程序、把這臺電腦註冊為執行時，並偵測已安裝的 AI 程式設計工具。在應用導覽欄切到 **團隊**，開啟 **資源** 下的 **執行時**，確認電腦已顯示為 **線上**：
+教程使用 [HiTeam Desktop](https://multica.ai/download) 示範：下載並登入後，桌面端會自動啟動守護程序、把這臺電腦註冊為執行時，並偵測已安裝的 AI 程式設計工具。在應用導覽欄切到 **團隊**，開啟 **資源** 下的 **執行時**，確認電腦已顯示為 **線上**：
 
-![團隊空間下的執行時列表，本機顯示線上](/images/docs/tutorial-runtimes-list.webp)
+![AI 代理空間下的執行時列表，本機顯示線上](/images/docs/tutorial-runtimes-list.webp)
 
 點進這臺電腦，可以看到偵測出的每一款 AI 程式設計工具與狀態：
 
 ![機器詳情頁，顯示 Claude Code 與 Codex 線上](/images/docs/tutorial-runtime-detail.webp)
 
-不使用桌面端也可以：在 **執行時** 頁面點擊右上角 **+**，選擇 **其他機器或伺服器**，按提示在終端執行安裝命令即可；守護程序會在背景常駐執行，詳見[守護程序與執行時](/daemon-runtimes)。
+不使用桌面端也可以：在 **執行時** 頁面點擊右上角 **+**，選擇 **用 CLI 連線**，按提示在終端執行安裝命令即可；守護程序會在背景常駐執行，詳見[守護程序與執行時](/daemon-runtimes)。
 
 ## 建立第一個 AI 代理
 
 AI 代理是工作區的正式協作者：可以被指派任務、在討論串中回覆，也可以與你一對一對話。我們先建立一名負責日常事務的 helper，後續教程裡的不少配置工作都可以直接交給它。
 
-在 **團隊** 空間點擊面板頂部的 **+**（或進入 **全部 AI 代理** 後點擊 **新建 AI 代理**）：
+在 **團隊** 空間點擊面板頂部的 **+**（或進入 **AI 機器人** 後點擊 **新增Bot**）：
 
 <Steps>
 <Step>
@@ -90,7 +90,7 @@ AI 代理是工作區的正式協作者：可以被指派任務、在討論串�
 
 **配置 AI 代理**：填寫核心欄位（也可以點擊右上角的 **讓 AI 來寫**，透過 Agent Builder 對話直接產生配置）：
 
-- **名稱**：`Multica helper`
+- **名稱**：`HiTeam helper`
 - **描述**：`Handles workspace chores, agent setup, and status updates.`
 - **指令**：每次執行時都會提供給 AI 代理，寫明它的職責與邊界：
 
@@ -108,14 +108,14 @@ request is ambiguous, ask before acting.
 
 選擇模型（教程選用 Claude Sonnet），**存取權限** 維持預設的 **僅自己可用**。
 
-![建立 AI 代理配置頁，已填寫 Multica helper 的名稱、描述與指令](/images/docs/tutorial-create-agent-form.webp)
+![建立 AI 代理配置頁，已填寫 HiTeam helper 的名稱、描述與指令](/images/docs/tutorial-create-agent-form.webp)
 
 </Step>
 <Step>
 
-點擊 **建立 AI 代理**。進入詳情頁後，**Multica helper** 已顯示為 **線上 · 閒置**，隨時可以接手任務：
+點擊 **建立 AI 代理**。進入詳情頁後，**HiTeam helper** 已顯示為 **線上 · 閒置**，隨時可以接手任務：
 
-![AI 代理詳情頁，Multica helper 線上待命](/images/docs/tutorial-agent-detail.webp)
+![AI 代理詳情頁，HiTeam helper 線上待命](/images/docs/tutorial-agent-detail.webp)
 
 </Step>
 </Steps>
@@ -124,11 +124,11 @@ request is ambiguous, ask before acting.
 
 建網站需要一名會寫程式碼的工程師。這次不用再填表單：工作區裡已經有一名 AI 代理，建立新代理的操作可以直接在聊天裡交給它透過 CLI 完成。
 
-在應用導覽欄切換到 **聊天**，選擇 **Multica helper**，讓它在同一個 Claude Code 執行時上建立一名叫 **Engineer** 的 AI 代理，模型使用 **Claude Opus 5**，負責建置與維護攝影師個人作品集網站。Multica helper 會在這臺電腦上執行建立並回覆結果：
+在應用導覽欄切換到 **聊天**，選擇 **HiTeam helper**，讓它在同一個 Claude Code 執行時上建立一名叫 **Engineer** 的 AI 代理，模型使用 **Claude Opus 5**，負責建置與維護攝影師個人作品集網站。HiTeam helper 會在這臺電腦上執行建立並回覆結果：
 
-![在聊天中讓 Multica helper 建立 Engineer AI 代理](/images/docs/tutorial-chat-create-engineer.webp)
+![在聊天中讓 HiTeam helper 建立 Engineer AI 代理](/images/docs/tutorial-chat-create-engineer.webp)
 
-開啟 **團隊 → 全部 AI 代理 → Engineer** 確認結果：模型為 `claude-opus-5`，權限為僅擁有者可用，指令由 Multica helper 自動產生，之後隨時可以修改：
+開啟 **團隊 → 全部 AI 代理 → Engineer** 確認結果：模型為 `claude-opus-5`，權限為僅擁有者可用，指令由 HiTeam helper 自動產生，之後隨時可以修改：
 
 ![Engineer 詳情頁與產生的指令](/images/docs/tutorial-engineer-instructions.webp)
 
@@ -152,7 +152,7 @@ request is ambiguous, ask before acting.
 
 ## 第一條任務：建站
 
-前期準備全部就緒。接下來進入 Multica 的日常協作節奏：把需求寫成 **任務**，交給 AI 代理執行，所有討論、執行記錄與 PR 都沉澱在同一條時間線上。
+前期準備全部就緒。接下來進入 HiTeam 的日常協作節奏：把需求寫成 **任務**，交給 AI 代理執行，所有討論、執行記錄與 PR 都沉澱在同一條時間線上。
 
 網站從 shadcn 的 Next.js 官方範本起步，讓 Engineer 在乾淨的技術棧上專注內容與設計。
 
@@ -197,7 +197,7 @@ Open a pull request when it is ready.
 </Step>
 <Step>
 
-送出後，Multica 自動產生標題並建立 `SITE-1`，將負責人設為 **Engineer** 並立即開始執行，任務狀態轉為 **進行中**。任務右側欄集中展示 **屬性**、**喚醒**、**Pull requests**、**環境** 與 **執行日誌**。
+送出後，HiTeam 自動產生標題並建立 `SITE-1`，將負責人設為 **Engineer** 並立即開始執行，任務狀態轉為 **進行中**。任務右側欄集中展示 **屬性**、**喚醒**、**Pull requests**、**環境** 與 **執行日誌**。
 
 執行期間，可透過標題旁的 **Engineer is working** 徽章或右側 **執行日誌** 隨時追蹤進度。若中途發現 AI 代理方向偏了，不必中止重來——直接在留言框發送修正並選擇 **加入目前執行**，即可在下一步安全邊界[給正在執行的 AI 代理插話](/mentioning-agents#給正在執行的-ai-代理插話)。
 
@@ -215,7 +215,7 @@ Open a pull request when it is ready.
 
 ## 驗收與預覽：快捷聊天與本地環境
 
-執行結束後，Engineer 自動將 `SITE-1` 改為 **審核中**，在任務下發表結構化的完成總結（列出每張佔位圖的替換路徑），同時你的 **工作** 面板頂部 **收件箱** 收到新通知：
+執行結束後，Engineer 自動將 `SITE-1` 改為 **審核中**，在任務下發表結構化的完成總結（列出每張佔位圖的替換路徑），同時你的 **任務** 面板頂部 **收件箱** 收到新通知：
 
 ![SITE-1 審核中，展示 Engineer 的完成留言與左側收件箱通知](/images/docs/tutorial-issue-review-comment.webp)
 
@@ -224,7 +224,7 @@ Open a pull request when it is ready.
 <Steps>
 <Step>
 
-點擊底部狀態列最右側的 **Ask Multica**（或按 `⌘J` / `⇧⌘J`），選擇 **Engineer**，輸入 `@SITE-1` 帶入目前任務上下文，把兩件事一併發問。
+點擊底部狀態列最右側的 **Ask HiTeam**（或按 `⌘J` / `⇧⌘J`），選擇 **Engineer**，輸入 `@SITE-1` 帶入目前任務上下文，把兩件事一併發問。
 
 Engineer 直接在浮動視窗回覆：已透過 `multica env start web` 啟動本地預覽伺服器；至於 PR #1，因分支名和標題漏掉 `SITE-1` 沒能觸發自動關聯，它已把編號補進 PR 標題。
 
@@ -271,7 +271,7 @@ Engineer 交付了第一版，但作者自己通常很難看出全部盲點。�
 <Steps>
 <Step>
 
-在聊天裡請 **Multica helper** 建立 **Reviewer**，執行時選 **Codex**、模型選 `gpt-5.6-sol`，指令限定為唯讀審查：對照任務需求與程式碼規範檢查 PR diff、按類別輸出附檔案與行號的發現、執行唯讀檢查命令，絕不修改程式碼。開啟 **團隊 → 全部 AI 代理 → Reviewer** 確認設定：
+在聊天裡請 **HiTeam helper** 建立 **Reviewer**，執行時選 **Codex**、模型選 `gpt-5.6-sol`，指令限定為唯讀審查：對照任務需求與程式碼規範檢查 PR diff、按類別輸出附檔案與行號的發現、執行唯讀檢查命令，絕不修改程式碼。開啟 **團隊 → 全部 AI 代理 → Reviewer** 確認設定：
 
 ![Reviewer 詳情頁，執行於 Codex 與 gpt-5.6-sol 的唯讀審查代理](/images/docs/tutorial-reviewer-detail.webp)
 
@@ -324,9 +324,9 @@ Reviewer 回覆 **合併前需要修改**，列出兩組共五條具體發現—
 - **Reviewer**（已有）：審查每個 PR（唯讀）。
 - **Maya Lin（你）**：最終產品驗收與合併拍板。
 
-在聊天裡把這套配置連同兩個 Skill（`tdd` 掛給 Engineer、`delivery-brief` 掛給 Lead，下一節說明）與小隊工作流程一次告訴 **Multica helper**，它透過 CLI 一步配置到位：
+在聊天裡把這套配置連同兩個 Skill（`tdd` 掛給 Engineer、`delivery-brief` 掛給 Lead，下一節說明）與小隊工作流程一次告訴 **HiTeam helper**，它透過 CLI 一步配置到位：
 
-![Multica helper 一次完成 Website Team 小隊、Lead 與 Skill 綁定](/images/docs/tutorial-helper-create-squad.webp)
+![HiTeam helper 一次完成 Website Team 小隊、Lead 與 Skill 綁定](/images/docs/tutorial-helper-create-squad.webp)
 
 開啟 **團隊 → 小隊 → Website Team** 檢查成員名單、角色說明與交付工作流程（也能直接在此頁面用表單建立或編輯小隊，詳見[小隊文件](/squads)）：
 
@@ -336,7 +336,7 @@ Reviewer 回覆 **合併前需要修改**，列出兩組共五條具體發現—
 
 先前把回饋寫進指令，解決的是單一 AI 代理的專屬規則。若一套方法要讓多名代理共享，或直接借用社群現成規範，就沉澱為 **Skill**。
 
-Skill 遵循開放的 Agent Skills 標準：以一份 `SKILL.md` 為核心，可附帶參考文件、範本或腳本。掛載給代理後，Multica 會在每次執行時自動同步到執行時。開啟 **團隊 → 資源 → Skills**，剛剛配置的兩個 Skill 與掛載對象一目了然：
+Skill 遵循開放的 Agent Skills 標準：以一份 `SKILL.md` 為核心，可附帶參考文件、範本或腳本。掛載給代理後，HiTeam 會在每次執行時自動同步到執行時。開啟 **資源 → Skills**，剛剛配置的兩個 Skill 與掛載對象一目了然：
 
 ![團隊 -> Skills 列表，顯示 delivery-brief 與 tdd 及各自掛載的 AI 代理](/images/docs/tutorial-skills-list.webp)
 
@@ -353,7 +353,7 @@ Skill 遵循開放的 Agent Skills 標準：以一份 `SKILL.md` 為核心，可
 
 ![Skills 頁面右上角 + 選單中的四種建立與匯入方式](/images/docs/tutorial-skill-new-modal.webp)
 
-匯入第三方 Skill 前請先審閱其中的檔案：Multica 不對 Skill 做沙盒隔離，內容會原樣交給 AI 程式設計工具執行。
+匯入第三方 Skill 前請先審閱其中的檔案：HiTeam 不對 Skill 做沙盒隔離，內容會原樣交給 AI 程式設計工具執行。
 
 ## 第二條任務：交給小隊
 
@@ -361,7 +361,7 @@ Skill 遵循開放的 Agent Skills 標準：以一份 `SKILL.md` 為核心，可
 
 按 `C` 開啟 **新建任務**，維持 **透過 AI 代理建立** 模式，在 **建立者** 選擇 **Website Team** 並描述需求。小隊與個人、單一代理一樣，可以出現在任何負責人位置。
 
-Multica 建立 `SITE-2` 並指派給 **Website Team**。接下來整條鏈路完全由 **Lead** 自動串聯：
+HiTeam 建立 `SITE-2` 並指派給 **Website Team**。接下來整條鏈路完全由 **Lead** 自動串聯：
 
 1. **Lead** 主動補齊約束（全站 `<title>`、Open Graph 中繼資料與 `README.md` 統一替換，並依 `tdd` 補單元測試），再 `@Engineer` 派工。
 2. **Engineer** 先寫測試再實作，提交 PR #2（`SITE-2: Convert portfolio into reusable template`）並回報。
@@ -383,7 +383,7 @@ Multica 建立 `SITE-2` 並指派給 **Website Team**。接下來整條鏈路完
 <Steps>
 <Step>
 
-在聊天裡請 **Multica helper** 建立一條每週一上午 9:00 執行的自動化規則，指派給 **Reviewer**，採用 **建立任務** 模式：檢出 `personal-website` 倉庫，唯讀巡檢死碼、未使用匯出、過時依賴與型別隱患，並把結果寫進任務留言。
+在聊天裡請 **HiTeam helper** 建立一條每週一上午 9:00 執行的自動化規則，指派給 **Reviewer**，採用 **建立任務** 模式：檢出 `personal-website` 倉庫，唯讀巡檢死碼、未使用匯出、過時依賴與型別隱患，並把結果寫進任務留言。
 
 在應用導覽欄切換到 **自動化**，點開規則即可看到完整配置——**執行手冊（Runbook）**、排程規則（`0 9 * * 1`、時區與下次執行時間）、執行模式（**建立任務** 或 **僅執行**）；面板左側另提供 **任務喚醒（Issue wakeups）** 檢視，用於管理單條既有任務的定時或事件回呼。
 
@@ -394,7 +394,7 @@ Multica 建立 `SITE-2` 並指派給 **Website Team**。接下來整條鏈路完
 </Step>
 <Step>
 
-Multica 立即建立 `SITE-3` 並喚醒 **Reviewer** 開始唯讀巡檢。往後每週一上午九點，同樣的檢查都會自動建單執行：
+HiTeam 立即建立 `SITE-3` 並喚醒 **Reviewer** 開始唯讀巡檢。往後每週一上午九點，同樣的檢查都會自動建單執行：
 
 ![自動化建立的 SITE-3 任務，Reviewer 正在執行檢查](/images/docs/tutorial-autopilot-issue.webp)
 
@@ -413,16 +413,16 @@ Multica 立即建立 `SITE-3` 並喚醒 **Reviewer** 開始唯讀巡檢。往後
 
 ## 結語
 
-當任務與專案逐漸增多時，Multica 已為你備妥平順擴展這套工作流程的結構：
+當任務與專案逐漸增多時，HiTeam 已為你備妥平順擴展這套工作流程的結構：
 
-- **四個空間**讓日常關注點清晰分離：**工作**（收件箱、檢視、專案）、**團隊**（AI 代理、小隊、Skills、執行時、統計）、**聊天** 與 **自動化**。
+- **四個空間**讓日常關注點清晰分離：**任務**（收件箱、檢視、專案）、**團隊**（AI 代理、小隊）、**資源**（Skills、MCP）、**治理**（統計），**智能體範本** 在 AI 代理空間、**聊天** 與 **自動化**。
 - **專案（Projects）** 將關聯任務聚合在一起，提供共享背景說明、程式碼倉庫與目錄資源、資料夾歸類、進度預測，以及可依階段自動交接的自訂[工作流程（Workflows）](/workflows)。
 
 回顧完整路徑：從空白工作區出發，連上本機電腦，建立四名分工明確的 AI 代理，用本地環境完成首次 PR 預覽與交付，把經驗沉澱為指令與可複用 Skill，再把協調交給小隊、把週期巡檢交給自動化。到最後，你需要投入精力的，只剩訂方向與做驗收。
 
 ## 接下來
 
-- [核心概念](/concepts) — 三分鐘認識 Multica 全部核心物件的關聯。
+- [核心概念](/concepts) — 三分鐘認識 HiTeam 全部核心物件的關聯。
 - [環境（Environments）](/environments) — 用 `.multica/environments.toml` 配置一鍵預覽與即時日誌。
 - [專案](/projects) — 用共享資源、資料夾與進度預測組織多任務專案。
 - [小隊](/squads) — 深入了解隊長路由規則、自動喚醒機制與協作協議。

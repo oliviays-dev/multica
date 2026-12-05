@@ -18,6 +18,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import type { MemberWithUser, RuntimeDevice } from "@multica/core/types";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { Input } from "@multica/ui/components/ui/input";
+import { Label } from "@multica/ui/components/ui/label";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
@@ -58,6 +59,7 @@ export function AgentConfigurationPanel({
   runtimeSwitchPending = false,
   runtimeSwitchInFlight = false,
   runtimeSummary,
+  includeExecution = true,
 }: {
   draft: AgentDraft;
   onChange: (draft: AgentDraft) => void;
@@ -81,6 +83,9 @@ export function AgentConfigurationPanel({
   /** Replaces the runtime picker when the runtime was chosen in an earlier
    *  step and changing it means going back there. */
   runtimeSummary?: ReactNode;
+  /** Template authoring keeps identity, behavior, and access, but never binds
+   *  execution to a runtime/model here. */
+  includeExecution?: boolean;
 }) {
   const { t } = useT("agents");
   const conversationStartersSupported = useConfigStore(
@@ -123,11 +128,30 @@ export function AgentConfigurationPanel({
         title={t(($) => $.creation_studio.sections.identity)}
       >
         <SettingsCard>
-          <DraftFieldRow
-            compact={compact}
-            label={t(($) => $.create_dialog.avatar.change_aria)}
+          <div
+            className={cn(
+              "gap-4 px-4 py-4",
+              compact
+                ? "flex flex-col"
+                : "grid gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(280px,1.2fr)] sm:items-center",
+            )}
           >
-            <div className={cn(!compact && "sm:flex sm:justify-end")}>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="agent-create-name" className="text-body font-medium">
+                {t(($) => $.create_dialog.name_label)}
+              </Label>
+              <AgentNameField
+                bare
+                compact={compact}
+                name={draft.name}
+                error={nameError}
+                onChange={onNameChange}
+              />
+            </div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="text-body font-medium">
+                {t(($) => $.create_dialog.avatar.change_aria)}
+              </span>
               <AvatarUploadControl
                 variant="agent"
                 value={draft.avatarUrl}
@@ -138,15 +162,9 @@ export function AgentConfigurationPanel({
                 onClear={() => set("avatarUrl", null)}
               />
             </div>
-          </DraftFieldRow>
-          <AgentNameField
-            compact={compact}
-            name={draft.name}
-            error={nameError}
-            onChange={onNameChange}
-          />
+          </div>
           <DraftFieldRow
-            compact={compact}
+            compact
             align="start"
             label={t(($) => $.create_dialog.description_label)}
             htmlFor="agent-create-description"
@@ -227,72 +245,74 @@ export function AgentConfigurationPanel({
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection
-        title={t(($) => $.creation_studio.sections.execution)}
-        description={t(($) => $.creation_studio.sections.execution_hint)}
-      >
-        <SettingsCard>
-          <div
-            className={cn("grid gap-4 px-4 py-4", !compact && "sm:grid-cols-2")}
-          >
-            <div className="min-w-0">
-              {runtimeSummary ?? (
-              <RuntimePicker
-                runtimes={runtimes}
-                runtimesLoading={runtimesLoading}
-                members={members}
-                currentUserId={currentUserId}
-                selectedRuntimeId={draft.runtimeId}
-                onSelect={handleRuntimeSelect}
-                disabled={runtimeLocked}
-                autoSelect={!onRuntimeSelect}
-              />
-              )}
-              {/* A silently greyed-out picker is the worst version of this: the
-                  user reaches for it exactly when the current runtime has gone
-                  wrong, so say what unblocks it instead of just refusing. */}
-              {runtimeSwitchPending && (
-                <p className="mt-1.5 text-caption text-muted-foreground">
-                  {t(($) => $.creation_studio.builder.switch_runtime_pending)}
-                </p>
+      {includeExecution ? (
+        <SettingsSection
+          title={t(($) => $.creation_studio.sections.execution)}
+          description={t(($) => $.creation_studio.sections.execution_hint)}
+        >
+          <SettingsCard>
+            <div
+              className={cn("grid gap-4 px-4 py-4", !compact && "sm:grid-cols-2")}
+            >
+              <div className="min-w-0">
+                {runtimeSummary ?? (
+                <RuntimePicker
+                  runtimes={runtimes}
+                  runtimesLoading={runtimesLoading}
+                  members={members}
+                  currentUserId={currentUserId}
+                  selectedRuntimeId={draft.runtimeId}
+                  onSelect={handleRuntimeSelect}
+                  disabled={runtimeLocked}
+                  autoSelect={!onRuntimeSelect}
+                />
+                )}
+                {/* A silently greyed-out picker is the worst version of this: the
+                    user reaches for it exactly when the current runtime has gone
+                    wrong, so say what unblocks it instead of just refusing. */}
+                {runtimeSwitchPending && (
+                  <p className="mt-1.5 text-caption text-muted-foreground">
+                    {t(($) => $.creation_studio.builder.switch_runtime_pending)}
+                  </p>
+                )}
+              </div>
+              {qoderRuntime ? (
+                <QoderAgentSelect
+                  value={draft.qoderAgentId}
+                  onChange={(value) => set("qoderAgentId", value)}
+                  disabled={runtimeLocked}
+                />
+              ) : (
+                <ModelDropdown
+                  runtimeId={selectedRuntime?.id ?? null}
+                  runtimeOnline={selectedRuntime?.status === "online"}
+                  value={draft.model}
+                  onChange={(value) =>
+                    onChange(applyDraftModelChange(draft, value))
+                  }
+                  onAutomaticChange={(value) =>
+                    onAutomaticChange(applyDraftModelChange(draft, value))
+                  }
+                  // A successful switch clears the model, so an edit made while the
+                  // rebind is in flight would be silently discarded.
+                  disabled={!selectedRuntime || runtimeSwitchInFlight}
+                />
               )}
             </div>
-            {qoderRuntime ? (
-              <QoderAgentSelect
-                value={draft.qoderAgentId}
-                onChange={(value) => set("qoderAgentId", value)}
-                disabled={runtimeLocked}
-              />
-            ) : (
-              <ModelDropdown
-                runtimeId={selectedRuntime?.id ?? null}
-                runtimeOnline={selectedRuntime?.status === "online"}
-                value={draft.model}
-                onChange={(value) =>
-                  onChange(applyDraftModelChange(draft, value))
-                }
-                onAutomaticChange={(value) =>
-                  onAutomaticChange(applyDraftModelChange(draft, value))
-                }
-                // A successful switch clears the model, so an edit made while the
-                // rebind is in flight would be silently discarded.
-                disabled={!selectedRuntime || runtimeSwitchInFlight}
-              />
-            )}
-          </div>
-          {/* Both fields fail closed: they render only when the exact selected
-              model's live catalog advertises the capability (or a value is
-              already set and needs clearing), so an offline runtime, a failed
-              discovery or an empty model shows nothing instead of an input
-              that cannot be honoured. */}
-          <AgentExecutionOverrides
-            draft={draft}
-            runtime={selectedRuntime}
-            disabled={runtimeLocked}
-            onChange={onChange}
-          />
-        </SettingsCard>
-      </SettingsSection>
+            {/* Both fields fail closed: they render only when the exact selected
+                model's live catalog advertises the capability (or a value is
+                already set and needs clearing), so an offline runtime, a failed
+                discovery or an empty model shows nothing instead of an input
+                that cannot be honoured. */}
+            <AgentExecutionOverrides
+              draft={draft}
+              runtime={selectedRuntime}
+              disabled={runtimeLocked}
+              onChange={onChange}
+            />
+          </SettingsCard>
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection
         title={t(($) => $.creation_studio.sections.access)}
@@ -409,11 +429,14 @@ export function AgentNameField({
   error,
   onChange,
   compact = false,
+  bare = false,
 }: {
   name: string;
   error: string | null;
   onChange: (name: string) => void;
   compact?: boolean;
+  /** Renders only the control; a parent row already supplies the label. */
+  bare?: boolean;
 }) {
   const { t } = useT("agents");
   const errorId = "agent-create-name-error";
@@ -424,6 +447,30 @@ export function AgentNameField({
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [error]);
+
+  if (bare) {
+    return (
+      <div className="space-y-1.5">
+        <Input
+          ref={inputRef}
+          id="agent-create-name"
+          name="agent-name"
+          autoComplete="off"
+          aria-label={t(($) => $.create_dialog.name_label)}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          value={name}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={t(($) => $.create_dialog.name_placeholder)}
+        />
+        {error ? (
+          <p id={errorId} className="text-caption text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <DraftFieldRow

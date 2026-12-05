@@ -61,6 +61,8 @@ function workspaceScoped(slug: string) {
   const ws = `/${encode(slug)}`;
   return {
     root: () => `${ws}/issues`,
+    workbenches: () => `${ws}/workbenches`,
+    workbenchDetail: (id: string) => `${ws}/workbenches/${encode(id)}`,
     usage: () => `${ws}/usage`,
     issues: () => `${ws}/issues`,
     issueDetail: (ref: IssueRouteRef) => `${ws}/issues/${encode(ref)}`,
@@ -88,10 +90,15 @@ function workspaceScoped(slug: string) {
     newAgentAiSession: (sessionId: string) =>
       `${ws}/agents/new/ai/${encode(sessionId)}`,
     agentDetail: (id: string) => `${ws}/agents/${encode(id)}`,
+    agentTemplates: () => `${ws}/agent-templates`,
+    agentTemplateNew: () => `${ws}/agent-templates/new`,
+    agentTemplateDetail: (id: string) => `${ws}/agent-templates/${encode(id)}`,
+    agentTemplateEdit: (id: string) => `${ws}/agent-templates/${encode(id)}/edit`,
     // The agent's General settings, scrolled to its conversation starters.
     agentConversationStarters: (id: string) =>
       `${ws}/agents/${encode(id)}?view=general&focus=${AGENT_FOCUS_CONVERSATION_STARTERS}`,
     memberDetail: (id: string) => `${ws}/members/${encode(id)}`,
+    members: () => `${ws}/members`,
     squads: () => `${ws}/squads`,
     squadDetail: (id: string) => `${ws}/squads/${encode(id)}`,
     inbox: () => `${ws}/inbox`,
@@ -113,6 +120,7 @@ function workspaceScoped(slug: string) {
     docFolder: (id: string) => `${ws}/docs/folders/${encode(id)}`,
     skills: () => `${ws}/skills`,
     skillDetail: (id: string) => `${ws}/skills/${encode(id)}`,
+    mcp: () => `${ws}/mcp`,
     apps: () => `${ws}/apps`,
     appDetail: (toolkitSlug: string) => `${ws}/apps/${encode(toolkitSlug)}`,
     settings: () => `${ws}/settings`,

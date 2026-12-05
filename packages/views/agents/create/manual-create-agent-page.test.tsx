@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_AGENT_DRAFT } from "@multica/core/agents";
@@ -13,6 +13,15 @@ const nav = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   push: vi.fn(),
   replace: vi.fn(),
+}));
+const setDraft = vi.hoisted(() => vi.fn());
+const template = vi.hoisted(() => ({
+  id: "template-1",
+  name: "知识大师",
+  description: "整理工作区中的知识库。",
+  avatar_url: null,
+  conversation_starters: [{ label: "Ask", prompt: "Search the knowledge base." }],
+  permission_scope: "workspace",
 }));
 
 vi.mock("@multica/core/api", () => ({ api: {} }));
@@ -33,7 +42,7 @@ vi.mock("../../navigation", () => ({
 vi.mock("./use-create-agent-form", () => ({
   useCreateAgentForm: () => ({
     draft: { ...EMPTY_AGENT_DRAFT, runtimeId: "rt-1" },
-    setDraft: vi.fn(),
+    setDraft,
     runtimes: [],
     runtimesLoading: false,
     runtimesSettled: true,
@@ -59,6 +68,33 @@ vi.mock("./use-manual-draft-sync", () => ({
   clearManualDraftForOwner: vi.fn(),
 }));
 vi.mock("./agent-configuration-panel", () => ({ AgentConfigurationPanel: () => null }));
+vi.mock("./template-picker", () => ({
+  TemplatePicker: ({ onConfirm, onBack }: {
+    onConfirm: (templates: unknown[], suggestion: unknown) => void;
+    onBack: () => void;
+  }) => (
+    <div>
+      <div>template-picker</div>
+      <button type="button" onClick={() => onConfirm([template], { merged_config: {} })}>
+        confirm template
+      </button>
+      <button type="button" onClick={onBack}>back from templates</button>
+    </div>
+  ),
+}));
+vi.mock("./merge-editor", () => ({
+  MergeEditor: ({ templates, onConfirm }: {
+    templates: unknown[];
+    onConfirm: (templates: unknown[], instructions: string, guardrails: string[]) => void;
+  }) => (
+    <div>
+      <div>merge-editor</div>
+      <button type="button" onClick={() => onConfirm(templates, "merged instructions", [])}>
+        apply merge
+      </button>
+    </div>
+  ),
+}));
 vi.mock("./create-agent-footer", () => ({ CreateAgentFooter: () => null }));
 vi.mock("./create-shell", () => ({
   AgentCreateShell: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -104,5 +140,37 @@ describe("ManualCreateAgentPage runtime guard", () => {
     nav.searchParams = new URLSearchParams();
     view.refresh();
     expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it("opens the template picker instead of starting an AI session", async () => {
+    nav.searchParams = new URLSearchParams("runtime=rt-1");
+    mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use a template" }));
+    expect(await screen.findByText("template-picker")).toBeInTheDocument();
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it("copies template identity and instructions after merging", () => {
+    nav.searchParams = new URLSearchParams("runtime=rt-1");
+    mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use a template" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirm template" }));
+    fireEvent.click(screen.getByRole("button", { name: "apply merge" }));
+
+    expect(setDraft).toHaveBeenCalledTimes(1);
+    const update = setDraft.mock.calls.at(0)?.[0] as
+      | ((draft: unknown) => Record<string, unknown>)
+      | undefined;
+    const next = update?.({ ...EMPTY_AGENT_DRAFT, runtimeId: "rt-1" });
+    expect(next).toMatchObject({
+      name: "知识大师",
+      description: "整理工作区中的知识库。",
+      conversationStarters: [{ label: "Ask", prompt: "Search the knowledge base." }],
+      permissionScope: "workspace",
+      instructions: "merged instructions",
+      inheritTemplateIds: ["template-1"],
+    });
   });
 });

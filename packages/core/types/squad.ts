@@ -61,6 +61,7 @@ export interface CreateSquadRequest {
   name: string;
   description?: string;
   leader_id: string;
+  leader_type?: SquadMemberType;
   avatar_url?: string;
 }
 
@@ -69,6 +70,7 @@ export interface UpdateSquadRequest {
   description?: string;
   instructions?: string;
   leader_id?: string;
+  leader_type?: SquadMemberType;
   avatar_url?: string;
   handoff_mode?: SquadHandoffMode;
 }

@@ -25,6 +25,8 @@ import enUsage from "./en/usage.json";
 import enUi from "./en/ui.json";
 import enSquads from "./en/squads.json";
 import enBilling from "./en/billing.json";
+import enAgentTemplates from "./en/agent-templates.json";
+import enWorkbench from "./en/workbench.json";
 
 const resources: LocaleResources = {
   docs: enDocs,
@@ -53,6 +55,8 @@ const resources: LocaleResources = {
   ui: enUi,
   squads: enSquads,
   billing: enBilling,
+  workbench: enWorkbench,
+  "agent-templates": enAgentTemplates,
 };
 
 export default resources;

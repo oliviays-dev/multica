@@ -13,6 +13,127 @@ export interface ProjectMember {
   avatar_url: string | null;
 }
 
+export interface ProjectAgentMember {
+  project_id: string;
+  agent_id: string;
+  name: string;
+  avatar_url: string | null;
+  /** Optional because older servers do not return ownership metadata. */
+  owner_id?: string | null;
+  owner_name?: string;
+  owner_email?: string;
+  /** False when omitted, or while the owner has left the project or is a guest. */
+  owner_is_project_member?: boolean;
+  archived_at?: string | null;
+  added_by?: string | null;
+  created_at: string;
+}
+
+/** Naming metadata for choosing an agent owned by a current project member. */
+export interface ProjectEligibleAgent {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+  owner_id: string;
+  owner_name: string;
+  owner_email: string;
+  is_member: boolean;
+}
+
+export interface ListProjectAgentMembersResponse {
+  agents: ProjectAgentMember[];
+  total: number;
+  eligible_agents: ProjectEligibleAgent[];
+}
+
+/** Decision state machine: agent drafts stay proposed until a person accepts. */
+export type ProjectDecisionStatus = "proposed" | "accepted" | "rejected" | "superseded";
+
+export interface ProjectDecision {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  /** Per-project increasing number, displayed as DEC-001. */
+  number: number;
+  title: string;
+  context: string;
+  options: unknown;
+  decision: string;
+  consequences: string | null;
+  status: ProjectDecisionStatus;
+  superseded_by: string | null;
+  supersede_reason: string | null;
+  superseded_at: string | null;
+  consensus_scope: string | null;
+  evidence_refs: unknown;
+  drafted_by_type: string;
+  drafted_by_id: string;
+  decided_by_type: string | null;
+  decided_by_id: string | null;
+  decided_at: string | null;
+  reject_reason: string | null;
+  updated_by_type: string | null;
+  updated_by_id: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Whether the caller may accept/reject/edit this decision. */
+  can_decide: boolean;
+}
+
+export interface DecisionCounts {
+  proposed: number;
+  accepted: number;
+  rejected: number;
+  superseded: number;
+  total: number;
+}
+
+export interface ListProjectDecisionsResponse {
+  decisions: ProjectDecision[];
+  total: number;
+  counts: DecisionCounts;
+  can_decide: boolean;
+}
+
+export interface ProjectTimelineEvent {
+  id: string;
+  issue_id: string | null;
+  actor_type: string | null;
+  actor_id: string | null;
+  action: string;
+  details: unknown;
+  created_at: string;
+}
+
+export interface GetProjectDecisionThreadResponse {
+  thread: ProjectDecision[];
+}
+
+export interface ProjectMemoryOverview {
+  content: string;
+  exists: boolean;
+  state: string;
+  doc_id?: string;
+  updated_by_type?: string | null;
+  updated_by_id?: string | null;
+  updated_at?: string | null;
+  last_distilled_at?: string | null;
+  last_events_count?: number;
+  llm_enabled: boolean;
+}
+
+export interface DistillMemoryResult {
+  content: string;
+  events_consumed: number;
+  cursor: string;
+}
+
+export interface ListProjectTimelineResponse {
+  events: ProjectTimelineEvent[];
+  has_more: boolean;
+  next_cursor: string;
+}
+
 export interface ListProjectMembersResponse {
   members: ProjectMember[];
   total: number;
@@ -23,6 +144,10 @@ export interface ListProjectMembersResponse {
    * workspace-visible project.
    */
   manager_id: string | null;
+}
+
+export interface AddProjectAgentMembersRequest {
+  agent_ids: string[];
 }
 
 /**
@@ -174,6 +299,8 @@ export interface CreateProjectRequest {
   title: string;
   visibility?: ProjectVisibility;
   member_ids?: string[];
+  /** Only with visibility "private"; each agent's owner must be in member_ids. */
+  agent_ids?: string[];
   description?: string;
   icon?: string;
   status?: ProjectStatus;

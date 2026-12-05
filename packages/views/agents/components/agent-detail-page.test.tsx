@@ -114,6 +114,14 @@ vi.mock("./agent-advanced-settings", () => ({
       </div>
     ),
 }));
+vi.mock("./agent-work-mode", () => ({
+  AgentWorkChat: ({ agent }: { agent: Agent }) => (
+    <div>work-chat:{agent.id}</div>
+  ),
+  AgentWorkSidebar: ({ agent }: { agent: Agent }) => (
+    <div>work-sidebar:{agent.id}</div>
+  ),
+}));
 vi.mock("./agent-work-dialog", () => ({
   AgentWorkDialog: ({
     open,
@@ -617,6 +625,40 @@ describe("AgentDetailPage layout", () => {
 });
 
 describe("AgentDetailPage deep links", () => {
+  it("keeps management as the default agent view", async () => {
+    renderPage();
+    await screen.findByRole("button", { name: "Assign work" });
+    expect(screen.getByText("model:")).toBeInTheDocument();
+    expect(screen.queryByText("work-chat:agent-1")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Manage" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Work" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("renders the work-mode chat and task rail for ?mode=work", async () => {
+    renderPage("mode=work");
+    expect(await screen.findByText("work-chat:agent-1")).toBeInTheDocument();
+    expect(screen.getByText("work-sidebar:agent-1")).toBeInTheDocument();
+    expect(screen.queryByText("model:")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Work" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the mode choice in the URL when switching views", async () => {
+    const manage = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Work" }));
+    expect(manage.replace).toHaveBeenLastCalledWith("/acme/agents/agent-1?mode=work");
+
+    manage.unmount();
+    const work = renderPage("mode=work");
+    fireEvent.click(await screen.findByRole("button", { name: "Manage" }));
+    expect(work.replace).toHaveBeenLastCalledWith("/acme/agents/agent-1");
+  });
+
   it("opens Settings at the section named by ?view=", async () => {
     renderPage("view=general&focus=conversation_starters");
     expect(await screen.findByTestId("advanced-settings")).toHaveTextContent(

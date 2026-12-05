@@ -14,6 +14,7 @@ interface ProjectDraft {
   dueDate?: string;
   visibility?: ProjectVisibility;
   memberIds?: string[];
+  agentIds?: string[];
 }
 
 const EMPTY_DRAFT: ProjectDraft = {
@@ -28,6 +29,7 @@ const EMPTY_DRAFT: ProjectDraft = {
   dueDate: undefined,
   visibility: "workspace",
   memberIds: [],
+  agentIds: [],
 };
 
 export const useProjectDraftStore = createDraftStore<ProjectDraft>({

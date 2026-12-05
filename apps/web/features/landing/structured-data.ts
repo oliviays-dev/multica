@@ -10,13 +10,13 @@ export const siteJsonLd = {
   "@graph": [
     {
       "@type": "Organization",
-      name: "Multica",
+      name: "HiTeam",
       url: SITE_ORIGIN,
       sameAs: [githubUrl, twitterUrl, discordUrl],
     },
     {
       "@type": "SoftwareApplication",
-      name: "Multica",
+      name: "HiTeam",
       applicationCategory: "ProjectManagement",
       operatingSystem: "Web, macOS, Windows, Linux, iOS",
       description:

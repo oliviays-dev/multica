@@ -21,13 +21,13 @@ import {
   type SidebarProjectSettings,
 } from "@multica/core/issues/stores/sidebar-tree-store";
 import type { SidebarFolder } from "@multica/core/projects/folder-tree";
-import type { Project } from "@multica/core/types";
+import type { Issue, Project } from "@multica/core/types";
 import { DropdownMenuItem } from "@multica/ui/components/ui/dropdown-menu";
 import { renderWithI18n } from "../../test/i18n";
 import { registerProjectFoldersExtension, type ProjectFolders } from "../../extensions";
 import { ProjectsSection } from "./work-tree";
 
-const apiMock = vi.hoisted(() => ({ putIssueViewPreference: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ putIssueViewPreference: vi.fn(), updateIssue: vi.fn() }));
 vi.mock("@multica/core/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@multica/core/api")>()),
   api: apiMock,
@@ -96,6 +96,7 @@ beforeEach(() => {
   apiMock.putIssueViewPreference
     .mockReset()
     .mockImplementation(async ({ prefs }: { prefs: Record<string, unknown> }) => savedPrefs(prefs));
+  apiMock.updateIssue.mockReset();
 });
 
 afterEach(() => registerProjectFoldersExtension(null));
@@ -168,14 +169,14 @@ function renderSection(
 
 const rowNames = () =>
   screen
-    .getAllByRole("button", { name: /^(No project|Issues in .+)$/ })
-    .map((button) => button.getAttribute("aria-label")?.replace(/^Issues in /, "") ?? button.textContent);
+    .getAllByRole("button", { name: /^(No project|Tasks in .+)$/ })
+    .map((button) => button.getAttribute("aria-label")?.replace(/^Tasks in /, "") ?? button.textContent);
 
 describe("ProjectsSection", () => {
   it("shows the project's chosen icon, keeping the folder when it has none", () => {
     renderSection([project("p1", "Desktop", "🚀"), project("p2", "Mobile")]);
     const iconSlot = (name: string) =>
-      screen.getByRole("button", { name: `Issues in ${name}` }).previousElementSibling;
+      screen.getByRole("button", { name: `Tasks in ${name}` }).previousElementSibling;
     expect(iconSlot("Desktop")).toHaveTextContent("🚀");
     expect(iconSlot("Desktop")?.querySelector("svg")).toBeNull();
     expect(iconSlot("Mobile")).toHaveTextContent("");
@@ -184,7 +185,7 @@ describe("ProjectsSection", () => {
 
   it("shows the folder for every project when minimal icons are on", () => {
     renderSection([project("p1", "Desktop", "🚀")], { minimalIcons: true });
-    const iconSlot = screen.getByRole("button", { name: "Issues in Desktop" }).previousElementSibling;
+    const iconSlot = screen.getByRole("button", { name: "Tasks in Desktop" }).previousElementSibling;
     expect(iconSlot).not.toHaveTextContent("🚀");
     expect(iconSlot?.querySelector("svg")).not.toBeNull();
   });
@@ -200,15 +201,15 @@ describe("ProjectsSection", () => {
     renderSection(PROJECTS, { showCount: true });
     expect(screen.getAllByText("3")).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Issues in Mobile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tasks in Mobile" }));
     expect(useSidebarTreeStore.getState().expanded).toEqual(["project:p2"]);
-    expect(screen.getByRole("button", { name: "Issues in Mobile" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Tasks in Mobile" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByText("3")).toHaveLength(3);
   });
 
   it("keeps display settings on the section header only", () => {
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "Issues in Mobile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tasks in Mobile" }));
     expect(screen.getAllByRole("button", { name: "Project display" })).toHaveLength(1);
   });
 
@@ -245,6 +246,26 @@ describe("ProjectsSection", () => {
     provideFolders([GROWTH], { p2: "f1" });
     renderSection([project("p1", "Desktop")], {}, []);
     expect(screen.queryByRole("button", { name: "Growth" })).toBeNull();
+  });
+
+  it("moves a task dropped on another project", async () => {
+    const moved = { id: "i-1", identifier: "MUL-1", revision: 2 } as Issue;
+    apiMock.updateIssue.mockResolvedValue(moved);
+    renderSection([project("p1", "Desktop"), project("p2", "Mobile")], {}, []);
+
+    act(() =>
+      dnd.onDragEnd?.({
+        active: {
+          id: "i-1",
+          data: { current: { type: "sidebar-issue", issue: { id: "i-1", identifier: "MUL-1", project_id: "p1" } } },
+        },
+        over: { id: "p2" },
+      } as unknown as DragEndEvent),
+    );
+
+    await waitFor(() => expect(apiMock.updateIssue).toHaveBeenCalledWith("i-1", { project_id: "p2" }));
+    expect(moveProject).not.toHaveBeenCalled();
+    expect(apiMock.putIssueViewPreference).not.toHaveBeenCalled();
   });
 
   it("files a project dropped on a folder", () => {
@@ -312,7 +333,7 @@ describe("ProjectsSection", () => {
 
   it("creates an issue in a project from its row", () => {
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "New issue in Mobile" }));
+    fireEvent.click(screen.getByRole("button", { name: "New task in Mobile" }));
     expect(openCreateIssue).toHaveBeenCalledWith({ project_id: "p2" });
   });
 
@@ -323,7 +344,7 @@ describe("ProjectsSection", () => {
     const menu = await screen.findByRole("menu");
     const items = Array.from(menu.querySelectorAll('[role="menuitem"]'), (el) => el.textContent?.trim());
     expect(items).toEqual([
-      "New issue in this project",
+      "New task in this project",
       "Rename",
       "Open in new tab",
       "Pin to sidebar",
@@ -332,7 +353,7 @@ describe("ProjectsSection", () => {
       "Archive",
     ]);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "New issue in this project" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "New task in this project" }));
     expect(openCreateIssue).toHaveBeenCalledWith({ project_id: "p2" });
   });
 
@@ -360,7 +381,7 @@ describe("ProjectsSection", () => {
   it("creates an issue without a project from the No project row", () => {
     renderSection();
     openCreateIssue.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "New issue without a project" }));
+    fireEvent.click(screen.getByRole("button", { name: "New task without a project" }));
     expect(openCreateIssue).toHaveBeenCalledWith({ project_id: null });
   });
 

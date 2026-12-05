@@ -110,8 +110,14 @@ function buildWordmark() {
     m: [4 * r + t, (x) => `M${r3(x + a)} ${X}V${r3(cy1)}${A(x + a + 2 * r, cy1)}V${X}M${r3(x + a + 2 * r)} ${r3(cy1)}${A(x + a + 4 * r, cy1)}V${X}`],
     u: [2 * r + t, (x) => `M${r3(x + a)} 0V${r3(cy2)}${Ar(x + a + 2 * r, cy2)}M${r3(x + a + 2 * r)} 0V${X}`],
     l: [t, (x) => `M${r3(x + a)} ${-asc}V${X}`],
-    t: [2.5 * t, (x) => `M${r3(x + 0.75 * t + a)} ${r3(-asc * 0.66)}V${X}M${r3(x)} ${r3(a)}H${r3(x + 2.5 * t)}`],
+    H: [W, (x) => `M${r3(x + a)} ${-asc}V${X}M${r3(x + W - a)} ${-asc}V${X}M${r3(x + a)} ${r3((X - asc) / 2)}H${r3(x + W - a)}`],
+    T: [2.5 * t, (x) => `M${r3(x + 1.25 * t)} ${-asc}V${X}M${r3(x)} ${-asc}H${r3(x + 2.5 * t)}`],
     i: [t, (x) => `M${r3(x + a)} 0V${X}`, (x) => starPath(WORDMARK_STAR.stroke, x + a, WORDMARK_STAR.cy, WORDMARK_STAR.r)],
+    e: [(W / 2) * (1 + c45), (x) => {
+      const cx = x + W / 2;
+      const ybar = (cy1 + cy2) / 2;
+      return `M${r3(cx + r * c45)} ${r3(cy1 - r * c45)}${Ar(cx - r, cy1)}V${r3(ybar)}${Ar(cx + r * c45, cy2 + r * c45)}M${r3(cx - r)} ${r3(ybar)}H${r3(cx + r)}`;
+    }],
     c: [(W / 2) * (1 + c45), (x) => {
       const cx = x + W / 2;
       return `M${r3(cx + r * c45)} ${r3(cy1 - r * c45)}${Ar(cx - r, cy1)}V${r3(cy2)}${Ar(cx + r * c45, cy2 + r * c45)}`;
@@ -119,8 +125,8 @@ function buildWordmark() {
     a: [W, (x) => `M${r3(x + a)} ${r3(cy1)}${A(x + a + 2 * r, cy1)}V${r3(cy2)}${A(x + a, cy2)}ZM${r3(x + a + 2 * r)} 0V${X}`],
   };
   // Optical kerning: the four pairs that read loose at the default spacing.
-  const kern: Record<string, number> = { lt: 0.8, ti: 0.85, ic: 0.92, ca: 0.8 };
-  const word = "multica";
+  const kern: Record<string, number> = { Hi: 0.8, iT: 0.85, Te: 0.8, ea: 0.8, am: 0.8 };
+  const word = "HiTeam";
   const letters: WordmarkLetter[] = [];
   let x = 0;
   for (let k = 0; k < word.length; k++) {

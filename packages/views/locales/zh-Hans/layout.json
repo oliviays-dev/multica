@@ -6,7 +6,7 @@
     "issues": "任务",
     "projects": "项目",
     "autopilots": "自动化",
-    "agents": "智能体",
+    "agents": "AI机器人",
     "squads": "小队",
     "usage": "统计",
     "runtimes": "运行时",
@@ -14,7 +14,13 @@
     "apps": "应用",
     "settings": "设置",
     "views": "视图",
-    "docs": "知识库"
+    "docs": "知识库",
+    "agent_templates": "智能体模版",
+    "members": "成员",
+    "resources": "资源",
+    "mcp": "MCP",
+    "agent_center": "智能体",
+    "workbenches": "工作台"
   },
   "tab": {
     "issue": "任务",
@@ -67,9 +73,9 @@
   },
   "star_prompt": {
     "title_other": "{{agent}} 已经完成了 {{count}} 个任务",
-    "body": "如果 Multica 帮上了忙，在 GitHub 上点个 Star，能让更多团队发现它。",
+    "body": "如果 HiTeam 帮上了忙，在 GitHub 上点个 Star，能让更多团队发现它。",
     "star": "Star",
-    "star_label": "在 GitHub 上给 Multica 点 Star",
+    "star_label": "在 GitHub 上给 HiTeam 点 Star",
     "later": "以后再说",
     "close": "关闭"
   },
@@ -96,13 +102,13 @@
     "show_fewer_pins": "收起"
   },
   "spaces": {
-    "work": "工作",
+    "work": "任务",
     "team": "团队"
   },
   "rail": {
     "label": "应用导航",
     "sheet_description": "切换视图和工作区。",
-    "work": "工作",
+    "work": "任务",
     "team": "团队",
     "chat": "聊天",
     "autopilots": "自动化",
@@ -122,7 +128,10 @@
     "reset_order": "恢复默认顺序",
     "copy_workspace_link": "复制工作区链接",
     "workspace_meta_other": "{{slug}} · {{count}} 位成员",
-    "docs": "知识库"
+    "docs": "知识库",
+    "governance": "治理",
+    "agents": "智能体",
+    "workbench": "工作台"
   },
   "bottom_bar": {
     "label": "状态栏",
@@ -180,7 +189,7 @@
       "inbox_compact": "紧凑显示",
       "inbox_open": "打开",
       "inbox_show_count": "未读数量",
-      "inbox_rail_badge": "在\"工作\"上显示未读数",
+      "inbox_rail_badge": "在\"任务\"上显示未读数",
       "inbox_types": "接收以下通知",
       "inbox_types_hint": "关闭后将不再发送此类通知，重新开启后也不会补发关闭期间的通知。",
       "inbox_more_settings": "全部通知设置",
@@ -192,10 +201,12 @@
       "guest_badge": "访客",
       "guest_badge_hint": "你可以查看和评论分享给你的项目。",
       "involved": "我参与的",
-      "shared_projects": "分享给你的项目"
+      "shared_projects": "分享给你的项目",
+      "issue_moved": "已将 {{identifier}} 移至 {{project}}",
+      "issue_move_failed": "无法移动任务"
     },
     "team": {
-      "new_agent": "新建智能体",
+      "new_agent": "新增Bot",
       "needs_attention": "需要处理",
       "stuck_other": "{{count}} 个运行正在等待离线运行时",
       "working_now": "正在工作",
@@ -203,13 +214,28 @@
       "show_fewer_agents": "收起",
       "running_tasks_other": "{{count}} 个运行中",
       "all_agents": "全部智能体",
-      "my_agents": "我的智能体",
-      "squads_and_members": "小队与成员",
+      "my_agents": "我的Bot",
+      "squads_and_members": "我的团队",
+      "badge_owner_me": "Owner 我",
+      "badge_owner": "Owner {{name}}",
+      "badge_me": "我",
+      "generic_agents": "常规Bot",
+      "generic_project_manager": "项目经理",
+      "generic_data_analyst": "数据分析",
+      "generic_meeting_host": "会议主持",
+      "generic_project_memory": "项目记忆",
+      "generic_needs_runtime": "连接运行时后启用",
+      "all_members": "全部成员",
+      "toggle_all_members": "展开或收起全部成员",
+      "toggle_squad_members": "展开或收起 {{name}} 的成员",
       "members_other": "{{count}} 位成员",
       "resources": "资源",
       "runtimes_online_other": "{{count}} 个在线",
       "invite_member": "邀请成员",
-      "open_issue": "打开 {{identifier}}"
+      "new_squad": "新建小队",
+      "open_issue": "打开 {{identifier}}",
+      "toggle_my_agents": "展开或收起我的Bot",
+      "toggle_generic_agents": "展开或收起常规Bot"
     },
     "autopilots": {
       "all": "全部自动化",

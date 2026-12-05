@@ -6,7 +6,7 @@ description: A leader coordinates multiple agents or members and hands work to t
 import { Callout } from "fumadocs-ui/components/callout";
 import { SquadDemo } from "@/components/demos/squad-demo";
 
-A squad consists of one leader agent and any number of members. Assigning an issue to a squad does not run every agent at once. Multica wakes the leader first; it reads the context and decides who takes the next step.
+A squad consists of one leader and any number of members. Assigning an issue to an agent-led squad does not run every agent at once. HiTeam wakes the leader first; it reads the context and decides who takes the next step.
 
 A squad only decides who the work goes to. It doesn't merge multiple agents into a new agent, and it doesn't automatically raise concurrency.
 
@@ -20,7 +20,7 @@ When the scope is clear, assign directly to the matching [agent](/agents).
 
 | Setting | What it does |
 |---|---|
-| **Leader** | Must be an agent. Receives work assigned to the squad and decides how to handle it. |
+| **Leader** | Can be an agent or workspace member. An agent leader coordinates runs; a human leader dispatches work manually. |
 | **Members** | Can be agents or human members. The same member can join multiple squads. |
 | **Role descriptions** | Tell the leader what work each member is suited for. Context only — they grant no permissions and never trigger members automatically. |
 | **Squad instructions** | Hold routing rules, collaboration norms, and squad-wide background. Provided to the leader and to every agent member working on the squad's issues. |
@@ -29,10 +29,10 @@ Creating a squad requires a name and a leader. The squad leader automatically be
 
 ## Execution flow after assignment
 
-When a non-Backlog issue is assigned to a squad, Multica immediately enqueues a run for the **leader agent** (not for every member). The flow then looks like this:
+When a non-Backlog issue is assigned to a squad, HiTeam immediately enqueues a run for the **leader agent** (not for every member). The flow then looks like this:
 
 1. **Leader claims the run.** The agent runtime picks up the run on its next poll, same as any other agent assignment.
-2. **Leader is briefed.** On claim, Multica appends three sections to the leader's system prompt — see [What the leader sees on every turn](#what-the-leader-sees-on-every-turn) below.
+2. **Leader is briefed.** On claim, HiTeam appends three sections to the leader's system prompt — see [What the leader sees on every turn](#what-the-leader-sees-on-every-turn) below.
 3. **Leader posts one delegation comment.** The comment `@`-mentions the chosen member(s) using the exact mention markdown from the roster. Each mentioned agent gets a new run, and each mentioned human member gets a notification.
 4. **Leader records its evaluation** via `multica squad activity <issue-id> action --reason "..."`. This writes an entry to the issue's activity timeline so humans can see the leader actually evaluated the trigger.
 5. **The dispatch turn leaves the parent `in_progress`.** Same agent-managed status contract as a direct agent assignment — coordinating the squad is working the parent's ask, so the parent moves from `todo` to `in_progress`, and dispatching members is not delivery, so it stays there while the squad works.

@@ -596,8 +596,37 @@ vi.mock("@multica/ui/components/ui/dropdown-menu", () => ({
   DropdownMenuSubContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+const issuePickerProps = vi.hoisted(() => ({
+  byTitle: {} as Record<string, Record<string, unknown> | undefined>,
+}));
+
 vi.mock("./issue-picker-modal", () => ({
-  IssuePickerModal: () => null,
+  IssuePickerModal: (props: {
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    onSelect?: (issue: Pick<Issue, "id" | "identifier" | "title">) => void;
+  }) => {
+    issuePickerProps.byTitle[props.title] = props as Record<string, unknown>;
+    if (!props.open) return null;
+    return (
+      <div data-testid="issue-picker">
+        <button
+          type="button"
+          onClick={() => {
+            props.onSelect?.({
+              id: "prereq-1",
+              identifier: "TES-9",
+              title: "Finish prerequisites",
+            });
+            props.onOpenChange?.(false);
+          }}
+        >
+          pick prerequisite
+        </button>
+        <button type="button" onClick={() => props.onOpenChange?.(false)}>close picker</button>
+      </div>
+    );
+  },
 }));
 
 vi.mock("@multica/ui/components/ui/tooltip", () => ({
@@ -1961,6 +1990,23 @@ describe("CreateIssueModal", () => {
     );
     await user.click(screen.getByRole("button", { name: "More options" }));
     expect(screen.getByText("Set parent issue...")).toBeInTheDocument();
+  });
+
+  it("sets a prerequisite from the task picker before create", async () => {
+    const user = userEvent.setup();
+    renderModal(<CreateIssueModal onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Set prerequisite task" }));
+    expect(issuePickerProps.byTitle["Set prerequisite task"]).toMatchObject({ open: true });
+    await user.click(screen.getByRole("button", { name: "pick prerequisite" }));
+
+    expect(screen.getByText("TES-9")).toBeInTheDocument();
+    expect(screen.getByText("Finish prerequisites")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear prerequisite task" })).toBeInTheDocument();
+    expect(issuePickerProps.byTitle["Set prerequisite task"]).toMatchObject({ open: false });
+
+    await user.click(screen.getByRole("button", { name: /Finish prerequisites|TES-9/ }));
+    expect(issuePickerProps.byTitle["Set prerequisite task"]).toMatchObject({ open: true });
   });
 
   it("submits source-context manual create through the dedicated endpoint", async () => {

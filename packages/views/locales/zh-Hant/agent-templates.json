@@ -1,0 +1,50 @@
+{
+  "title": "智能體範本",
+  "nav_agent_templates": "智能體範本",
+  "new_template": "新建範本",
+  "managed_by_org": "智能體範本由組織管理員管理。",
+  "count": "{{count}} 個範本",
+  "empty": "還沒有 AI 代理範本",
+  "loading": "正在載入範本…",
+  "load_failed": "無法載入 AI 代理範本。",
+  "not_found": "找不到該範本。",
+  "read_only": "系統內建範本，僅可檢視。",
+  "inherited_from_one": "繼承自 {{names}} 智能體範本",
+  "inherited_from_other": "繼承自 {{names}} 智能體範本",
+  "cancel": "取消",
+  "create": "建立",
+  "save": "儲存",
+  "saving": "正在儲存…",
+  "saved": "範本已儲存",
+  "save_failed": "無法儲存範本。",
+  "sections": {
+    "identity": "身分",
+    "behavior": "行為",
+    "execution": "執行"
+  },
+  "fields": {
+    "avatar": "頭像",
+    "name": "名稱",
+    "role_key": "角色識別碼",
+    "description": "描述",
+    "instructions": "指令",
+    "guardrails": "行為約束",
+    "allowed_tools": "允許的工具",
+    "denied_tools": "禁止的工具",
+    "default_model": "預設模型",
+    "concurrency": "並行任務數",
+    "status": "狀態"
+  },
+  "placeholders": {
+    "instructions": "寫下這個 AI 代理該做什麼、關注什麼、要避開什麼。",
+    "guardrails": "每行一條行為約束。",
+    "tools": "以英文逗號分隔"
+  },
+  "statuses": {
+    "draft": "草稿",
+    "active": "啟用",
+    "deprecated": "已棄用",
+    "archived": "已封存"
+  },
+  "organization_required": "智能體範本需要已關聯組織的工作區。"
+}

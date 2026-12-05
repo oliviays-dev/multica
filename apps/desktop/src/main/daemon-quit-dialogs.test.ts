@@ -14,18 +14,18 @@ describe("daemon quit dialog copy", () => {
   });
 
   it.each([
-    ["zh-CN", "退出 Multica"],
-    ["zh-SG", "退出 Multica"],
-    ["zh-Hant", "結束 Multica"],
-    ["zh-TW", "結束 Multica"],
-    ["zh-HK", "結束 Multica"],
-    ["zh-MO", "結束 Multica"],
+    ["zh-CN", "退出 HiTeam"],
+    ["zh-SG", "退出 HiTeam"],
+    ["zh-Hant", "結束 HiTeam"],
+    ["zh-TW", "結束 HiTeam"],
+    ["zh-HK", "結束 HiTeam"],
+    ["zh-MO", "結束 HiTeam"],
     ["ja-JP", "Multica を終了"],
     ["ko-KR", "Multica 종료"],
     ["fr-FR", "Quitter Multica"],
     ["es-ES", "Salir de Multica"],
     ["ru-RU", "Выйти из Multica"],
-    ["", "Quit Multica"],
+    ["", "Quit HiTeam"],
   ])("resolves OS language %s using the native menu locale policy", (language, title) => {
     const options = quitConfirmationOptions(language, 3);
     expect(options.title).toBe(title);

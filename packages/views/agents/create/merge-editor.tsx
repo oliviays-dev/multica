@@ -1,13 +1,15 @@
 import { useMemo, useState, useCallback } from "react";
-import type { MergeSuggestionResponse, MergeViolation, ValidateMergeResponse } from "@multica/core/agents/templates";
+import type { AgentTemplate, MergeSuggestionResponse, MergeViolation, ValidateMergeResponse } from "@multica/core/agents/templates";
 import { validateMerge } from "@multica/core/agents/templates";
 import { Button } from "@multica/ui/components/ui/button";
-import { Check, X, AlertTriangle } from "@multica/ui/icons";
+import { Textarea } from "@multica/ui/components/ui/textarea";
+import { Check, Lock, Pencil, X, AlertTriangle } from "@multica/ui/icons";
+import { useT } from "../../i18n";
 
 interface MergeEditorProps {
   suggestion: MergeSuggestionResponse;
-  templateIds: string[];
-  onConfirm: (templateIds: string[], mergedInstructions: string, guardrails: string[]) => void;
+  templates: AgentTemplate[];
+  onConfirm: (templates: AgentTemplate[], mergedInstructions: string, guardrails: string[]) => void;
   onBack: () => void;
 }
 
@@ -16,11 +18,12 @@ interface MergeEditorProps {
  * boundary (narrow-only), and personal customization area (free).
  *
  * The four zones match the product spec:
- * - 🔒 Inherited (grey, read-only): SOP from templates
- * - 🟡 Constraints (yellow, narrow-only): tool allow/deny lists
- * - ✏️ Personal (green, free): name, instructions supplement
+ * - Inherited (read-only): SOP from templates
+ * - Constraints (warning tone, narrow-only): tool allow/deny lists
+ * - Personal (success tone, free): identity metadata and instruction supplement
  */
-export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: MergeEditorProps) {
+export function MergeEditor({ suggestion, templates, onConfirm, onBack }: MergeEditorProps) {
+  const { t } = useT("agents");
   const merged = suggestion.merged_config;
   const [personalInstructions, setPersonalInstructions] = useState("");
   const [allowedTools, setAllowedTools] = useState<string[]>(merged.allowed_tool_categories);
@@ -50,7 +53,7 @@ export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: Merg
     setViolations([]);
     try {
       const result: ValidateMergeResponse = await validateMerge({
-        template_ids: templateIds,
+        template_ids: templates.map((template) => template.id),
         behavior_guardrails: merged.behavior_guardrails,
         allowed_tool_categories: allowedTools,
         denied_tool_categories: deniedTools,
@@ -62,32 +65,36 @@ export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: Merg
         setViolations(result.violations);
         return;
       }
-      onConfirm(templateIds, effectiveInstructions, merged.behavior_guardrails);
+      onConfirm(templates, effectiveInstructions, merged.behavior_guardrails);
     } finally {
       setSubmitting(false);
     }
-  }, [templateIds, merged, allowedTools, deniedTools, personalInstructions, effectiveInstructions, onConfirm]);
+  }, [templates, merged, allowedTools, deniedTools, personalInstructions, effectiveInstructions, onConfirm]);
 
   return (
     <div className="flex flex-col gap-6 p-6">
       {/* ── Inherited layer (locked) ── */}
-      <section className="rounded-lg border bg-muted/50 p-4" aria-label="Inherited from templates">
-        <h3 className="mb-2 text-sm font-medium">🔒 Inherited SOP &amp; guardrails</h3>
-        <div className="max-h-40 overflow-y-auto rounded border bg-background p-3 text-xs text-muted-foreground">
+      <section className="rounded-card border border-border bg-card p-4" aria-label={t(($) => $.creation_studio.merge.inherited_aria)}>
+        <h3 className="mb-3 flex items-center gap-2 text-body font-medium">
+          <Lock aria-hidden className="size-4 text-muted-foreground" />
+          {t(($) => $.creation_studio.merge.inherited)}
+        </h3>
+        <div className="max-h-40 overflow-y-auto rounded-xs border border-border bg-background p-3 text-caption text-muted-foreground">
           <pre className="whitespace-pre-wrap font-sans">{merged.instructions_core}</pre>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {merged.behavior_guardrails.map((g) => (
-            <span key={g} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
-              <X className="size-3" /> {g}
+            <span key={g} className="inline-flex items-center gap-1 rounded-lg bg-destructive/10 px-2 py-0.5 text-caption text-destructive">
+              <X aria-hidden className="size-3" />
+              {g}
             </span>
           ))}
         </div>
       </section>
 
       {/* ── Constraint boundary (narrow-only) ── */}
-      <section className="rounded-lg border border-yellow-200 bg-yellow-50/50 p-4" aria-label="Tool boundary">
-        <h3 className="mb-2 text-sm font-medium">🟡 Tool boundary (narrow-only)</h3>
+      <section className="rounded-card border border-warning/30 bg-warning/10 p-4" aria-label={t(($) => $.creation_studio.merge.tool_boundary_aria)}>
+        <h3 className="mb-3 text-body font-medium">{t(($) => $.creation_studio.merge.tool_boundary)}</h3>
         <div className="flex flex-wrap gap-2">
           {merged.allowed_tool_categories.map((tool) => (
             <ToolToggle
@@ -104,7 +111,7 @@ export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: Merg
             {merged.denied_tool_categories.map((tool) => (
               <ToolToggle
                 key={tool}
-                label={`⛔ ${tool}`}
+                label={tool}
                 enabled={false}
                 onToggle={() => {}}
                 locked
@@ -115,24 +122,28 @@ export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: Merg
       </section>
 
       {/* ── Personalization (free) ── */}
-      <section className="rounded-lg border border-green-200 bg-green-50/50 p-4" aria-label="Personal instructions">
-        <h3 className="mb-2 text-sm font-medium">✏️ Personal instructions (optional)</h3>
-        <textarea
+      <section className="rounded-card border border-success/30 bg-success/10 p-4" aria-label={t(($) => $.creation_studio.merge.personal_aria)}>
+        <h3 className="mb-3 flex items-center gap-2 text-body font-medium">
+          <Pencil aria-hidden className="size-4 text-muted-foreground" />
+          {t(($) => $.creation_studio.merge.personal)}
+        </h3>
+        <Textarea
           value={personalInstructions}
-          onChange={(e) => setPersonalInstructions(e.target.value)}
-          placeholder="Add personal work-style preferences, communication tone, or domain-specific guidance. Cannot contradict template guardrails."
+          onChange={(event) => setPersonalInstructions(event.target.value)}
+          placeholder={t(($) => $.creation_studio.merge.personal_placeholder)}
           rows={4}
-          className="w-full rounded border bg-background p-2 text-sm"
+          className="resize-y border-border bg-background"
         />
       </section>
 
       {/* ── Violations ── */}
       {violations.length > 0 && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3" role="alert">
-          <div className="mb-1 flex items-center gap-1 text-sm font-medium text-red-700">
-            <AlertTriangle className="size-4" /> Merge exceeds template boundaries
+        <div className="rounded-card border border-destructive/30 bg-destructive/10 p-3" role="alert">
+          <div className="mb-1 flex items-center gap-1.5 text-body font-medium text-destructive">
+            <AlertTriangle aria-hidden className="size-4" />
+            {t(($) => $.creation_studio.merge.violations)}
           </div>
-          <ul className="space-y-0.5 text-xs text-red-600">
+          <ul className="space-y-0.5 text-caption text-destructive">
             {violations.map((v, i) => (
               <li key={i}>· {v.detail}</li>
             ))}
@@ -142,11 +153,11 @@ export function MergeEditor({ suggestion, templateIds, onConfirm, onBack }: Merg
 
       <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={onBack}>
-          Back
+          {t(($) => $.creation_studio.merge.back)}
         </Button>
         <Button onClick={handleConfirm} disabled={submitting}>
-          {submitting ? "Validating…" : "Create AI companion"}
-          <Check className="ml-1 size-4" />
+          {submitting ? t(($) => $.creation_studio.merge.validating) : t(($) => $.creation_studio.merge.create)}
+          <Check aria-hidden className="ml-1 size-4" />
         </Button>
       </div>
     </div>
@@ -166,7 +177,8 @@ function ToolToggle({
 }) {
   if (locked) {
     return (
-      <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs text-red-600 cursor-not-allowed">
+      <span className="inline-flex cursor-not-allowed items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-0.5 text-caption text-destructive">
+        <X aria-hidden className="size-3" />
         {label}
       </span>
     );
@@ -176,7 +188,7 @@ function ToolToggle({
       type="button"
       onClick={onToggle}
       aria-pressed={enabled}
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+      className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-caption transition-colors ${
         enabled
           ? "border-primary bg-primary/10 text-primary"
           : "border-border text-muted-foreground line-through opacity-60"

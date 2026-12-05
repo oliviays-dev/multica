@@ -47,9 +47,9 @@
     "due_date": "Due date"
   },
   "list": {
-    "empty": "No issues match your filters",
-    "count_other": "{{count}} issues",
-    "search_placeholder": "Search issues and projects",
+    "empty": "No tasks match your filters",
+    "count_other": "{{count}} tasks",
+    "search_placeholder": "Search tasks and projects",
     "search_no_results": "No results for \"{{query}}\""
   },
   "detail": {
@@ -70,19 +70,19 @@
     "no_runs": "No runs yet"
   },
   "new": {
-    "title": "New issue",
-    "title_placeholder": "Issue title",
-    "create": "Create issue",
+    "title": "New task",
+    "title_placeholder": "Task title",
+    "create": "Create task",
     "creating": "Creating...",
     "description_placeholder": "Description... (type @ to mention)"
   },
   "edit": {
-    "title": "Edit issue",
+    "title": "Edit task",
     "save": "Save changes",
     "saving": "Saving..."
   },
   "activity": {
-    "created": "created the issue",
+    "created": "created the task",
     "status_changed": "changed status: {{from}} → {{to}}",
     "priority_changed": "changed priority: {{from}} → {{to}}",
     "self_assigned": "self-assigned",
@@ -95,12 +95,12 @@
     "due_date_removed": "removed due date",
     "title_changed": "renamed: \"{{from}}\" → \"{{to}}\"",
     "description_updated": "updated description",
-    "duplicate_marked": "marked this issue as a duplicate of {{identifier}}",
-    "duplicate_unmarked": "unmarked this issue as a duplicate of {{identifier}}",
-    "duplicate_unmarked_to": "unmarked this issue as a duplicate of {{identifier}} and moved it to {{status}}",
+    "duplicate_marked": "marked this task as a duplicate of {{identifier}}",
+    "duplicate_unmarked": "unmarked this task as a duplicate of {{identifier}}",
+    "duplicate_unmarked_to": "unmarked this task as a duplicate of {{identifier}} and moved it to {{status}}",
     "duplicate_unmarked_original_deleted": "removed the duplicate mark, {{identifier}} was deleted",
-    "duplicate_added": "marked {{identifier}} as a duplicate of this issue",
-    "duplicate_removed": "unmarked {{identifier}} as a duplicate of this issue",
+    "duplicate_added": "marked {{identifier}} as a duplicate of this task",
+    "duplicate_removed": "unmarked {{identifier}} as a duplicate of this task",
     "tasks_completed_one": "completed {{count}} run",
     "tasks_completed_other": "completed {{count}} runs",
     "tasks_failed_one": "failed {{count}} run",
@@ -122,16 +122,16 @@
     "commented": "commented"
   },
   "errors": {
-    "create_failed": "Failed to create issue",
-    "load_failed": "Failed to load issues: {{message}}"
+    "create_failed": "Failed to create task",
+    "load_failed": "Failed to load tasks: {{message}}"
   },
   "empty": {
-    "filtered": "No issues match the current filters.",
-    "assigned": "No issues assigned to you.",
-    "created": "You haven't created any issues.",
-    "agents": "No issues assigned to agents or squads.",
-    "all": "No issues in this workspace.",
-    "members": "No issues assigned to a member."
+    "filtered": "No tasks match the current filters.",
+    "assigned": "No tasks assigned to you.",
+    "created": "You haven't created any tasks.",
+    "agents": "No tasks assigned to agents or squads.",
+    "all": "No tasks in this workspace.",
+    "members": "No tasks assigned to a member."
   },
   "menu": {
     "pin": "Pin",
@@ -139,14 +139,14 @@
     "edit_details": "Edit details",
     "copy_link": "Copy link",
     "open_web": "Open on web",
-    "delete_issue": "Delete issue",
-    "issue_actions": "Issue actions"
+    "delete_issue": "Delete task",
+    "issue_actions": "Task actions"
   },
   "delete": {
-    "failed_title": "Could not delete issue",
-    "permission_denied": "You don't have permission to delete this issue.",
-    "failed": "The issue could not be deleted. Please try again.",
-    "title": "Delete issue?",
+    "failed_title": "Could not delete task",
+    "permission_denied": "You don't have permission to delete this task.",
+    "failed": "The task could not be deleted. Please try again.",
+    "title": "Delete task?",
     "message": "{{identifier}} and its comments, reactions, and attachments will be permanently deleted. This cannot be undone."
   },
   "summary": {
@@ -167,7 +167,7 @@
   },
   "form": {
     "discard_title": "Discard changes?",
-    "discard_message_issue": "Your edits to this issue will be lost.",
+    "discard_message_issue": "Your edits to this task will be lost.",
     "keep_editing": "Keep editing",
     "save_failed": "Failed to save"
   },
@@ -186,15 +186,15 @@
     "people": "People",
     "agents": "Agents",
     "squads": "Squads",
-    "issues": "Issues",
+    "issues": "Tasks",
     "everyone": "Everyone (@all)",
     "unknown": "Unknown",
     "search_people": "Search people",
     "search_projects": "Search projects",
     "search_labels": "Search labels",
     "search_members_agents": "Search members or agents",
-    "search_people_issues": "Search people or issues",
-    "reference_issue": "Reference an issue",
+    "search_people_issues": "Search people or tasks",
+    "reference_issue": "Reference an task",
     "clear": "Clear"
   },
   "comments": {
@@ -221,7 +221,7 @@
     "all": "All",
     "member": "Member",
     "recent": "Recent",
-    "my_issues": "My issues"
+    "my_issues": "My tasks"
   },
   "resolved": {
     "a11y_folded_one": "Resolved thread by {{authors}}, {{count}} message. Tap to expand.",

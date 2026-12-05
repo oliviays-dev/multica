@@ -8,6 +8,8 @@ describe("parseTabSubject", () => {
   // `unknown` — which the presentation layer renders neutrally, never as Issues.
   const cases: Array<[string, TabSubject]> = [
     // Collection / tool pages
+    ["/acme/workbenches", { kind: "page", page: "workbenches" }],
+    ["/acme/workbenches/w1", { kind: "workbench", id: "w1" }],
     ["/acme/issues", { kind: "page", page: "issues" }],
     ["/acme/my-issues", { kind: "page", page: "myIssues" }],
     ["/acme/my-issues?scope=agents", { kind: "myAgents" }],
@@ -19,6 +21,7 @@ describe("parseTabSubject", () => {
     ["/acme/usage", { kind: "page", page: "usage" }],
     ["/acme/runtimes", { kind: "page", page: "runtimes" }],
     ["/acme/skills", { kind: "page", page: "skills" }],
+    ["/acme/mcp", { kind: "page", page: "mcp" }],
     ["/acme/apps", { kind: "page", page: "apps" }],
     ["/acme/settings", { kind: "page", page: "settings" }],
     // Resource details
@@ -60,8 +63,7 @@ describe("parseTabSubject", () => {
     ["/acme/chat", { kind: "chat", sessionId: null }],
     ["/acme/chat?session=sess-1", { kind: "chat", sessionId: "sess-1" }],
     ["/acme/chat?agent=ag-1", { kind: "chat", sessionId: null }],
-    // Members list route does not exist
-    ["/acme/members", { kind: "unknown" }],
+    ["/acme/members", { kind: "page", page: "members" }],
     // Unknown / too short
     ["/acme/nope", { kind: "unknown" }],
     ["/acme", { kind: "unknown" }],

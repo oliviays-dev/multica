@@ -28,9 +28,9 @@
       "task_list": "Task list"
     },
     "sub_issue": {
-      "tooltip": "Create sub-issue from selection",
+      "tooltip": "Create sub-task from selection",
       "created": "Created {{identifier}}",
-      "create_failed": "Failed to create sub-issue"
+      "create_failed": "Failed to create sub-task"
     }
   },
   "image": {
@@ -105,7 +105,7 @@
   },
   "mention": {
     "group_users": "Members",
-    "group_issues": "Issues",
+    "group_issues": "Tasks",
     "group_projects": "Projects",
     "group_docs": "Docs",
     "all_members": "All members",

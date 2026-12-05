@@ -1,8 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Pencil, X } from "@multica/ui/icons";
+import { agentInheritanceOptions, type TemplateInheritance } from "@multica/core/agents/templates";
 import type { Agent } from "@multica/core/types";
+import { useWorkspacePaths } from "@multica/core/paths";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +23,7 @@ import {
   ObjectSectionAction,
 } from "../../layout/object-page";
 import { useT } from "../../i18n";
+import { AppLink } from "../../navigation";
 import { InstructionsTab } from "./tabs/instructions-tab";
 
 /**
@@ -39,6 +43,8 @@ export function AgentInstructionsSection({
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const { data: inheritanceData } = useQuery(agentInheritanceOptions(agent.id));
+  const inheritedTemplates = inheritanceData?.inheritance ?? [];
 
   const stopEditing = () => {
     setEditing(false);
@@ -73,7 +79,10 @@ export function AgentInstructionsSection({
           onDirtyChange={setDirty}
         />
       ) : (
-        <InstructionsPreview content={agent.instructions ?? ""} />
+        <>
+          <InstructionsPreview content={agent.instructions ?? ""} />
+          <InheritedTemplatesLine templates={inheritedTemplates} />
+        </>
       )}
 
       {confirmDiscard && (
@@ -108,6 +117,49 @@ export function AgentInstructionsSection({
         </AlertDialog>
       )}
     </ObjectSection>
+  );
+}
+
+function InheritedTemplatesLine({ templates }: { templates: readonly TemplateInheritance[] }) {
+  const { t, i18n } = useT("agent-templates");
+  const p = useWorkspacePaths();
+  const inheritedTemplates = templates
+    .map((template) => ({
+      template,
+      name: template.template_name.trim() || template.template_role_key,
+    }))
+    .filter(({ name }) => name.length > 0);
+  if (inheritedTemplates.length === 0) return null;
+
+  const listFormat = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, {
+    type: "conjunction",
+  });
+  // Reuse the translated sentence as a shell: interpolating the placeholder
+  // literally exposes the locale's prefix and suffix around the real links.
+  const inheritedFromShell = t(($) => $.inherited_from, {
+    names: "{{names}}",
+    count: inheritedTemplates.length,
+  });
+  const [prefix, suffix] = inheritedFromShell.split("{{names}}");
+
+  return (
+    <p className="mt-1.5 text-caption text-muted-foreground">
+      {prefix}
+      {listFormat.formatToParts(inheritedTemplates.map(({ name }) => name)).map((part, index) =>
+        part.type === "element" ? (
+          <AppLink
+            key={inheritedTemplates[index]?.template.template_id ?? index}
+            href={p.agentTemplateDetail(inheritedTemplates[index]?.template.template_id ?? "")}
+            className="rounded-sm text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {part.value}
+          </AppLink>
+        ) : (
+          part.value
+        ),
+      )}
+      {suffix}
+    </p>
   );
 }
 

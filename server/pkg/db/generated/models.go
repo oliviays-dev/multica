@@ -229,6 +229,11 @@ type AgentTemplate struct {
 	CreatedBy              pgtype.UUID        `json:"created_by"`
 	CreatedAt              pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+	ConversationStarters   []byte             `json:"conversation_starters"`
+	SkillIds               []string           `json:"skill_ids"`
+	PermissionScope        string             `json:"permission_scope"`
+	MemberIds              []string           `json:"member_ids"`
+	IsSystem               bool               `json:"is_system"`
 }
 
 type AgentTemplateInheritance struct {
@@ -1878,6 +1883,15 @@ type Project struct {
 	FolderID       pgtype.UUID        `json:"folder_id"`
 }
 
+type ProjectAgentMember struct {
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	ProjectID   pgtype.UUID        `json:"project_id"`
+	AgentID     pgtype.UUID        `json:"agent_id"`
+	AddedByType string             `json:"added_by_type"`
+	AddedByID   pgtype.UUID        `json:"added_by_id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
 type ProjectDecision struct {
 	ID              pgtype.UUID        `json:"id"`
 	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
@@ -2457,6 +2471,22 @@ type WeixinLoginSession struct {
 	LeaseExpiresAt  pgtype.Timestamptz `json:"lease_expires_at"`
 	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+type Workbench struct {
+	ID              pgtype.UUID        `json:"id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	UserID          pgtype.UUID        `json:"user_id"`
+	Title           string             `json:"title"`
+	Description     pgtype.Text        `json:"description"`
+	Icon            pgtype.Text        `json:"icon"`
+	Source          string             `json:"source"`
+	TemplateID      pgtype.UUID        `json:"template_id"`
+	TemplateVersion pgtype.Text        `json:"template_version"`
+	Definition      []byte             `json:"definition"`
+	ActiveScope     []byte             `json:"active_scope"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
 
 type Workspace struct {

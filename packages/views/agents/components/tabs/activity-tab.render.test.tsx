@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
@@ -37,13 +37,14 @@ const agentTasksRef = vi.hoisted(() => ({
   current: (_before?: string) => new Promise<unknown>(() => {}),
 }));
 const activityRef = vi.hoisted(() => ({ current: [] as AgentActivityBucket[] }));
+const snapshotRef = vi.hoisted(() => ({ current: [] as AgentTask[] }));
 vi.mock("@multica/core/agents", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@multica/core/agents")>();
   return {
     ...actual,
     agentTaskSnapshotOptions: () => ({
       queryKey: ["snapshot"],
-      queryFn: () => Promise.resolve([]),
+      queryFn: () => Promise.resolve(snapshotRef.current),
     }),
     agentTasksOptions: () => ({
       queryKey: ["agent-tasks"],
@@ -60,7 +61,11 @@ vi.mock("@multica/core/agents", async (importOriginal) => {
   };
 });
 
-import { AgentPerformanceSummary, AgentWorkSections } from "./activity-tab";
+import {
+  AgentPerformanceSummary,
+  AgentWorkSections,
+  AgentWorkTaskList,
+} from "./activity-tab";
 
 const baseAgent = {
   id: "agent-1",
@@ -108,7 +113,87 @@ function renderTab(performance = false, onViewAll = vi.fn()) {
 beforeEach(() => {
   agentTasksRef.current = () => new Promise<unknown>(() => {});
   activityRef.current = [];
+  snapshotRef.current = [];
   vi.mocked(api.getIssue).mockClear();
+});
+
+function renderTaskList() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const navigation: NavigationAdapter = {
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    pathname: "/acme/agents/agent-1",
+    searchParams: new URLSearchParams(),
+    hash: "",
+    getShareableUrl: (path) => path,
+  };
+  return render(
+    <I18nProvider locale="en" resources={TEST_RESOURCES}>
+      <NavigationProvider value={navigation}>
+        <QueryClientProvider client={queryClient}>
+          <WorkspaceSlugProvider slug="acme">
+            <AgentWorkTaskList agent={baseAgent} />
+          </WorkspaceSlugProvider>
+        </QueryClientProvider>
+      </NavigationProvider>
+    </I18nProvider>,
+  );
+}
+
+describe("AgentWorkTaskList", () => {
+  it("orders the execution queue by state and excludes chat tasks", async () => {
+    snapshotRef.current = [
+      { id: "queued", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "queued", created_at: "2026-01-01T00:00:00Z" },
+      { id: "running", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "running", created_at: "2026-01-02T00:00:00Z" },
+      { id: "chat-active", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "running", chat_session_id: "chat-1", created_at: "2026-01-03T00:00:00Z" },
+    ] as AgentTask[];
+    renderTaskList();
+    expect(await screen.findByTestId("task-running")).toBeInTheDocument();
+    const queue = screen.getByText("Execution queue").parentElement!.parentElement!;
+    const ids = [...queue.querySelectorAll("[data-testid^='task-slot-']")].map((row) => row.getAttribute("data-testid"));
+    expect(ids).toEqual(["task-slot-running", "task-slot-queued"]);
+  });
+
+  it("links queued and finished issue work to issue detail", async () => {
+    snapshotRef.current = [
+      { id: "active", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-active", status: "running", created_at: "2026-01-02T00:00:00Z" },
+    ] as AgentTask[];
+    agentTasksRef.current = () => Promise.resolve({
+      tasks: [
+        { id: "done", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-done", status: "completed", completed_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z" },
+      ],
+      nextCursor: null,
+    } as unknown as { tasks: AgentTask[]; nextCursor: null });
+    renderTaskList();
+
+    const openLinks = await screen.findAllByRole("link", { name: "Open task" });
+    expect(openLinks).toHaveLength(2);
+    expect(openLinks.map((link) => link.getAttribute("href"))).toEqual([
+      "/acme/issues/issue-active",
+      "/acme/issues/issue-done",
+    ]);
+  });
+
+  it("groups terminal team work by outcome and excludes chat sessions", async () => {
+    agentTasksRef.current = () => Promise.resolve({
+      tasks: [
+        { id: "done", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "completed", completed_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z" },
+        { id: "failed", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "failed", completed_at: "2026-01-02T00:00:00Z", created_at: "2026-01-02T00:00:00Z" },
+        { id: "chat-done", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "", status: "completed", chat_session_id: "chat-1", completed_at: "2026-01-03T00:00:00Z", created_at: "2026-01-03T00:00:00Z" },
+      ],
+      nextCursor: null,
+    } as unknown as { tasks: AgentTask[]; nextCursor: null });
+    renderTaskList();
+    expect(await screen.findByTestId("task-failed")).toBeInTheDocument();
+    const failedGroup = screen.getByTestId("task-failed").closest("section");
+    const doneGroup = screen.getByTestId("task-done").closest("section");
+    expect(within(failedGroup!).getByRole("heading")).toHaveTextContent("Failed");
+    expect(within(doneGroup!).getByRole("heading")).toHaveTextContent("Succeeded");
+    expect(screen.queryByTestId("task-chat-done")).not.toBeInTheDocument();
+  });
 });
 
 describe("agent outcome presentation", () => {

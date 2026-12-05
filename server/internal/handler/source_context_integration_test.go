@@ -54,6 +54,45 @@ func TestCommentSubIssueRejectsNULOnlyTitle(t *testing.T) {
 	}
 }
 
+func TestCommentSubIssueCreatesBlockedByAtomically(t *testing.T) {
+	if testHandler == nil || testPool == nil {
+		t.Skip("database not available")
+	}
+	ctx := context.Background()
+	prerequisiteID := dbfx.Issue(t, "prerequisite")
+	sourceID := dbfx.Issue(t, "source issue")
+	commentID := dbfx.Comment(t, sourceID, "source comment")
+
+	var preview sourceContextPreviewResponse
+	testutil.Call(t, testHandler.PreviewCommentSubIssue, withURLParam(newRequest(http.MethodGet,
+		"/api/comments/"+commentID+"/sub-issue-preview", nil), "commentId", commentID)).Want(http.StatusOK).JSON(&preview)
+
+	var response struct {
+		ID string `json:"id"`
+	}
+	testutil.Call(t, testHandler.CreateCommentSubIssue, withURLParam(newRequest(http.MethodPost,
+		"/api/comments/"+commentID+"/sub-issues", map[string]any{
+			"mode": "manual", "capture_token": preview.CaptureToken,
+			"issue": map[string]any{
+				"title": "blocked sub-issue", "status": "todo", "priority": "none",
+				"blocked_by": []string{prerequisiteID},
+			},
+		}), "commentId", commentID)).Want(http.StatusCreated).JSON(&response)
+	t.Cleanup(func() {
+		testPool.Exec(ctx, `DELETE FROM issue_source_context WHERE issue_id = $1`, response.ID)
+		testPool.Exec(ctx, `DELETE FROM issue WHERE id = $1`, response.ID)
+	})
+
+	var count int
+	if err := testPool.QueryRow(ctx, `SELECT count(*) FROM issue_blocker WHERE issue_id = $1 AND blocker_issue_id = $2`,
+		response.ID, prerequisiteID).Scan(&count); err != nil {
+		t.Fatalf("query blocker edge: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("blocker edge count = %d, want 1", count)
+	}
+}
+
 func TestCommentSourceContextLifecycle(t *testing.T) {
 	if testHandler == nil || testPool == nil {
 		t.Skip("database not available")

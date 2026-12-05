@@ -9,6 +9,7 @@ import type auth from "../locales/en/auth.json";
 import type settings from "../locales/en/settings.json";
 import type issues from "../locales/en/issues.json";
 import type agents from "../locales/en/agents.json";
+import type agentTemplates from "../locales/en/agent-templates.json";
 import type editor from "../locales/en/editor.json";
 import type onboarding from "../locales/en/onboarding.json";
 import type invite from "../locales/en/invite.json";
@@ -28,6 +29,7 @@ import type layout from "../locales/en/layout.json";
 import type usage from "../locales/en/usage.json";
 import type squads from "../locales/en/squads.json";
 import type billing from "../locales/en/billing.json";
+import type workbench from "../locales/en/workbench.json";
 
 // Module augmentation enables i18next v26 selector API across the monorepo:
 // `t($ => $.signin.title)` resolves to the value in en/auth.json.
@@ -51,6 +53,7 @@ declare global {
     settings: typeof settings;
     issues: typeof issues;
     agents: typeof agents;
+    "agent-templates": typeof agentTemplates;
     editor: typeof editor;
     onboarding: typeof onboarding;
     invite: typeof invite;
@@ -70,6 +73,7 @@ declare global {
     usage: typeof usage;
     squads: typeof squads;
     billing: typeof billing;
+    workbench: typeof workbench;
   }
 }
 

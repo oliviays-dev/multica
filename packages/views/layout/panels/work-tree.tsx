@@ -7,6 +7,7 @@ import {
   PointerSensor,
   closestCenter,
   pointerWithin,
+  useDndContext,
   useDroppable,
   useSensor,
   useSensors,
@@ -25,8 +26,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
+import { toast } from "sonner";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueKeys, issueTableFacetsOptions, sidebarIssuesOptions } from "@multica/core/issues/queries";
+import { useUpdateIssue } from "@multica/core/issues/mutations";
 import { filterDependencyState, statusCatalogSource } from "@multica/core/issues/surface/filter-dependency";
 import {
   NO_PROJECT_FACET_KEY,
@@ -71,7 +74,14 @@ import { shouldOpenRowMenu, useRowMenu } from "../../common/point-menu";
 import { CollectionRowContext } from "../collection-list/row-context";
 import { useDragClickGuard } from "../use-drag-click-guard";
 import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sidebar-settings";
-import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
+import {
+  PrivateProjectLock,
+  SIDEBAR_ISSUE_DRAG_TYPE,
+  SIDEBAR_ROW_DRAGGING_CLASS,
+  SidebarIssueList,
+  TreeRow,
+  TreeToggleRow,
+} from "./sidebar-tree";
 
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 
@@ -203,6 +213,7 @@ export function ProjectsSection({
   const locate = useSidebarTreeStore((s) => s.locate);
   const { projectSettings, issueSettings, projectOrder } = useSidebarProjectPrefs(wsId);
   const updatePrefs = useUpdateSidebarProjectPrefs(wsId);
+  const { mutateAsync: updateIssue } = useUpdateIssue();
   const folders = useProjectFolders(wsId);
   const foldersExtension = getProjectFoldersExtension();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -231,6 +242,23 @@ export function ProjectsSection({
   }, [locate, rows, setExpanded]);
 
   const { canFile, moveProject } = folders;
+  const noProjectLabel = t(($) => $.panels.work.no_project);
+
+  const moveIssue = useCallback(
+    (issue: Issue, projectId: string | null, projectLabel: string) => {
+      if (issue.project_id === projectId) return;
+      updateIssue({ id: issue.id, project_id: projectId }).then(
+        () => toast.success(t(($) => $.panels.work.issue_moved, { identifier: issue.identifier, project: projectLabel })),
+        (err: unknown) =>
+          toast.error(
+            err instanceof Error && err.message
+              ? err.message
+              : t(($) => $.panels.work.issue_move_failed),
+          ),
+      );
+    },
+    [t, updateIssue],
+  );
 
   const onDragEnd = useCallback(
     ({ active, over }: DragEndEvent) => {
@@ -238,6 +266,17 @@ export function ProjectsSection({
       if (!over) return;
       const activeId = String(active.id);
       const overId = String(over.id);
+      if (active.data?.current?.type === SIDEBAR_ISSUE_DRAG_TYPE) {
+        const issue = active.data.current.issue as Issue;
+        const target =
+          overId === NO_PROJECT_ORDER_ID
+            ? { id: null, label: noProjectLabel }
+            : placement.get(overId)?.kind === "project"
+              ? { id: overId, label: projects.find((project) => project.id === overId)?.title ?? "" }
+              : null;
+        if (target) moveIssue(issue, target.id, target.label);
+        return;
+      }
       const from = placement.get(activeId);
       if (!from) return;
       if (overId.startsWith(FOLDER_DROP_PREFIX)) {
@@ -277,7 +316,7 @@ export function ProjectsSection({
         projectSettings: { ordering: "manual" },
       });
     },
-    [rows, topIds, placement, projectOrder, releaseClickGuard, updatePrefs, canFile, moveProject],
+    [rows, topIds, placement, projectOrder, releaseClickGuard, updatePrefs, canFile, moveProject, moveIssue, noProjectLabel, projects],
   );
 
   const renderProject = (project: Project) => (
@@ -437,9 +476,10 @@ type FolderRow = Extract<SidebarProjectRow<Project>, { kind: "folder" }>;
  * A project held over a folder row files into that folder, when filing is
  * allowed. Otherwise rows
  * sort among their neighbours, and a project dropped among another list's
- * rows moves to that list. Folders and "No project" stay at the top level,
- * and a project sorts within its own folder without its folder row in the
- * way.
+ * rows moves to that list. A task is pulled toward the nearest project-like
+ * row instead of sorting there. Folders and "No project" stay at the top
+ * level, and a project sorts within its own folder without its folder row in
+ * the way.
  */
 const projectCollisionDetection = (
   placement: ReadonlyMap<string, ProjectRowPlace>,
@@ -447,6 +487,15 @@ const projectCollisionDetection = (
 ): CollisionDetection => (args) => {
   const from = placement.get(String(args.active.id));
   const isProject = from?.kind === "project";
+  if (args.active.data?.current?.type === SIDEBAR_ISSUE_DRAG_TYPE) {
+    return closestCenter({
+      ...args,
+      droppableContainers: args.droppableContainers.filter(
+        (container) =>
+          String(container.id) === NO_PROJECT_ORDER_ID || placement.get(String(container.id))?.kind === "project",
+      ),
+    });
+  }
   if (isProject && canFile) {
     const into = pointerWithin({
       ...args,
@@ -510,7 +559,7 @@ function ProjectFolderTreeItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && SORTABLE_ROW_DRAGGING_CLASS)}
+      className={cn(isDragging && SIDEBAR_ROW_DRAGGING_CLASS)}
     >
       <TreeToggleRow
         ref={rowRef}
@@ -567,9 +616,6 @@ function ProjectFolderTreeItem({
   );
 }
 
-const SORTABLE_ROW_DRAGGING_CLASS =
-  "relative z-20 rounded-lg bg-surface-raised shadow-[var(--menu-shadow)] ring-1 ring-surface-border";
-
 /**
  * Issues outside every project, listed like a project's. No page shows them,
  * so the row only expands.
@@ -608,15 +654,17 @@ function NoProjectTreeItem({
       data.facets[0]?.values.find((value) => value.key === NO_PROJECT_FACET_KEY)?.count ?? 0,
   });
   const label = t(($) => $.panels.work.no_project);
-  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } = useSortable({
     id: NO_PROJECT_ORDER_ID,
   });
+  const { active: dragActive } = useDndContext();
+  const isIssueTarget = isOver && dragActive?.data.current?.type === SIDEBAR_ISSUE_DRAG_TYPE;
 
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && SORTABLE_ROW_DRAGGING_CLASS)}
+      className={cn(isDragging && SIDEBAR_ROW_DRAGGING_CLASS)}
     >
       <TreeToggleRow
         ref={rowRef}
@@ -629,6 +677,7 @@ function NoProjectTreeItem({
         onExpandedChange={setExpanded}
         listId={listId}
         onPrefetch={prefetch}
+        className={cn(isIssueTarget && "bg-nav-item-hover text-nav-item-hover-foreground ring-1 ring-surface-border")}
         trailing={
           <span className="relative flex h-5 min-w-5 items-center justify-end">
             {showCount && (
@@ -661,6 +710,7 @@ function NoProjectTreeItem({
           activeIssueId={activeIssueId}
           openIssueId={openIssueId}
           ownsOpen={(issue) => !issue.project_id}
+          draggable
           onCollapse={() => {
             setExpanded(false);
             rowRef.current?.focus();
@@ -707,7 +757,11 @@ function ProjectTreeItem({
     : projectSidebarRequest(project.id, issueSettings, statusCatalog.statuses, userId);
   const prefetch = usePrefetch(wsId, source, params);
 
-  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: project.id });
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } = useSortable({
+    id: project.id,
+  });
+  const { active: dragActive } = useDndContext();
+  const isIssueTarget = isOver && dragActive?.data.current?.type === SIDEBAR_ISSUE_DRAG_TYPE;
   // Right-click opens the projects page's row menu at the cursor. It mounts on
   // the first right-click, so idle rows hold no menu or its queries.
   const rowMenu = useRowMenu();
@@ -720,12 +774,13 @@ function ProjectTreeItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && SORTABLE_ROW_DRAGGING_CLASS)}
+      className={cn(isDragging && SIDEBAR_ROW_DRAGGING_CLASS)}
     >
       <TreeRow
         ref={linkRef}
         rowRef={setActivatorNodeRef}
         {...listeners}
+        className={cn(isIssueTarget && "bg-nav-item-hover text-nav-item-hover-foreground ring-1 ring-surface-border")}
         href={p.projectDetail(project.id)}
         label={project.title}
         icon={
@@ -792,6 +847,7 @@ function ProjectTreeItem({
           activeIssueId={activeIssueId}
           openIssueId={openIssueId}
           ownsOpen={(issue) => issue.project_id === project.id}
+          draggable
           onCollapse={() => {
             setExpanded(false);
             linkRef.current?.focus();

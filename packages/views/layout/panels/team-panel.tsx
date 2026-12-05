@@ -1,36 +1,43 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, BarChart3, BookOpenText, Bot, MessageSquare, Monitor, Plug, Plus, User, UserPlus, Users } from "@multica/ui/icons";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUpRight, Bot, MessageSquare, Plus, User, UserPlus } from "@multica/ui/icons";
 import { DropdownMenuItem } from "@multica/ui/components/ui/dropdown-menu";
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "@multica/ui/components/common/actor-avatar";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { agentTaskSnapshotOptions, type AgentPresenceDetail } from "@multica/core/agents";
-import { useAgentsViewStore } from "@multica/core/agents/stores";
+import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
 import { useChatStore } from "@multica/core/chat";
-import { appsOverviewOptions } from "@multica/core/connected-apps";
+import { useModalStore } from "@multica/core/modals";
 import { canAssignAgentToIssue } from "@multica/core/permissions";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-store";
 import { useCurrentWorkspace, useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
-import { memberListOptions, skillListOptions, squadListOptions } from "@multica/core/workspace/queries";
+import {
+  agentTemplatesOptions,
+  SYSTEM_AGENT_TEMPLATE_ROLE_KEYS,
+  type AgentTemplate,
+} from "@multica/core/agents/templates";
+import {
+  memberListOptions,
+  squadListOptions,
+  workspaceKeys,
+} from "@multica/core/workspace/queries";
 import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import type { Agent, AgentTask, Squad } from "@multica/core/types";
-import { useNavigation } from "../../navigation";
+import { AppLink, useNavigation } from "../../navigation";
 import { isFloatingChatRouteSuppressed } from "../../chat/floating-chat-visibility";
 import { AgentRowActions } from "../../agents/components/agent-row-actions";
 import { shouldOpenRowMenu, useRowMenu } from "../../common/point-menu";
 import { CollectionRowContext } from "../collection-list/row-context";
+import { TreeRow } from "./sidebar-tree";
 import { availabilityConfig } from "../../agents/presence";
 import { useLocale, useT } from "../../i18n";
-import { buildAppDirectory } from "../../apps/lib/directory";
-import { useComposioAvailable } from "../../common/use-composio-available";
-import { useViewerAppsOverview } from "../../common/use-viewer-apps-overview";
-import { buildRuntimeMachines, runtimeMachineCounts } from "../../runtimes/components/runtime-machines";
+import { useAgentsViewStore } from "@multica/core/agents/stores";
 import {
   PanelBody,
   PanelCount,
@@ -45,7 +52,6 @@ import {
 import { useTeamAgentStatus } from "./team-status";
 
 const EMPTY_TASKS: AgentTask[] = [];
-const MEMBER_AVATAR_LIMIT = 4;
 const AGENT_PREVIEW_LIMIT = 5;
 
 function AgentStatusSection({
@@ -135,6 +141,7 @@ function AgentPanelLink({
   canManage,
   canChat,
   currentIssue,
+  className = undefined,
 }: {
   agent: Agent;
   detail: AgentPresenceDetail | undefined;
@@ -144,6 +151,7 @@ function AgentPanelLink({
   canChat: boolean;
   /** The issue the agent is working on, when it works on exactly one. */
   currentIssue?: { id: string; identifier: string } | null;
+  className?: string | undefined;
 }) {
   const { t } = useT("layout");
   const { t: tChat } = useT("chat");
@@ -184,10 +192,11 @@ function AgentPanelLink({
   );
   return (
     <PanelLink
-      href={p.agentDetail(agent.id)}
+      href={`${p.agentDetail(agent.id)}?mode=work`}
       label={agent.name}
       active={active}
       icon={<AgentAvatar agent={agent} detail={detail} />}
+      className={className}
       description={description}
       onContextMenu={(event) => {
         if (shouldOpenRowMenu(event)) rowMenu.openAtPointer(event);
@@ -305,42 +314,146 @@ function WorkingSquadRow({
   );
 }
 
-/** The Apps link, counting the apps that need someone to act. */
-function AppsPanelLink({ wsId }: { wsId: string }) {
+/** Named squad members shown under an expanded squad row. */
+function SquadMembersRow({
+  squad,
+  agents,
+  members,
+  currentUserId,
+}: {
+  squad: Squad;
+  agents: Agent[];
+  members: { user_id: string; name: string; avatar_url: string | null }[];
+  currentUserId: string | null;
+}) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
   const { pathname } = useNavigation();
-  const viewerId = useAuthStore((s) => s.user?.id ?? null);
-  const { data } = useQuery({ ...appsOverviewOptions(wsId), enabled: !!wsId });
-  const overview = useViewerAppsOverview(wsId, data);
-  const attention = useMemo(() => {
-    if (!overview) return 0;
-    return buildAppDirectory({ overview, catalog: [], viewerId }).attention.length;
-  }, [overview, viewerId]);
+  const listId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const squadMembers = squad.member_preview ?? [];
+
+  const memberById = useMemo(
+    () => new Map(members.map((member) => [member.user_id, member] as const)),
+    [members],
+  );
+  const agentById = useMemo(
+    () => new Map(agents.map((agent) => [agent.id, agent] as const)),
+    [agents],
+  );
+
   return (
-    <PanelLink
-      href={p.apps()}
-      icon={<Plug />}
-      label={t(($) => $.nav.apps)}
-      active={isPathWithin(pathname, p.apps())}
-      trailing={<PanelCount value={attention} />}
-    />
+    <Fragment key={squad.id}>
+      <li>
+        <TreeRow
+          href={p.squadDetail(squad.id)}
+          label={squad.name}
+          active={pathname === p.squadDetail(squad.id)}
+          icon={
+            <span className="flex size-4 items-center justify-center">
+              <ActorAvatar
+                name={squad.name}
+                initials={squad.name.slice(0, 2).toUpperCase()}
+                avatarUrl={resolvePublicFileUrl(squad.avatar_url)}
+                isSquad
+                size="xs"
+              />
+            </span>
+          }
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          listId={listId}
+          toggleLabel={t(($) => $.panels.team.toggle_squad_members, { name: squad.name })}
+          trailing={<PanelCount value={squad.member_count ?? squadMembers.length} />}
+        />
+      </li>
+      {expanded && squadMembers.map((member) => {
+            const isAgent = member.member_type === "agent";
+            const actor = isAgent ? agentById.get(member.member_id) : memberById.get(member.member_id);
+            const actorAgent = isAgent ? agentById.get(member.member_id) : null;
+            const name = actor?.name ?? member.member_id.slice(0, 8);
+            const isLeader = member.role === "leader" || member.member_id === squad.leader_id;
+            const ownerMember = actorAgent?.owner_id ? memberById.get(actorAgent.owner_id) : null;
+            const ownerLabel = !actorAgent
+              ? null
+              : ownerMember?.user_id === currentUserId
+                ? t(($) => $.panels.team.badge_owner_me)
+                : ownerMember?.name
+                  ? t(($) => $.panels.team.badge_owner, { name: ownerMember.name })
+                  : null;
+            const isViewer = member.member_id === currentUserId;
+            const baseLabel = isAgent ? `${name}·AI` : name;
+            const badges = [
+              ...(ownerLabel ? [ownerLabel] : []),
+              ...(!isAgent && isViewer ? [t(($) => $.panels.team.badge_me)] : []),
+            ];
+            const label = badges.length
+              ? `${baseLabel} (${badges.join(" · ")})`
+              : baseLabel;
+            const href = isAgent ? `${p.agentDetail(member.member_id)}?mode=work` : p.memberDetail(member.member_id);
+            const avatarUrl = isAgent
+              ? agentById.get(member.member_id)?.avatar_url
+              : memberById.get(member.member_id)?.avatar_url;
+            return (
+              <PanelLink
+                key={`${member.member_type}:${member.member_id}`}
+                href={href}
+                label={label}
+                active={pathname === href}
+                description={member.role || null}
+                icon={
+                  isLeader ? (
+                    <span
+                      data-leader-avatar="true"
+                      className="inline-flex rounded-full bg-[linear-gradient(135deg,#6366f1,#a855f7,#ec4899,#f97316)] p-[2px]"
+                    >
+                      <ActorAvatar
+                        name={name}
+                        initials={name.charAt(0).toUpperCase()}
+                        avatarUrl={resolvePublicFileUrl(avatarUrl)}
+                        isAgent={isAgent}
+                        size="xs"
+                      />
+                    </span>
+                  ) : (
+                    <ActorAvatar
+                      name={name}
+                      initials={name.charAt(0).toUpperCase()}
+                      avatarUrl={resolvePublicFileUrl(avatarUrl)}
+                      isAgent={isAgent}
+                      size="xs"
+                    />
+                  )
+                }
+                className="ml-5 min-h-[26px] px-2 py-[3px] text-label"
+              />
+            );
+      })}
+    </Fragment>
   );
 }
 
+/** The workspace's human members were removed from the group; squads now own
+ *  the member tree so a large workspace does not flatten everyone into it. */
 export function TeamPanel() {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
   const { pathname, push } = useNavigation();
   const wsId = useCurrentWorkspace()?.id ?? "";
   const userId = useAuthStore((s) => s.user?.id);
-  const agentsScope = useAgentsViewStore((s) => s.scope);
   const setAgentsScope = useAgentsViewStore((s) => s.setScope);
+  const agentsScope = useAgentsViewStore((s) => s.scope);
+  const queryClient = useQueryClient();
   const { agents, stuck, working, byAgent } = useTeamAgentStatus(wsId || undefined);
   const workingCollapsed = useSidebarTreeStore((s) => s.workingCollapsed);
   const setWorkingCollapsed = useSidebarTreeStore((s) => s.setWorkingCollapsed);
   const needsAttentionCollapsed = useSidebarTreeStore((s) => s.needsAttentionCollapsed);
   const setNeedsAttentionCollapsed = useSidebarTreeStore((s) => s.setNeedsAttentionCollapsed);
+  const [squadsCollapsed, setSquadsCollapsed] = useState(true);
+  const [myBotsExpanded, setMyBotsExpanded] = useState(true);
+  const [genericBotsExpanded, setGenericBotsExpanded] = useState(true);
+  const myBotsListId = useId();
+  const genericBotsListId = useId();
 
   const { data: snapshot = EMPTY_TASKS } = useQuery({
     ...agentTaskSnapshotOptions(wsId),
@@ -364,7 +477,18 @@ export function TeamPanel() {
     () => new Map(agents.map((agent) => [agent.id, agent.name] as const)),
     [agents],
   );
-
+  const myAgents = useMemo(
+    () =>
+      userId
+        ? agents.filter(
+            (agent) =>
+              agent.owner_id === userId &&
+              !agent.archived_at &&
+              !(agent.system_key ?? "").startsWith("generic_agent:"),
+          )
+        : [],
+    [agents, userId],
+  );
   // Collapse running tasks belonging to a live Squad into a single Squad entry
   // in "Working now". Agents whose running work is entirely inside squads are
   // folded into those squad rows; agents with standalone running tasks remain
@@ -406,26 +530,80 @@ export function TeamPanel() {
     };
   }, [snapshot, liveSquadById, working]);
   const { data: members = [] } = useQuery({ ...memberListOptions(wsId), enabled: !!wsId });
-  const { data: skills = [] } = useQuery({ ...skillListOptions(wsId), enabled: !!wsId });
   const { data: runtimes = [] } = useQuery({ ...runtimeListOptions(wsId), enabled: !!wsId });
-  const appsAvailable = useComposioAvailable();
-  const machineCounts = useMemo(() => {
-    const machines = buildRuntimeMachines(runtimes, { now: Date.now() }).filter(
-      (machine) => !machine.runtimes.every((runtime) => runtime.provider === "qoder_cloud"),
+  const { data: agentTemplates } = useQuery(agentTemplatesOptions(wsId));
+  const mineCount = myAgents.length;
+  const genericAgents = useMemo(() => {
+    const byRole = new Map(
+      (agentTemplates?.templates ?? [])
+        .filter((template) => template.is_system && template.status === "active")
+        .map((template) => [template.role_key, template]),
     );
-    return runtimeMachineCounts(machines);
-  }, [runtimes]);
-
-  const mineCount = userId ? agents.filter((agent) => agent.owner_id === userId).length : 0;
+    const labels = {
+      system_project_manager: t(($) => $.panels.team.generic_project_manager),
+      system_data_analyst: t(($) => $.panels.team.generic_data_analyst),
+      system_meeting_host: t(($) => $.panels.team.generic_meeting_host),
+      system_project_memory: t(($) => $.panels.team.generic_project_memory),
+    } as Record<(typeof SYSTEM_AGENT_TEMPLATE_ROLE_KEYS)[number], string>;
+    return SYSTEM_AGENT_TEMPLATE_ROLE_KEYS.map(
+      (roleKey: (typeof SYSTEM_AGENT_TEMPLATE_ROLE_KEYS)[number]) => ({
+        roleKey,
+        label: labels[roleKey],
+        template: byRole.get(roleKey),
+      }),
+    ).filter(
+      (
+        item,
+      ): item is {
+        roleKey: typeof SYSTEM_AGENT_TEMPLATE_ROLE_KEYS[number];
+        label: string;
+        template: AgentTemplate;
+      } => Boolean(item.template),
+    );
+  }, [agentTemplates, t]);
+  const defaultRuntime =
+    runtimes.find((runtime) => runtime.status === "online") ?? runtimes[0] ?? null;
+  const hasRuntime = runtimes.length > 0;
+  const provisionGenericAgents = useMutation({
+    mutationFn: async (templates: AgentTemplate[]) => {
+      if (!defaultRuntime) throw new Error("runtime required");
+      const results = await Promise.allSettled(
+        templates.map((template) =>
+          api.createGenericAgent({
+            template_id: template.id,
+            runtime_id: defaultRuntime.id,
+          }),
+        ),
+      );
+      const firstFailure = results.find((result) => result.status === "rejected");
+      if (firstFailure) throw firstFailure.reason;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: workspaceKeys.agents(wsId) });
+    },
+  });
+  const agentForTemplate = useCallback(
+    (templateId: string) =>
+      agents.find((agent) => agent.system_key === `generic_agent:${templateId}`) ?? null,
+    [agents],
+  );
+  useEffect(() => {
+    if (!hasRuntime || provisionGenericAgents.isPending) return;
+    const missing = genericAgents.filter((item) => !agentForTemplate(item.template.id));
+    if (missing.length === 0) return;
+    void provisionGenericAgents
+      .mutateAsync(missing.map((item) => item.template))
+      .catch(() => {
+        // Disabled rows remain visible; another runtime/template event retries.
+      });
+  }, [agentForTemplate, defaultRuntime, genericAgents, hasRuntime, provisionGenericAgents]);
+  const onAgents = pathname === p.agents();
   const myRole = members.find((member) => member.user_id === userId)?.role;
   const isAdmin = myRole === "owner" || myRole === "admin";
   const canInvite = isAdmin;
   const canManageAgent = (agent: Agent) => isAdmin || (!!userId && agent.owner_id === userId);
   const canChatWith = (agent: Agent) =>
     !agent.archived_at && canAssignAgentToIssue(agent, { userId: userId ?? null, role: myRole ?? null }).allowed;
-  const onAgents = pathname === p.agents();
-  // Member pages live under /members/:id; the list itself is a Settings tab.
-  const membersRoot = p.memberDetail("").replace(/\/$/, "");
 
   return (
     <>
@@ -541,92 +719,151 @@ export function TeamPanel() {
           )
         )}
 
-        <PanelSection label={t(($) => $.nav.agents)}>
+        <PanelSection
+          label={t(($) => $.nav.agents)}
+          onLabelClick={() => {
+            setAgentsScope("all");
+            if (!onAgents) push(p.agents());
+          }}
+          action={
+            <IconButton
+              label={t(($) => $.panels.team.new_agent)}
+              tooltipSide="bottom"
+              className="text-muted-foreground"
+              onClick={() => push(p.newAgent())}
+            >
+              <Plus />
+            </IconButton>
+          }
+        >
           <PanelList>
-            <PanelLink
+            <TreeRow
               href={p.agents()}
-              icon={<Bot />}
-              label={t(($) => $.panels.team.all_agents)}
-              active={onAgents && agentsScope === "all"}
-              trailing={<PanelCount value={agents.length} />}
-              onNavigate={() => setAgentsScope("all")}
-            />
-            <PanelLink
-              href={p.agents()}
-              icon={<User />}
               label={t(($) => $.panels.team.my_agents)}
               active={onAgents && agentsScope === "mine"}
+              icon={<User />}
+              expanded={myBotsExpanded}
+              onExpandedChange={setMyBotsExpanded}
+              listId={myBotsListId}
+              toggleLabel={t(($) => $.panels.team.toggle_my_agents)}
               trailing={<PanelCount value={mineCount} />}
               onNavigate={() => setAgentsScope("mine")}
             />
+            {myBotsExpanded &&
+              myAgents.map((agent) => {
+                const href = p.agentDetail(agent.id);
+                return (
+                  <AgentPanelLink
+                    key={agent.id}
+                    agent={agent}
+                    detail={byAgent.get(agent.id)}
+                    active={isPathWithin(pathname, href)}
+                    canManage={canManageAgent(agent)}
+                    canChat={canChatWith(agent)}
+                    description={null}
+                    className="ml-5 min-h-[26px] px-2 py-[3px] text-label"
+                  />
+                );
+              })}
+            <TreeRow
+              href={p.agents()}
+              label={t(($) => $.panels.team.generic_agents)}
+              active={onAgents && agentsScope === "generic"}
+              icon={<Bot />}
+              expanded={genericBotsExpanded}
+              onExpandedChange={setGenericBotsExpanded}
+              listId={genericBotsListId}
+              toggleLabel={t(($) => $.panels.team.toggle_generic_agents)}
+              trailing={<PanelCount value={genericAgents.length} />}
+              onNavigate={() => setAgentsScope("generic")}
+            />
+            {genericBotsExpanded &&
+              genericAgents.map((item) => {
+                const actualAgent = agentForTemplate(item.template.id);
+                const rowClass =
+                  "ml-5 flex min-h-[26px] w-full items-center gap-2.5 rounded-nav-item px-2 py-[3px] text-left text-label transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
+                if (actualAgent) {
+                  return (
+                    <li key={item.template.id}>
+                      <AgentPanelLink
+                        agent={actualAgent}
+                        detail={byAgent.get(actualAgent.id)}
+                        active={isPathWithin(pathname, p.agentDetail(actualAgent.id))}
+                        canManage={canManageAgent(actualAgent)}
+                        canChat={canChatWith(actualAgent)}
+                        description={null}
+                        className="ml-5 min-h-[26px] px-2 py-[3px] text-label"
+                      />
+                    </li>
+                  );
+                }
+                return (
+                  <li key={item.template.id}>
+                    {hasRuntime && defaultRuntime ? (
+                      <AppLink
+                        href={`${p.newAgentManual()}?runtime=${encodeURIComponent(defaultRuntime.id)}&template=${encodeURIComponent(item.template.id)}&generic=1`}
+                        className={cn(
+                          rowClass,
+                          "text-nav-item hover:bg-nav-item-hover hover:text-nav-item-hover-foreground",
+                        )}
+                      >
+                        <ActorAvatar
+                          name={item.label}
+                          initials={item.label.charAt(0).toUpperCase()}
+                          isAgent
+                          size="md"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      </AppLink>
+                    ) : (
+                      <div
+                        aria-disabled="true"
+                        className={cn(rowClass, "cursor-not-allowed opacity-50")}
+                        title={t(($) => $.panels.team.generic_needs_runtime)}
+                      >
+                        <ActorAvatar
+                          name={item.label}
+                          initials={item.label.charAt(0).toUpperCase()}
+                          isAgent
+                          size="md"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
           </PanelList>
         </PanelSection>
 
-        <PanelSection label={t(($) => $.panels.team.squads_and_members)}>
+        <PanelSection
+          label={t(($) => $.panels.team.squads_and_members)}
+          collapsed={squadsCollapsed}
+          onCollapsedChange={setSquadsCollapsed}
+          action={
+            <IconButton
+              label={t(($) => $.panels.team.new_squad)}
+              tooltipSide="bottom"
+              className="text-muted-foreground"
+              onClick={() => useModalStore.getState().open("create-squad")}
+            >
+              <Plus />
+            </IconButton>
+          }
+        >
           <PanelList>
-            <PanelLink
-              href={p.squads()}
-              icon={<Users />}
-              label={t(($) => $.nav.squads)}
-              active={isPathWithin(pathname, p.squads())}
-              trailing={<PanelCount value={liveSquads.length} />}
-            />
-            <PanelLink
-              href={`${p.settings()}?tab=members`}
-              label={t(($) => $.panels.team.members, { count: members.length })}
-              active={isPathWithin(pathname, membersRoot)}
-              icon={
-                <span className="flex -space-x-1">
-                  {members.slice(0, MEMBER_AVATAR_LIMIT).map((member) => (
-                    <ActorAvatar
-                      key={member.user_id}
-                      name={member.name}
-                      initials={member.name.charAt(0).toUpperCase()}
-                      avatarUrl={resolvePublicFileUrl(member.avatar_url)}
-                      size="xs"
-                      className="ring-1 ring-page-canvas"
-                    />
-                  ))}
-                </span>
-              }
-            />
+            {liveSquads.map((squad) => (
+              <SquadMembersRow
+                key={squad.id}
+                squad={squad}
+                agents={agents}
+                members={members}
+                currentUserId={userId ?? null}
+              />
+            ))}
           </PanelList>
         </PanelSection>
 
-        <PanelSection label={t(($) => $.panels.team.resources)}>
-          <PanelList>
-            <PanelLink
-              href={p.skills()}
-              icon={<BookOpenText />}
-              label={t(($) => $.nav.skills)}
-              active={isPathWithin(pathname, p.skills())}
-              trailing={<PanelCount value={skills.length} />}
-            />
-            {appsAvailable && <AppsPanelLink wsId={wsId} />}
-            <PanelLink
-              href={p.runtimes()}
-              icon={<Monitor />}
-              label={t(($) => $.nav.runtimes)}
-              active={isPathWithin(pathname, p.runtimes())}
-              trailing={
-                machineCounts.all > 0 ? (
-                  <span className={cn(
-                    "shrink-0 text-caption",
-                    machineCounts.online > 0 ? "text-success" : "text-warning",
-                  )}>
-                    {t(($) => $.panels.team.runtimes_online, { count: machineCounts.online })}
-                  </span>
-                ) : undefined
-              }
-            />
-            <PanelLink
-              href={p.usage()}
-              icon={<BarChart3 />}
-              label={t(($) => $.nav.usage)}
-              active={isPathWithin(pathname, p.usage())}
-            />
-          </PanelList>
-        </PanelSection>
       </PanelBody>
     </>
   );

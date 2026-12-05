@@ -3,7 +3,8 @@
   "tab_usage": "用量",
   "header": {
     "timezone_and_updated": "{{tz}} · 更新於 {{time}}",
-    "refresh": "重新整理"
+    "refresh": "重新整理",
+    "custom_pricing": "設定"
   },
   "filter": {
     "project_label": "專案",

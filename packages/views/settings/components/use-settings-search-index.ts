@@ -390,11 +390,6 @@ export function useSettingsSearchIndex(
         title: t(($) => $[channel].section_title),
         description: t(($) => $[channel].page_description),
       })),
-      {
-        tab: "mcp",
-        title: t(($) => $.page.tabs.mcp),
-        description: t(($) => $.mcp.description),
-      },
     ];
     // Rows without an anchor describe a whole page: fold their copy into the
     // page entry so each page is indexed once, with its description.

@@ -8,6 +8,13 @@ import enSettings from "../../locales/en/settings.json";
 
 const mockUpdateWorkspace = vi.hoisted(() => vi.fn());
 const mockInvalidateQueries = vi.hoisted(() => vi.fn());
+const mockLinkOrganization = vi.hoisted(() => vi.fn());
+const organizationRef = vi.hoisted(() => ({
+  current: null as null | { organization: null | { id: string; name: string; slug: string }, can_manage: boolean },
+}));
+const manageableOrganizationsRef = vi.hoisted(() => ({
+  current: [] as Array<{ organization: { id: string; name: string; slug: string }, role: string }>,
+}));
 const mockToastSuccess = vi.hoisted(() => vi.fn());
 const workspaceRef = vi.hoisted(() => ({
   current: {
@@ -27,7 +34,16 @@ const membersRef = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: membersRef.current, isFetched: true }),
+  useQuery: (options: { queryKey: unknown[] }) => {
+    const key = options.queryKey;
+    if (key.includes("organization")) {
+      return { data: organizationRef.current, isFetched: true, isLoading: false };
+    }
+    if (key.includes("manageable")) {
+      return { data: manageableOrganizationsRef.current, isFetched: true, isLoading: false };
+    }
+    return { data: membersRef.current, isFetched: true };
+  },
   useQueryClient: () => ({
     setQueryData: vi.fn(),
     getQueryData: vi.fn(() => []),
@@ -48,6 +64,8 @@ vi.mock("@multica/core/platform", () => ({
 vi.mock("@multica/core/workspace/queries", () => ({
   memberListOptions: () => ({ queryKey: ["members"], queryFn: vi.fn() }),
   workspaceListOptions: () => ({ queryKey: ["workspaces"], queryFn: vi.fn() }),
+  workspaceOrganizationOptions: (workspaceId: string) => ({ queryKey: ["workspaces", workspaceId, "organization"] }),
+  manageableOrganizationsOptions: () => ({ queryKey: ["organizations", "manageable"] }),
   workspaceKeys: { list: () => ["workspaces"] },
 }));
 
@@ -58,6 +76,10 @@ vi.mock("@multica/core/issues/queries", () => ({
 vi.mock("@multica/core/workspace/mutations", () => ({
   useLeaveWorkspace: () => ({ mutateAsync: vi.fn() }),
   useDeleteWorkspace: () => ({ mutateAsync: vi.fn() }),
+  useLinkWorkspaceOrganization: () => ({
+    mutateAsync: mockLinkOrganization,
+    isPending: false,
+  }),
 }));
 
 vi.mock("@multica/core/api", () => ({
@@ -122,6 +144,17 @@ describe("WorkspaceTab — automatic updates", () => {
       repos: [],
     };
     membersRef.current = [{ user_id: "user-1", role: "owner", name: "Ada" }];
+    organizationRef.current = { organization: null, can_manage: false };
+    manageableOrganizationsRef.current = [
+      {
+        organization: { id: "org-1", name: "Existing Org", slug: "existing-org" },
+        role: "org_owner",
+      },
+    ];
+    mockLinkOrganization.mockResolvedValue({
+      organization: { id: "org-new", name: "New Org", slug: "new-org" },
+      can_manage: true,
+    });
     mockUpdateWorkspace.mockImplementation(
       async (_id: string, payload: Record<string, unknown>) => ({
         ...workspaceRef.current,
@@ -287,6 +320,39 @@ describe("WorkspaceTab — automatic updates", () => {
     render(<WorkspaceTab />, { wrapper: I18nWrapper });
 
     expect(screen.queryByTestId("private-projects") !== null).toBe(shown);
+  });
+
+  it("links an unmanaged organization by creating it from workspace settings", async () => {
+    const user = setupUser();
+    render(<WorkspaceTab />, { wrapper: I18nWrapper });
+
+    await user.type(screen.getByRole("textbox", { name: "Organization name" }), "New Org");
+    await user.click(screen.getByRole("button", { name: "Create and link" }));
+
+    await waitFor(() => expect(mockLinkOrganization).toHaveBeenCalledWith({ name: "New Org" }));
+    expect(mockToastSuccess).toHaveBeenCalledWith("Workspace linked to organization");
+  });
+
+  it("links an existing managed organization", async () => {
+    const user = setupUser();
+    render(<WorkspaceTab />, { wrapper: I18nWrapper });
+
+    await user.click(screen.getByRole("button", { name: "Link Existing Org" }));
+    await waitFor(() => expect(mockLinkOrganization).toHaveBeenCalledWith({
+      organization_id: "org-1",
+    }));
+  });
+
+  it("does not offer organization linking after the workspace is linked", () => {
+    organizationRef.current = {
+      organization: { id: "org-1", name: "Linked Org", slug: "linked-org" },
+      can_manage: true,
+    };
+    render(<WorkspaceTab />, { wrapper: I18nWrapper });
+
+    expect(screen.getByText("Linked Org")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Organization name" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Link Existing Org" })).toBeNull();
   });
 
   it("shows regular members the values read-only, with who to ask", () => {

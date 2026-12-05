@@ -1,5 +1,5 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -83,13 +83,16 @@ function makeSession(overrides: Partial<ChatSession> & Pick<ChatSession, "id">):
 }
 
 const agent = { id: "agent-1", name: "Alpha" } as unknown as Agent;
+const betaAgent = { id: "agent-2", name: "Beta" } as unknown as Agent;
+const gammaAgent = { id: "agent-3", name: "Gamma" } as unknown as Agent;
+const agents = [agent, betaAgent, gammaAgent];
 
 // Sessions are sorted by most-recent activity (updated_at) first, pinned first.
 // Give them descending timestamps so the rendered order is s1, s2, s3.
 const sessions: ChatSession[] = [
-  makeSession({ id: "s1", updated_at: "2026-07-08T03:00:00Z" }),
-  makeSession({ id: "s2", updated_at: "2026-07-08T02:00:00Z" }),
-  makeSession({ id: "s3", updated_at: "2026-07-08T01:00:00Z" }),
+  makeSession({ id: "s1", agent_id: "agent-1", updated_at: "2026-07-08T03:00:00Z" }),
+  makeSession({ id: "s2", agent_id: "agent-2", updated_at: "2026-07-08T02:00:00Z" }),
+  makeSession({ id: "s3", agent_id: "agent-3", updated_at: "2026-07-08T01:00:00Z" }),
 ];
 
 function renderList(
@@ -98,8 +101,20 @@ function renderList(
     onArchive = vi.fn(),
     onSelectSession = vi.fn(),
     onPrefetchSession = vi.fn(),
+    onNewSession,
+    groupBySubject = true,
+    sortByUpdated = false,
     renderedSessions = sessions,
-    renderedAgents = [agent],
+    renderedAgents = agents,
+  }: {
+    onArchive?: Mock<(session: ChatSession) => void>;
+    onSelectSession?: Mock<(session: ChatSession) => void>;
+    onPrefetchSession?: Mock<(sessionId: string) => void>;
+    onNewSession?: Mock<(agent: Agent) => void>;
+    groupBySubject?: boolean;
+    sortByUpdated?: boolean;
+    renderedSessions?: ChatSession[];
+    renderedAgents?: Agent[];
   } = {},
 ) {
   const makeUi = (list: ChatSession[], activeId: string | null) => (
@@ -112,6 +127,9 @@ function renderList(
           onSelectSession={onSelectSession}
           onArchive={onArchive}
           onPrefetchSession={onPrefetchSession}
+          onNewSession={onNewSession}
+          groupBySubject={groupBySubject}
+          sortByUpdated={sortByUpdated}
         />
       </I18nProvider>
     </VirtuosoMockContext.Provider>
@@ -131,7 +149,10 @@ const ARCHIVE_LABEL = enChat.list.archive;
 describe("ChatThreadList windowing", () => {
   it("mounts only a window of a long history without an archive footer", () => {
     renderList(null, {
-      renderedSessions: Array.from({ length: 200 }, (_, i) => makeSession({ id: `history-${i}` })),
+      renderedSessions: Array.from({ length: 200 }, (_, i) =>
+        makeSession({ id: `history-${i}`, agent_id: `agent-${i}` })),
+      renderedAgents: Array.from({ length: 200 }, (_, i) =>
+        ({ id: `agent-${i}`, name: `Agent ${i}` }) as unknown as Agent),
     });
     expect(screen.getByText("Chat history-0")).toBeInTheDocument();
     expect(screen.getAllByTestId("avatar-agent-1").length).toBeLessThan(30);
@@ -149,6 +170,62 @@ describe("ChatThreadList windowing", () => {
     expect(screen.getByText("Chat archived-0")).toBeInTheDocument();
     expect(screen.getAllByTestId("avatar-agent-1").length).toBeLessThan(30);
     expect(screen.queryByText("Chat archived-199")).not.toBeInTheDocument();
+  });
+});
+
+describe("ChatThreadList subject grouping", () => {
+  it("collapses sessions for the same subject and switches from the secondary list", async () => {
+    const onSelectSession = vi.fn();
+    const grouped = [
+      makeSession({ id: "latest", title: "Latest research", updated_at: "2026-07-08T03:00:00Z" }),
+      makeSession({ id: "older", title: "Earlier research", updated_at: "2026-07-08T01:00:00Z" }),
+    ];
+    renderList(null, {
+      onSelectSession,
+      renderedSessions: grouped,
+      renderedAgents: [agent],
+    });
+
+    expect(screen.getAllByText("Alpha")).toHaveLength(1);
+    expect(screen.getByText("Latest research")).toBeInTheDocument();
+    expect(screen.queryByText("Earlier research")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat history" }));
+    const menu = await screen.findByRole("menu");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Earlier research" }));
+    expect(onSelectSession).toHaveBeenCalledExactlyOnceWith(grouped[1]);
+  });
+
+  it("starts another session for the same subject from the secondary list", async () => {
+    const onNewSession = vi.fn();
+    renderList("s1", {
+      onNewSession,
+      renderedSessions: [...sessions, makeSession({ id: "s4", updated_at: "2026-07-08T00:00:00Z" })],
+      renderedAgents: agents,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat history" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "New chat" }));
+    expect(onNewSession).toHaveBeenCalledExactlyOnceWith(agent);
+  });
+
+  it("lists every session by update time when grouping is disabled", () => {
+    renderList(null, {
+      renderedSessions: [
+        makeSession({ id: "old", title: "Older session", updated_at: "2026-07-08T01:00:00Z" }),
+        makeSession({ id: "newest", title: "Newest session", updated_at: "2026-07-08T03:00:00Z" }),
+        makeSession({ id: "middle", title: "Middle session", updated_at: "2026-07-08T02:00:00Z" }),
+      ],
+      renderedAgents: [agent],
+      groupBySubject: false,
+      sortByUpdated: true,
+    });
+
+    const titles = screen
+      .getAllByText(/ session$/)
+      .map((node) => node.textContent);
+    expect(titles).toEqual(["Newest session", "Middle session", "Older session"]);
+    expect(screen.queryByRole("button", { name: "Chat history" })).not.toBeInTheDocument();
   });
 });
 
@@ -210,11 +287,12 @@ describe("ChatThreadList no_response preview (MUL-4351)", () => {
 });
 
 describe("ChatThreadList agent identity", () => {
-  it("shows and bounds the resolved agent name without replacing the preview", () => {
+  it("makes the agent primary and keeps the session title secondary", () => {
     const longName = "A very long agent name that must not take over the conversation row";
     const longNameAgent = { id: "agent-1", name: longName } as unknown as Agent;
     const session = makeSession({
       id: "agent-name",
+      title: "Competitive research",
       last_message: {
         content: "Latest project update",
         role: "assistant",
@@ -228,15 +306,17 @@ describe("ChatThreadList agent identity", () => {
     });
 
     const name = screen.getByText(longName);
-    expect(name.className).toContain("max-w-[40%]");
+    expect(name.className).toContain("text-body");
     expect(name.className).toContain("truncate");
+    expect(screen.getByText("Competitive research").className).toContain("text-caption");
     expect(screen.getByText("Latest project update")).toBeInTheDocument();
   });
 
-  it("keeps the existing preview when the session agent is unavailable", () => {
+  it("falls back to the session title when the session agent is unavailable", () => {
     const session = makeSession({
       id: "missing-agent",
       agent_id: "missing-agent-id",
+      title: "Fallback session",
       last_message: {
         content: "Still identifiable by its preview",
         role: "assistant",
@@ -247,6 +327,7 @@ describe("ChatThreadList agent identity", () => {
     renderList(null, { renderedSessions: [session] });
 
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    expect(screen.getByText("Fallback session").className).toContain("text-body");
     expect(screen.getByText("Still identifiable by its preview")).toBeInTheDocument();
   });
 });

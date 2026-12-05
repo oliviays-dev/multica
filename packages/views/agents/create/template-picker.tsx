@@ -1,11 +1,12 @@
-import { useState, useCallback } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listAgentTemplates, mergeSuggestions, type AgentTemplate, type MergeSuggestionResponse } from "@multica/core/agents/templates";
 import { Button } from "@multica/ui/components/ui/button";
 import { Check, ChevronRight } from "@multica/ui/icons";
+import { useT } from "../../i18n";
 
 interface TemplatePickerProps {
-  onConfirm: (templateIds: string[], suggestion: MergeSuggestionResponse) => void;
+  onConfirm: (templates: AgentTemplate[], suggestion: MergeSuggestionResponse) => void;
   onBack: () => void;
 }
 
@@ -15,13 +16,15 @@ interface TemplatePickerProps {
  * confirm.
  */
 export function TemplatePicker({ onConfirm, onBack }: TemplatePickerProps) {
+  const { t } = useT("agents");
   const { data, isLoading } = useQuery({
     queryKey: ["agent-templates"],
-    queryFn: listAgentTemplates,
+    queryFn: () => listAgentTemplates(false),
   });
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
+  const templates = useMemo(() => data?.templates ?? [], [data]);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -37,28 +40,34 @@ export function TemplatePicker({ onConfirm, onBack }: TemplatePickerProps) {
 
   const handleConfirm = useCallback(async () => {
     if (selected.size === 0) return;
+    const selectedIds = [...selected];
     setSubmitting(true);
     try {
-      const suggestion = await mergeSuggestions([...selected]);
-      onConfirm([...selected], suggestion);
+      const suggestion = await mergeSuggestions(selectedIds);
+      const selectedTemplates = templates.filter((template) => selectedIds.includes(template.id));
+      if (selectedTemplates.length !== selectedIds.length) return;
+      onConfirm(selectedTemplates, suggestion);
     } finally {
       setSubmitting(false);
     }
-  }, [selected, onConfirm]);
+  }, [selected, templates, onConfirm]);
 
   if (isLoading) {
-    return <div className="p-8 text-sm text-muted-foreground">Loading templates…</div>;
+    return (
+      <div className="p-8 text-body text-muted-foreground">
+        {t(($) => $.creation_studio.template_picker.loading)}
+      </div>
+    );
   }
 
-  const templates = data?.templates ?? [];
   if (templates.length === 0) {
     return (
       <div className="p-8 text-center">
-        <p className="text-sm text-muted-foreground">
-          No templates are available for this workspace yet.
+        <p className="text-body text-muted-foreground">
+          {t(($) => $.creation_studio.template_picker.empty)}
         </p>
         <Button variant="ghost" onClick={onBack} className="mt-4">
-          Back
+          {t(($) => $.creation_studio.merge.back)}
         </Button>
       </div>
     );
@@ -66,8 +75,8 @@ export function TemplatePicker({ onConfirm, onBack }: TemplatePickerProps) {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <p className="text-sm text-muted-foreground">
-        Select one or more templates to inherit. You can customize the result before creating your AI companion.
+      <p className="text-body text-muted-foreground">
+        {t(($) => $.creation_studio.template_picker.intro)}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {templates.map((t) => (
@@ -81,14 +90,16 @@ export function TemplatePicker({ onConfirm, onBack }: TemplatePickerProps) {
       </div>
       <div className="flex items-center justify-between pt-2">
         <Button variant="ghost" onClick={onBack}>
-          Back
+          {t(($) => $.creation_studio.merge.back)}
         </Button>
         <Button
           disabled={selected.size === 0 || submitting}
           onClick={handleConfirm}
         >
-          {submitting ? "Generating merge…" : `Merge ${selected.size || ""} template${selected.size > 1 ? "s" : ""}`}
-          <ChevronRight className="ml-1 size-4" />
+          {submitting
+            ? t(($) => $.creation_studio.template_picker.generating)
+            : t(($) => $.creation_studio.template_picker.merge_action, { count: selected.size })}
+          <ChevronRight aria-hidden className="ml-1 size-4" />
         </Button>
       </div>
     </div>
@@ -104,32 +115,41 @@ function TemplateCard({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useT("agents");
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-pressed={selected}
-      className={`flex flex-col gap-1.5 rounded-lg border p-4 text-left transition-colors ${
+      className={`flex flex-col gap-1.5 rounded-card border p-4 text-left transition-colors ${
         selected
           ? "border-primary bg-primary/5"
           : "border-border hover:border-primary/40"
       }`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">{template.name}</span>
+        <span className="text-body font-medium">{template.name}</span>
         {selected && <Check className="size-4 text-primary" />}
       </div>
       {template.description && (
-        <p className="text-xs text-muted-foreground line-clamp-2">{template.description}</p>
+        <p className="text-caption text-muted-foreground line-clamp-2">{template.description}</p>
       )}
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 text-caption text-muted-foreground">
         <span>
-          {template.behavior_guardrails.length} guardrail{template.behavior_guardrails.length !== 1 ? "s" : ""}
+          {t(($) => $.creation_studio.template_picker.guardrail_count, {
+            count: template.behavior_guardrails.length,
+          })}
         </span>
         {template.allowed_tool_categories.length > 0 && (
-          <span>· Tools: {template.allowed_tool_categories.join(", ")}</span>
+          <span>
+            · {t(($) => $.creation_studio.template_picker.tools, {
+              tools: template.allowed_tool_categories.join(", "),
+            })}
+          </span>
         )}
-        <span className="ml-auto">v{template.version}</span>
+        <span className="ml-auto">
+          {t(($) => $.creation_studio.template_picker.version, { version: template.version })}
+        </span>
       </div>
     </button>
   );

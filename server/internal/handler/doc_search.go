@@ -114,7 +114,7 @@ func buildDocSearchQuery(phrase string, terms []string) (string, []any) {
 		CASE %s ELSE 'content' END AS match_source,
 		%s AS content_window
 	FROM doc d
-	WHERE d.workspace_id = %s AND %s
+	WHERE d.workspace_id = %s AND d.project_id IS NULL AND %s
 	ORDER BY %s, d.updated_at DESC
 	LIMIT %s OFFSET %s`,
 		matchSource, window, wsParam, where, rank, limitParam, offsetParam)

@@ -9,7 +9,7 @@ import { IssueStatusDemo } from "@/components/demos/issue-status-demo";
 import { IssueDraftDemo } from "@/components/demos/issue-draft-demo";
 import { DeliverablesDemo } from "@/components/demos/deliverables-demo";
 
-An issue is Multica's basic unit for organizing work: a feature, a bug, an investigation — anything a member or an agent should own and drive forward. The discussion, status changes, and every run are recorded on the issue, so nobody has to dig through chat logs or terminal output for context.
+An issue is HiTeam's basic unit for organizing work: a feature, a bug, an investigation — anything a member or an agent should own and drive forward. The discussion, status changes, and every run are recorded on the issue, so nobody has to dig through chat logs or terminal output for context.
 
 ## Parts of an issue
 
@@ -137,7 +137,7 @@ Uploading a file again with the same name and type adds a new version of the sam
 
 ## Projects and sub-issues
 
-An issue belongs to at most one [project](/projects); the project provides shared instructions and resources for runs inside it. Moving an issue to another project does not create a copy.
+An issue belongs to at most one [project](/projects); the project provides shared instructions and resources for runs inside it. Moving an issue to another project does not create a copy. In **Work**, expand its current project or **No project** and drag the task row onto another project or **No project**.
 
 Larger work can be split into sub-issues: the parent issue keeps the overall goal while sub-issues progress independently. Parent and child statuses do not affect each other.
 
@@ -185,6 +185,8 @@ If some issues cannot take a change, the others are still updated. The result na
 - When the selection spans several projects, the status menu offers only statuses every selected issue's workflow allows. An issue that does not support a change keeps its value, and the rest are updated.
 - Batch status changes apply directly. Agent-assigned issues that leave `backlog` start running as usual.
 - Batch-assigning to an agent or squad first asks you to confirm the runs that will start; if every selected issue is in `backlog`, the assignment applies directly.
+
+When creating an issue, use **No prerequisite** in the field row to search for a task that must finish first.
 
 ## Relations [#relations]
 

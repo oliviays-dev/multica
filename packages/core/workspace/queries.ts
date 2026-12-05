@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import type { Agent, Squad, Workspace } from "../types";
+import type { Agent, OrganizationMembership, Squad, Workspace, WorkspaceOrganization } from "../types";
 
 export const workspaceKeys = {
   all: (wsId: string) => ["workspaces", wsId] as const,
@@ -24,7 +24,24 @@ export const workspaceKeys = {
     ["workspaces", wsId, "squads", squadId, "briefs"] as const,
   skills: (wsId: string) => ["workspaces", wsId, "skills"] as const,
   mcpServers: (wsId: string) => ["workspaces", wsId, "mcp-servers"] as const,
+  organization: (wsId: string) => ["workspaces", wsId, "organization"] as const,
+  manageableOrganizations: () => ["organizations", "manageable"] as const,
 };
+
+export function workspaceOrganizationOptions(wsId: string) {
+  return queryOptions<WorkspaceOrganization>({
+    queryKey: workspaceKeys.organization(wsId),
+    queryFn: () => api.getWorkspaceOrganization(wsId),
+    enabled: !!wsId,
+  });
+}
+
+export function manageableOrganizationsOptions() {
+  return queryOptions<OrganizationMembership[]>({
+    queryKey: workspaceKeys.manageableOrganizations(),
+    queryFn: async () => (await api.listOrganizations()).organizations,
+  });
+}
 
 export function workspaceListOptions() {
   return queryOptions({

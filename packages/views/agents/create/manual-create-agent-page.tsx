@@ -7,6 +7,7 @@ import { api } from "@multica/core/api";
 import {
   agentBuilderSessionKeys,
   toStoredAgentDraft,
+  type AgentDraft,
 } from "@multica/core/agents";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { usePaidFeatureAccess } from "@multica/core/billing";
@@ -23,7 +24,11 @@ import { splitRuntimeName } from "../../runtimes/components/runtime-machines";
 import { AgentConfigurationPanel } from "./agent-configuration-panel";
 import { TemplatePicker } from "./template-picker";
 import { MergeEditor } from "./merge-editor";
-import type { MergeSuggestionResponse } from "@multica/core/agents/templates";
+import {
+  agentTemplateOptions,
+  type AgentTemplate,
+  type MergeSuggestionResponse,
+} from "@multica/core/agents/templates";
 import { CreateAgentFooter } from "./create-agent-footer";
 import { AgentCreateChip, AgentCreateShell } from "./create-shell";
 import { createPathWithParams } from "./squad-param";
@@ -44,6 +49,27 @@ import {
  * same screen with the same submit path. A duplicate skips step 1 and keeps the
  * inline runtime picker, since its runtime comes from the source agent.
  */
+function limitAgentDescription(value: string): string {
+  const characters = [...value.trim()];
+  return characters.length <= 255 ? characters.join("") : characters.slice(0, 255).join("");
+}
+
+function mergedConversationStarters(
+  templates: AgentTemplate[],
+  current: AgentDraft["conversationStarters"],
+) {
+  const starters = templates.flatMap((template) => template.conversation_starters ?? []);
+  if (starters.length === 0) return current;
+
+  const unique: typeof starters = [];
+  for (const starter of starters) {
+    if (!unique.some((existing) => existing.label === starter.label && existing.prompt === starter.prompt)) {
+      unique.push(starter);
+    }
+  }
+  return unique;
+}
+
 export function ManualCreateAgentPage() {
   const { t } = useT("agents");
   const wsId = useWorkspaceId();
@@ -54,6 +80,8 @@ export function ManualCreateAgentPage() {
   const duplicateId = navigation.searchParams.get("duplicate");
   const squadId = navigation.searchParams.get("squad");
   const runtimeParam = duplicateId ? null : navigation.searchParams.get("runtime");
+  const isGenericAgent = navigation.searchParams.get("generic") === "1";
+  const genericTemplateId = isGenericAgent ? navigation.searchParams.get("template") : null;
   // On desktop the location is the tab's URL, and it moves to the done page
   // while this route is still mounted. Its missing `?runtime=` is not a
   // skipped step 1; redirecting on it threw the user back there.
@@ -70,6 +98,10 @@ export function ManualCreateAgentPage() {
     runtimeSeed: { ready: !needsRuntime, runtimeId: runtimeParam ?? "" },
   });
   const { data: agents = [] } = useQuery(agentListOptions(wsId));
+  const { data: genericTemplate } = useQuery({
+    ...agentTemplateOptions(wsId, genericTemplateId ?? ""),
+    enabled: !!genericTemplateId,
+  });
   const duplicateAgent = duplicateId
     ? agents.find((agent) => agent.id === duplicateId) ?? null
     : null;
@@ -107,6 +139,24 @@ export function ManualCreateAgentPage() {
       setDuplicateSeeded(true);
     },
   });
+
+  // A generic-agent row opens this form already bound to its system template.
+  // The template itself remains inherited (and can follow future updates);
+  // everything on this page is the user's editable extension.
+  const [appliedGenericTemplateId, setAppliedGenericTemplateId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!genericTemplateId || !genericTemplate || appliedGenericTemplateId === genericTemplate.id) return;
+    form.setDraft((current) => ({
+      ...current,
+      name: genericTemplate.name,
+      description: genericTemplate.description,
+      avatarUrl: genericTemplate.avatar_url ?? null,
+      conversationStarters: genericTemplate.conversation_starters ?? [],
+      permissionScope: genericTemplate.permission_scope,
+      inheritTemplateIds: [genericTemplate.id],
+    }));
+    setAppliedGenericTemplateId(genericTemplate.id);
+  }, [appliedGenericTemplateId, form, genericTemplate, genericTemplateId]);
 
   // What #6287 reported: the desktop shell mounts only the active tab, so
   // coming back from another tab is a remount and everything typed was gone.
@@ -151,7 +201,7 @@ export function ManualCreateAgentPage() {
   // template picker and merge editor instead of the manual configuration.
   const [templateMode, setTemplateMode] = useState(false);
   const [mergeSuggestion, setMergeSuggestion] = useState<MergeSuggestionResponse | null>(null);
-  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
+  const [selectedTemplates, setSelectedTemplates] = useState<AgentTemplate[]>([]);
   const [startingAi, setStartingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const runtime = form.selectedRuntime;
@@ -234,40 +284,60 @@ export function ManualCreateAgentPage() {
               <h2 className="min-w-0 text-title font-semibold tracking-tight">
                 {t(($) => $.creation_studio.configure_title)}
               </h2>
-              {canAskAi ? (
-                <div className="flex flex-col items-end gap-1">
+              <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
                     variant="outline"
-                    disabled={startingAi}
-                    onClick={() => void askAi()}
+                    onClick={() => setTemplateMode(true)}
                   >
-                  <Button variant="outline" onClick={() => setTemplateMode(true)}>
-                    Use a template
+                    {t(($) => $.creation_studio.use_template)}
                   </Button>
-
-                    {startingAi ? (
-                      <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles aria-hidden="true" className="size-3.5" />
-                    )}
-                    {t(($) => $.creation_studio.ask_ai)}
-                  </Button>
-                  {aiError ? (
-                    <p role="alert" className="text-caption text-destructive">
-                      {aiError}
-                    </p>
-                  ) : null}
+                  {canAskAi && (
+                    <Button
+                      variant="outline"
+                      disabled={startingAi}
+                      onClick={() => void askAi()}
+                    >
+                      {startingAi ? (
+                        <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                      )}
+                      {t(($) => $.creation_studio.ask_ai)}
+                    </Button>
+                  )}
                 </div>
-              ) : null}
+                {aiError ? (
+                  <p role="alert" className="text-caption text-destructive">
+                    {aiError}
+                  </p>
+                ) : null}
+              </div>
             </div>
           ) : null}
           {templateMode ? (
             mergeSuggestion ? (
               <MergeEditor
                 suggestion={mergeSuggestion}
-                templateIds={selectedTemplateIds}
-                onConfirm={(ids, instructions) => {
-                  form.setDraft((d) => ({ ...d, instructions, inheritTemplateIds: ids }));
+                templates={selectedTemplates}
+                onConfirm={(templates, instructions) => {
+                  const primary = templates[0];
+                  form.setDraft((current) => ({
+                    ...current,
+                    name: primary?.name.trim() || current.name,
+                    description: limitAgentDescription(
+                      templates.map((template) => template.description.trim()).find(Boolean) ||
+                        current.description,
+                    ),
+                    avatarUrl: primary?.avatar_url ?? current.avatarUrl,
+                    conversationStarters: mergedConversationStarters(
+                      templates,
+                      current.conversationStarters,
+                    ),
+                    permissionScope: primary?.permission_scope ?? current.permissionScope,
+                    instructions,
+                    inheritTemplateIds: templates.map((template) => template.id),
+                  }));
                   setTemplateMode(false);
                 }}
                 onBack={() => {
@@ -280,8 +350,8 @@ export function ManualCreateAgentPage() {
               />
             ) : (
               <TemplatePicker
-                onConfirm={(ids, suggestion) => {
-                  setSelectedTemplateIds(ids);
+                onConfirm={(templates, suggestion) => {
+                  setSelectedTemplates(templates);
                   setMergeSuggestion(suggestion);
                 }}
                 onBack={() => setTemplateMode(false)}

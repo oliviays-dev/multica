@@ -6,7 +6,7 @@ description: An agent is a reusable set of identity, capabilities, and execution
 import { Callout } from "fumadocs-ui/components/callout";
 import { AgentAccessDemo } from "@/components/demos/agent-access-demo";
 
-An agent is a collaborator in a [Multica workspace](/workspaces). You can assign issues to it, @-mention it in comments, or chat with it directly. It drives an AI coding tool through its bound runtime and writes progress and results back to the workspace.
+An agent is a collaborator in a [HiTeam workspace](/workspaces). You can assign issues to it, @-mention it in comments, or chat with it directly. It drives an AI coding tool through its bound runtime and writes progress and results back to the workspace.
 
 An agent doesn't keep running in the background. It stores a reusable identity and configuration, and produces concrete [runs](/tasks) only when work arrives.
 
@@ -73,9 +73,19 @@ Everything other than running it is split like this:
 
 Configuration that may contain credentials, such as environment variables and MCP, has stricter read rules. See [Create and configure an agent](/agents-create#environment-variables-and-credentials).
 
+## Manage and work modes
+
+An agent detail page opens in **Manage** mode, with its configuration and recent work in the reading column and its editable properties on the right.
+
+Switch the header to **Work** mode to keep the conversation in the middle and move the task rail to the right. Bot links in the Team sidebar open Work mode directly. The rail defaults to **Tasks**, grouped by execution queue and outcome. The **Chat** tab lists this agent’s sessions; create a new session with **+**, select one in place, and use row actions to rename, pin, archive, unarchive, stop, or delete archived sessions. **Configuration** remains available in another tab. The selected mode stays in the page URL. Chat conversations themselves stay in the center pane and are not counted as tasks.Use the open icon on a task row to open its task detail.
+
 ## Online, offline, and workload status
 
-The agent list shows two kinds of status side by side:
+The agent list opens with all active agents. Filter it to **My agents** or **Generic agents**; clicking either header in the Team sidebar applies the matching filter, and either header can collapse or expand its rows.
+
+The **Agents** section header has a **+** action that opens the new-agent flow.
+
+The list shows two kinds of status side by side:
 
 - **Availability** comes from the runtime — online, offline, or unstable.
 - **Workload** comes from runs — working, queued, or idle.

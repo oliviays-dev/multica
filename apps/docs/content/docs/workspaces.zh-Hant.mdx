@@ -5,7 +5,7 @@ description: 工作區是團隊、工作和 AI 代理配置彼此隔離的邊界
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-工作區是 Multica 的最上層邊界。成員、任務、專案、AI 代理、skill 和執行記錄都屬於某一個工作區，不同工作區之間互不相通。
+工作區是 HiTeam 的最上層邊界。成員、任務、專案、AI 代理、skill 和執行記錄都屬於某一個工作區，不同工作區之間互不相通。
 
 ## 工作區的組成
 
@@ -37,6 +37,10 @@ import { Callout } from "fumadocs-ui/components/callout";
 <Callout type="warning">
 修改任務字首後，所有任務立即換用新編號（`MUL-5` 變為 `NEW-5`），但 PR、分支名和聊天記錄裡的舊編號不會更新。
 </Callout>
+
+## 關聯組織
+
+工作區所有者和管理員可以在 **設定 → 一般 → 組織** 中建立組織，或關聯自己管理的組織。新建組織的建立者會成為第一位組織所有者。一個工作區最多關聯一個組織；[智慧型代理範本](/agent-templates)等組織級功能依賴這個關聯。
 
 ## 切換和離開
 

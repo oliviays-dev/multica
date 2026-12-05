@@ -7,11 +7,15 @@
  */
 
 export type AppSpaceId =
+  | "workbench"
   | "work"
   | "docs"
   | "team"
+  | "agentCenter"
   | "chat"
   | "autopilots"
+  | "resources"
+  | "governance"
   | "settings";
 
 /** Settings lives in the rail footer rather than the space list. */
@@ -19,15 +23,20 @@ export type RailSpaceId = Exclude<AppSpaceId, "settings">;
 
 /** Spaces in rail order. */
 export const RAIL_SPACES: readonly RailSpaceId[] = [
+  "workbench",
   "work",
-  "docs",
-  "team",
   "chat",
+  "team",
+  "agentCenter",
   "autopilots",
+  "docs",
+  "resources",
+  "governance",
 ];
 
 const SPACE_BY_SEGMENT: Record<string, AppSpaceId> = {
   // The full notification list; its sidebar section heads the Work panel.
+  workbenches: "workbench",
   inbox: "work",
   "my-issues": "work",
   issues: "work",
@@ -36,11 +45,13 @@ const SPACE_BY_SEGMENT: Record<string, AppSpaceId> = {
   agents: "team",
   squads: "team",
   members: "team",
-  skills: "team",
+  skills: "resources",
+  mcp: "resources",
   docs: "docs",
   apps: "team",
-  runtimes: "team",
-  usage: "team",
+  runtimes: "agentCenter",
+  "agent-templates": "agentCenter",
+  usage: "governance",
   chat: "chat",
   autopilots: "autopilots",
   settings: "settings",

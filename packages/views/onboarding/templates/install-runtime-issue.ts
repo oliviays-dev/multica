@@ -24,11 +24,11 @@ export const INSTALL_RUNTIME_ISSUE_TITLE = {
   ja: "runtime を接続して Mika と始める",
 } as const;
 
-const en = `Welcome to Multica.
+const en = `Welcome to HiTeam.
 
-Agents need a runtime before they can execute work. You can still use Multica as a lightweight project-management workspace while you install one.
+Agents need a runtime before they can execute work. You can still use HiTeam as a lightweight project-management workspace while you install one.
 
-## Try Multica first
+## Try HiTeam first
 
 Before the runtime is ready, you can:
 
@@ -53,7 +53,7 @@ For English users, the fastest first path is Codex:
 4. Confirm your terminal can find it:
    which codex
    codex --version
-5. Wait for Multica to pick it up. A running daemon re-checks for newly
+5. Wait for HiTeam to pick it up. A running daemon re-checks for newly
    installed CLIs every couple of minutes, so no restart is normally needed.
    To apply it immediately:
    multica daemon restart
@@ -66,9 +66,9 @@ Codex reference: https://developers.openai.com/codex/cli
 
 Mika will turn one real goal into an issue, start it with the right agent, and suggest reusable specialists when your workflow needs them.`;
 
-const zh = `欢迎来到 Multica。
+const zh = `欢迎来到 HiTeam。
 
-智能体需要先连上运行时才能执行工作。运行时还没准备好时,你也可以先把 Multica 当作轻量项目管理工具体验起来。
+智能体需要先连上运行时才能执行工作。运行时还没准备好时,你也可以先把 HiTeam 当作轻量项目管理工具体验起来。
 
 ## 先体验项目管理功能
 
@@ -99,7 +99,7 @@ Windows 用户请先安装 [Git for Windows](https://gitforwindows.org/)，Kimi 
 3. 在你想让 Kimi 工作的项目目录里启动一次:
    kimi
 4. 首次启动后输入 /login，按提示完成 Kimi Code 或 API key 配置。
-5. 等 Multica 识别到它。运行中的守护进程每隔几分钟会重新检查一次新装的 CLI，通常不需要重启。
+5. 等 HiTeam 识别到它。运行中的守护进程每隔几分钟会重新检查一次新装的 CLI，通常不需要重启。
    想立刻生效:
    multica daemon restart
    桌面端请打开任意一个本机 runtime 并点 Restart。退出再打开 app 是不够的 —— 守护进程会继续在后台运行。

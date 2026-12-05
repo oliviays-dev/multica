@@ -79,6 +79,53 @@ describe("ChatSessionHeader breadcrumb", () => {
     ).toBeTruthy();
   });
 
+  it("lists same-subject sessions and can start another one", async () => {
+    const agent = { id: "agent-1", name: "Lambda" } as Agent;
+    const otherSession: ChatSession = {
+      ...session,
+      id: "session-2",
+      title: "Earlier session",
+      updated_at: "2026-07-08T02:00:00Z",
+      unread_count: 2,
+    };
+    const onSelectSession = vi.fn();
+    const onNewSession = vi.fn();
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <ChatSessionHeader
+          session={session}
+          agent={agent}
+          sessions={[otherSession, session]}
+          onSelectSession={onSelectSession}
+          onNewSession={onNewSession}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat history" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Original title")).toBeInTheDocument();
+    expect(within(menu).getByText("Earlier session")).toBeInTheDocument();
+
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Earlier session 2" }));
+    expect(onSelectSession).toHaveBeenCalledExactlyOnceWith(otherSession);
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat history" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "New chat" }));
+    expect(onNewSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the session switcher when the caller does not wire it", () => {
+    const agent = { id: "agent-1", name: "Lambda" } as Agent;
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <ChatSessionHeader session={session} agent={agent} sessions={[session]} />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Chat history" })).not.toBeInTheDocument();
+  });
+
   it("opens the agent's settings from the ⋯ menu", () => {
     const agent = { id: "agent-1", name: "Lambda" } as Agent;
     render(

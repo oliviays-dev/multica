@@ -40,7 +40,7 @@ Click **Create**.
 </Step>
 </Steps>
 
-Runs a wakeup starts act on behalf of the person who created it, and Multica checks again before the run starts that this person may still run the agent.
+Runs a wakeup starts act on behalf of the person who created it, and HiTeam checks again before the run starts that this person may still run the agent.
 
 The clip below adds a one-hour wakeup for Engineer from the issue sidebar, specifying what to check when the wakeup fires and saving the scheduled rule onto the issue.
 
@@ -60,7 +60,7 @@ The clip below adds a one-hour wakeup for Engineer from the issue sidebar, speci
 | Linked | Another issue's status | Another issue is done, done or cancelled, or moves to In Review. |
 | | Custom events | Pick from the 25 raw events, such as reactions, attachments, edited comments, or resolved threads. |
 
-Multica checks field, sub-issue, PR, and other-issue conditions itself. If the condition already holds when you create the rule, the next check (within about 30 seconds) wakes the agent. CI is the exception: it only counts checks that finish after the rule was created.
+HiTeam checks field, sub-issue, PR, and other-issue conditions itself. If the condition already holds when you create the rule, the next check (within about 30 seconds) wakes the agent. CI is the exception: it only counts checks that finish after the rule was created.
 
 Every condition other than time waits for something to happen, and has three more settings:
 

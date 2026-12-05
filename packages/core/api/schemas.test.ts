@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   AgentTaskSchema,
+  AgentTemplateListSchema,
+  AgentTemplateResponseSchema,
+  AgentTemplateInheritanceListSchema,
+  EMPTY_AGENT_TEMPLATE_LIST,
+  EMPTY_AGENT_TEMPLATE_INHERITANCE,
+  WorkspaceOrganizationSchema,
+  OrganizationListSchema,
+  EMPTY_WORKSPACE_ORGANIZATION,
+  EMPTY_ORGANIZATION_LIST,
   IssueSchema,
   AppConfigSchema,
   WecomInstallationSchema,
@@ -34,6 +43,7 @@ import {
   ChatSessionSchema,
   PrioritizeQueuedChatTaskResponseSchema,
   CreateFeedbackResponseSchema,
+  DistillMemoryResultSchema,
   DuplicateIssueErrorBodySchema,
   EMPTY_CHAT_DRAFT_RESTORES,
   EMPTY_CHAT_PENDING_TASK,
@@ -82,6 +92,102 @@ import {
 } from "./schemas";
 import { IssueUnreadPageSchema, EMPTY_ISSUE_UNREAD_PAGE } from "./schemas";
 import { parseWithFallback } from "./schema";
+
+describe("AgentTemplateSchema", () => {
+  const baseTemplate = {
+    id: "t-1",
+    organization_id: "org-1",
+    role_key: "code_reviewer",
+    name: "Code reviewer",
+    created_by: "user-1",
+  };
+
+  it("defaults optional fields and tolerates unknown server enum values", () => {
+    const parsed = AgentTemplateResponseSchema.parse({
+      ...baseTemplate,
+      status: "beta",
+      avatar_url: "https://example.test/a.png",
+    });
+    expect(parsed.description).toBe("");
+    expect(parsed.avatar_url).toBe("https://example.test/a.png");
+    expect(parsed.status).toBe("beta");
+    expect(parsed.max_concurrent_tasks).toBe(1);
+    expect(parsed.conversation_starters).toEqual([]);
+    expect(parsed.skill_ids).toEqual([]);
+    expect(parsed.permission_scope).toBe("private");
+    expect(parsed.member_ids).toEqual([]);
+  });
+
+  it("keeps malformed inheritance rows from hiding agent provenance", () => {
+    const row = {
+      template_id: "template-1",
+      template_name: "Code reviewer",
+      template_role_key: 42,
+      template_version: "two",
+      follow_updates: "yes",
+      compliance_status: "unknown",
+    };
+    const parsed = AgentTemplateInheritanceListSchema.parse({
+      inheritance: [row, { template_id: 42 }, "bad"],
+    });
+    expect(parsed.inheritance).toEqual([{
+      template_id: "template-1",
+      template_name: "Code reviewer",
+      template_role_key: "",
+      template_version: 1,
+      follow_updates: true,
+      compliance_status: "compliant",
+    }]);
+    expect(parseWithFallback({ inheritance: 42 }, AgentTemplateInheritanceListSchema, EMPTY_AGENT_TEMPLATE_INHERITANCE, {
+      endpoint: "GET /api/agents/:id/inheritance",
+    })).toEqual(EMPTY_AGENT_TEMPLATE_INHERITANCE);
+  });
+
+  it("keeps malformed template rows from breaking the managed list", () => {
+    const parsed = AgentTemplateListSchema.parse({
+      templates: [baseTemplate, { ...baseTemplate, id: 42 }, "bad"],
+      total: "three",
+      unknown: true,
+    });
+    expect(parsed.templates).toEqual([]);
+    expect(parsed.total).toBe(0);
+    expect(parsed.organization_linked).toBe(false);
+    expect(parsed.can_manage).toBe(false);
+    expect(parseWithFallback({ templates: 42 }, AgentTemplateListSchema, EMPTY_AGENT_TEMPLATE_LIST, {
+      endpoint: "GET /api/agent-templates",
+    })).toEqual(EMPTY_AGENT_TEMPLATE_LIST);
+  });
+});
+
+describe("WorkspaceOrganizationSchema", () => {
+  it("treats missing organization linkage as read-only", () => {
+    expect(WorkspaceOrganizationSchema.parse({})).toEqual(EMPTY_WORKSPACE_ORGANIZATION);
+    const parsed = WorkspaceOrganizationSchema.parse({
+      organization: { id: "org-1", name: "Org", slug: "org", created_at: "2026-01-01T00:00:00Z" },
+      can_manage: true,
+    });
+    expect(parsed.organization?.id).toBe("org-1");
+    expect(parsed.can_manage).toBe(true);
+    expect(parseWithFallback({ organization: 42 }, WorkspaceOrganizationSchema, EMPTY_WORKSPACE_ORGANIZATION, {
+      endpoint: "GET /api/workspaces/:id/organization",
+    })).toEqual(EMPTY_WORKSPACE_ORGANIZATION);
+  });
+
+  it("drops malformed manageable organizations without hiding the page", () => {
+    const parsed = OrganizationListSchema.parse({
+      organizations: [
+        { organization: { id: "org-1", name: "Org", slug: "org" }, role: "org_admin" },
+        { organization: { id: 42 }, role: "org_admin" },
+        "bad",
+      ],
+    });
+    expect(parsed.organizations).toHaveLength(1);
+    expect(parsed.organizations.at(0)?.organization.id).toBe("org-1");
+    expect(parseWithFallback({ organizations: 42 }, OrganizationListSchema, EMPTY_ORGANIZATION_LIST, {
+      endpoint: "GET /api/organizations",
+    })).toEqual(EMPTY_ORGANIZATION_LIST);
+  });
+});
 
 describe("IssueUnreadPageSchema", () => {
   const endpoint = "GET /api/issues/unread";
@@ -1252,7 +1358,6 @@ describe("SquadBriefsResponseSchema drift", () => {
     expect(SquadBriefsResponseSchema.parse({}).briefs).toEqual([]);
   });
 });
-
 // The workspace dashboard and runtime-detail pages were re-pointed at the
 // unified `task_usage_hourly` rollup. Every numeric field drives chart /
 // KPI math, and string keys (date / agent_id / model) bucket the series.
@@ -2663,5 +2768,17 @@ describe("Issue requester compatibility", () => {
     expect(IssueSchema.parse({ ...baseIssue, requester_id: null }).requester_id).toBeNull();
     expect(IssueSchema.parse({ ...baseIssue, requester_id: "member" }).requester_id).toBe("member");
     expect(IssueSchema.parse({ ...baseIssue, requester_id: 42 }).requester_id).toBeUndefined();
+  });
+});
+
+describe("Project memory distillation compatibility", () => {
+  it("degrades a malformed distill response without losing the manual action", () => {
+    const parsed = parseWithFallback(
+      { content: "# Memory", events_consumed: "two", cursor: 42 },
+      DistillMemoryResultSchema,
+      { content: "", events_consumed: 0, cursor: "" },
+      { endpoint: "POST /api/projects/:id/memory/distill" },
+    );
+    expect(parsed).toEqual({ content: "# Memory", events_consumed: 0, cursor: "" });
   });
 });

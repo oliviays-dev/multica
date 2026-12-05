@@ -18,6 +18,7 @@ INSERT INTO agent_template (
     workflow_steps, allowed_tool_categories, denied_tool_categories,
     mcp_config_template, composio_allowlist, allowed_skill_categories,
     default_model, default_runtime_config, max_concurrent_tasks,
+    conversation_starters, skill_ids, permission_scope, member_ids,
     status, version, created_by
 ) VALUES (
     $1, $2, $3, $4, $5,
@@ -25,9 +26,10 @@ INSERT INTO agent_template (
     $10, $11, $12,
     $13, $14, $15,
     $16, $17, $18,
-    $19, $20, $21
+    $19, $20, $21, $22,
+    $23, $24, $25
 )
-RETURNING id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at
+RETURNING id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at, conversation_starters, skill_ids, permission_scope, member_ids, is_system
 `
 
 type CreateAgentTemplateParams struct {
@@ -49,6 +51,10 @@ type CreateAgentTemplateParams struct {
 	DefaultModel           string      `json:"default_model"`
 	DefaultRuntimeConfig   []byte      `json:"default_runtime_config"`
 	MaxConcurrentTasks     int32       `json:"max_concurrent_tasks"`
+	ConversationStarters   []byte      `json:"conversation_starters"`
+	SkillIds               []string    `json:"skill_ids"`
+	PermissionScope        string      `json:"permission_scope"`
+	MemberIds              []string    `json:"member_ids"`
 	Status                 string      `json:"status"`
 	Version                int32       `json:"version"`
 	CreatedBy              pgtype.UUID `json:"created_by"`
@@ -74,6 +80,10 @@ func (q *Queries) CreateAgentTemplate(ctx context.Context, arg CreateAgentTempla
 		arg.DefaultModel,
 		arg.DefaultRuntimeConfig,
 		arg.MaxConcurrentTasks,
+		arg.ConversationStarters,
+		arg.SkillIds,
+		arg.PermissionScope,
+		arg.MemberIds,
 		arg.Status,
 		arg.Version,
 		arg.CreatedBy,
@@ -104,6 +114,11 @@ func (q *Queries) CreateAgentTemplate(ctx context.Context, arg CreateAgentTempla
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConversationStarters,
+		&i.SkillIds,
+		&i.PermissionScope,
+		&i.MemberIds,
+		&i.IsSystem,
 	)
 	return i, err
 }
@@ -296,7 +311,7 @@ func (q *Queries) DeleteOrganizationMember(ctx context.Context, arg DeleteOrgani
 }
 
 const getAgentTemplate = `-- name: GetAgentTemplate :one
-SELECT id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at FROM agent_template WHERE id = $1
+SELECT id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at, conversation_starters, skill_ids, permission_scope, member_ids, is_system FROM agent_template WHERE id = $1
 `
 
 func (q *Queries) GetAgentTemplate(ctx context.Context, id pgtype.UUID) (AgentTemplate, error) {
@@ -327,6 +342,11 @@ func (q *Queries) GetAgentTemplate(ctx context.Context, id pgtype.UUID) (AgentTe
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConversationStarters,
+		&i.SkillIds,
+		&i.PermissionScope,
+		&i.MemberIds,
+		&i.IsSystem,
 	)
 	return i, err
 }
@@ -555,9 +575,10 @@ func (q *Queries) LinkWorkspaceToOrganization(ctx context.Context, arg LinkWorks
 }
 
 const listActiveAgentTemplatesForWorkspace = `-- name: ListActiveAgentTemplatesForWorkspace :many
-SELECT at.id, at.organization_id, at.workspace_categories, at.role_key, at.name, at.description, at.avatar_url, at.instructions_core, at.behavior_guardrails, at.goals, at.workflow_steps, at.allowed_tool_categories, at.denied_tool_categories, at.mcp_config_template, at.composio_allowlist, at.allowed_skill_categories, at.default_model, at.default_runtime_config, at.max_concurrent_tasks, at.status, at.version, at.created_by, at.created_at, at.updated_at FROM agent_template at
-JOIN organization_workspace ow ON ow.organization_id = at.organization_id
-WHERE ow.workspace_id = $1
+SELECT at.id, at.organization_id, at.workspace_categories, at.role_key, at.name, at.description, at.avatar_url, at.instructions_core, at.behavior_guardrails, at.goals, at.workflow_steps, at.allowed_tool_categories, at.denied_tool_categories, at.mcp_config_template, at.composio_allowlist, at.allowed_skill_categories, at.default_model, at.default_runtime_config, at.max_concurrent_tasks, at.status, at.version, at.created_by, at.created_at, at.updated_at, at.conversation_starters, at.skill_ids, at.permission_scope, at.member_ids, at.is_system FROM agent_template at
+LEFT JOIN organization_workspace ow ON ow.workspace_id = $1
+  AND ow.organization_id = at.organization_id
+WHERE (at.organization_id IS NULL OR ow.id IS NOT NULL)
   AND at.status = 'active'
   AND ('*' = ANY(at.workspace_categories) OR ow.classification = ANY(at.workspace_categories))
 ORDER BY at.created_at ASC
@@ -597,6 +618,11 @@ func (q *Queries) ListActiveAgentTemplatesForWorkspace(ctx context.Context, work
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ConversationStarters,
+			&i.SkillIds,
+			&i.PermissionScope,
+			&i.MemberIds,
+			&i.IsSystem,
 		); err != nil {
 			return nil, err
 		}
@@ -609,7 +635,7 @@ func (q *Queries) ListActiveAgentTemplatesForWorkspace(ctx context.Context, work
 }
 
 const listAgentTemplatesForOrg = `-- name: ListAgentTemplatesForOrg :many
-SELECT id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at FROM agent_template
+SELECT id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at, conversation_starters, skill_ids, permission_scope, member_ids, is_system FROM agent_template
 WHERE organization_id = $1
 ORDER BY created_at ASC
 `
@@ -648,6 +674,11 @@ func (q *Queries) ListAgentTemplatesForOrg(ctx context.Context, organizationID p
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ConversationStarters,
+			&i.SkillIds,
+			&i.PermissionScope,
+			&i.MemberIds,
+			&i.IsSystem,
 		); err != nil {
 			return nil, err
 		}
@@ -878,11 +909,17 @@ UPDATE agent_template SET
     composio_allowlist = COALESCE($11, composio_allowlist),
     allowed_skill_categories = COALESCE($12, allowed_skill_categories),
     workspace_categories = COALESCE($13, workspace_categories),
-    status = COALESCE($14, status),
+    conversation_starters = COALESCE($14, conversation_starters),
+    skill_ids = COALESCE($15, skill_ids),
+    permission_scope = COALESCE($16, permission_scope),
+    member_ids = COALESCE($17, member_ids),
+    default_model = COALESCE($18, default_model),
+    max_concurrent_tasks = COALESCE($19, max_concurrent_tasks),
+    status = COALESCE($20, status),
     version = version + 1,
     updated_at = now()
 WHERE id = $1
-RETURNING id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at
+RETURNING id, organization_id, workspace_categories, role_key, name, description, avatar_url, instructions_core, behavior_guardrails, goals, workflow_steps, allowed_tool_categories, denied_tool_categories, mcp_config_template, composio_allowlist, allowed_skill_categories, default_model, default_runtime_config, max_concurrent_tasks, status, version, created_by, created_at, updated_at, conversation_starters, skill_ids, permission_scope, member_ids, is_system
 `
 
 type UpdateAgentTemplateParams struct {
@@ -899,6 +936,12 @@ type UpdateAgentTemplateParams struct {
 	ComposioAllowlist      []string    `json:"composio_allowlist"`
 	AllowedSkillCategories []string    `json:"allowed_skill_categories"`
 	WorkspaceCategories    []string    `json:"workspace_categories"`
+	ConversationStarters   []byte      `json:"conversation_starters"`
+	SkillIds               []string    `json:"skill_ids"`
+	PermissionScope        pgtype.Text `json:"permission_scope"`
+	MemberIds              []string    `json:"member_ids"`
+	DefaultModel           pgtype.Text `json:"default_model"`
+	MaxConcurrentTasks     pgtype.Int4 `json:"max_concurrent_tasks"`
 	Status                 pgtype.Text `json:"status"`
 }
 
@@ -917,6 +960,12 @@ func (q *Queries) UpdateAgentTemplate(ctx context.Context, arg UpdateAgentTempla
 		arg.ComposioAllowlist,
 		arg.AllowedSkillCategories,
 		arg.WorkspaceCategories,
+		arg.ConversationStarters,
+		arg.SkillIds,
+		arg.PermissionScope,
+		arg.MemberIds,
+		arg.DefaultModel,
+		arg.MaxConcurrentTasks,
 		arg.Status,
 	)
 	var i AgentTemplate
@@ -945,6 +994,11 @@ func (q *Queries) UpdateAgentTemplate(ctx context.Context, arg UpdateAgentTempla
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ConversationStarters,
+		&i.SkillIds,
+		&i.PermissionScope,
+		&i.MemberIds,
+		&i.IsSystem,
 	)
 	return i, err
 }

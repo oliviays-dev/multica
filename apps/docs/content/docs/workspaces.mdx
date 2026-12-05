@@ -5,7 +5,7 @@ description: A workspace is the boundary that keeps teams, work, and agent confi
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-A workspace is Multica's top-level boundary. Members, issues, projects, agents, skills, and run history all belong to one workspace and are fully isolated from every other.
+A workspace is HiTeam's top-level boundary. Members, issues, projects, agents, skills, and run history all belong to one workspace and are fully isolated from every other.
 
 ## What a workspace contains
 
@@ -37,6 +37,10 @@ The creator automatically becomes an `owner`.
 <Callout type="warning">
 After the issue prefix changes, every issue immediately switches to the new number (`MUL-5` becomes `NEW-5`), but the old numbers in PRs, branch names, and chat history do not update.
 </Callout>
+
+## Link an organization
+
+Workspace owners and admins can open **Settings → General → Organization** to create an organization or link one they already manage. The creator of a new organization becomes its first organization owner. A workspace belongs to at most one organization; organization-level features such as [agent templates](/agent-templates) use this link.
 
 ## Switch and leave
 

@@ -96,7 +96,7 @@ import {
   BILLING_WORKSPACE_SUBSCRIPTIONS_FLAG,
   WORKSPACE_GUESTS_FLAG,
 } from "@multica/core/feature-flags";
-import { useCurrentWorkspace } from "@multica/core/paths";
+import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import {
   invitationListOptions,
   memberListOptions,
@@ -479,6 +479,7 @@ export function MembersTab() {
   const roleConfig = useRoleLabels();
   const user = useAuthStore((s) => s.user);
   const workspace = useCurrentWorkspace();
+  const paths = useWorkspacePaths();
   const qc = useQueryClient();
   const wsId = useWorkspaceId();
   const navigation = useOptionalNavigation();
@@ -1273,7 +1274,7 @@ export function MembersTab() {
                 <AppLink
                   href={
                     navigation
-                      ? settingsHref(navigation.pathname, navigation.searchParams, "billing")
+                      ? settingsHref(paths.settings(), navigation.searchParams, "billing")
                       : "?tab=billing"
                   }
                   className="text-foreground underline-offset-4 hover:underline"

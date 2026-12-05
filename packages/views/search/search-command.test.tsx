@@ -457,7 +457,7 @@ describe("SearchCommand", () => {
       await user.type(input(), "new");
 
       await waitFor(() => expect(input().value).toBe("new"));
-      expect(screen.queryByText((_, el) => el?.textContent === "New issue" && el?.tagName === "SPAN")).toBeNull();
+      expect(screen.queryByText((_, el) => el?.textContent === "New task" && el?.tagName === "SPAN")).toBeNull();
       expect(renderedValues()).not.toContain("hand-to-agent");
     });
 
@@ -607,7 +607,7 @@ describe("SearchCommand", () => {
       await user.type(input(), "new");
 
       expect(await rowText("New project")).toBeInTheDocument();
-      await user.click(await rowText("New issue"));
+      await user.click(await rowText("New task"));
 
       expect(mockOpenModal).toHaveBeenCalledWith("quick-create-issue", null);
       expect(useSearchStore.getState().open).toBe(false);
@@ -888,7 +888,7 @@ describe("SearchCommand", () => {
       expect(screen.getByText("Recent")).toBeInTheDocument();
       expect(screen.getByText("First issue")).toBeInTheDocument();
       expect(screen.getByText("Second issue")).toBeInTheDocument();
-      expect(screen.getAllByText("Issue")).toHaveLength(2);
+      expect(screen.getAllByText("Task")).toHaveLength(2);
       expect(screen.queryByText("deleted-issue")).not.toBeInTheDocument();
     });
 
@@ -1076,7 +1076,7 @@ describe("SearchCommand", () => {
     it("leads the empty state with the issue's commands under its own heading", () => {
       renderSearch();
 
-      expect(renderedHeadings()[0]).toContain("Current issue");
+      expect(renderedHeadings()[0]).toContain("Current task");
       expect(renderedHeadings()[0]).toContain("MUL-42");
       expect(renderedValues().slice(0, 4)).toEqual([
         "command:context-issue:issue-status",
@@ -1165,12 +1165,12 @@ describe("SearchCommand", () => {
       expect(useSearchStore.getState().open).toBe(false);
     });
 
-    it("copies the issue link and identifier", async () => {
+    it("copies the task link and identifier", async () => {
       const user = userEvent.setup();
       const writeSpy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
       renderSearch();
       await user.type(input(), "copy");
-      await user.click(await rowText("Copy issue link"));
+      await user.click(await rowText("Copy task link"));
 
       await waitFor(() => expect(writeSpy).toHaveBeenCalledWith("https://app.multica//ws-test/issues/MUL-42"));
 
@@ -1310,15 +1310,15 @@ describe("SearchCommand", () => {
       registerContext({ kind: "issues", issues, clearSelection: vi.fn() });
     });
 
-    it("applies a priority to every selected issue in one batch write", async () => {
+    it("applies a priority to every selected task in one batch write", async () => {
       const user = userEvent.setup();
       api("batchUpdateIssues").mockResolvedValue({ updated: 3 });
       renderSearch();
 
-      expect(renderedHeadings()[0]).toBe("3 selected issues");
+      expect(renderedHeadings()[0]).toBe("3 selected tasks");
       await user.click(await rowText("Set priority..."));
       expect(screen.getByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "3 selected issuesSet priority",
+        "3 selected tasksSet priority",
       );
       await user.click(screen.getByText("Urgent"));
 
@@ -1351,7 +1351,7 @@ describe("SearchCommand", () => {
       await user.type(input(), ">");
 
       expect(renderedValues().some((v) => v.startsWith("command:context-issues:"))).toBe(false);
-      expect(renderedHeadings()).not.toContain("3 selected issues");
+      expect(renderedHeadings()).not.toContain("3 selected tasks");
     });
   });
 
@@ -1395,7 +1395,7 @@ describe("SearchCommand", () => {
       expect(renderedValues()).toContain("command:context-issue:issue-status");
     });
 
-    it("acts on a list selection over the issue behind it", async () => {
+    it("acts on a list selection over the task behind it", async () => {
       registerContext({ kind: "issue", issue });
       const selection = [makeIssue({ id: "issue-a", identifier: "MUL-1" }), makeIssue({ id: "issue-b", identifier: "MUL-2" })];
       registerContext({ kind: "issues", issues: selection, clearSelection: vi.fn() });
@@ -1403,7 +1403,7 @@ describe("SearchCommand", () => {
       press("p");
 
       expect(await screen.findByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "2 selected issuesSet priority",
+        "2 selected tasksSet priority",
       );
     });
 
@@ -1545,15 +1545,15 @@ describe("SearchCommand", () => {
       registerContext({ kind: "issue", issue: issues[0]! });
     });
 
-    it("runs the selection's command when its row is highlighted, not the issue's", async () => {
+    it("runs the selection's command when its row is highlighted, not the task's", async () => {
       api("batchUpdateIssues").mockResolvedValue({ updated: 3 });
       renderSearch();
 
       const values = renderedValues();
       expect(new Set(values).size).toBe(values.length);
       expect(renderedHeadings().slice(0, 2)).toEqual([
-        expect.stringContaining("Current issue"),
-        "3 selected issues",
+        expect.stringContaining("Current task"),
+        "3 selected tasks",
       ]);
 
       const selectionRow = document.querySelector<HTMLElement>(
@@ -1564,7 +1564,7 @@ describe("SearchCommand", () => {
       fireEvent.keyDown(input(), { key: "Enter" });
 
       expect(screen.getByRole("navigation", { name: "Current menu" })).toHaveTextContent(
-        "3 selected issuesSet priority",
+        "3 selected tasksSet priority",
       );
       fireEvent.click(screen.getByText("Urgent"));
       await waitFor(() =>

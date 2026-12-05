@@ -3,7 +3,8 @@
   "tab_usage": "Usage",
   "header": {
     "timezone_and_updated": "{{tz}} · updated {{time}}",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "custom_pricing": "Settings"
   },
   "filter": {
     "project_label": "Project",

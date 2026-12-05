@@ -109,7 +109,7 @@ export function analyticsPageTitle(raw: string | undefined | null): string {
   try {
     pathname = new URL(raw ?? "").pathname;
   } catch {
-    return "Multica";
+    return "HiTeam";
   }
   const segments = pathname.split("/").filter(Boolean);
   const first = segments[0]?.toLowerCase();

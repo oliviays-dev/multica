@@ -20,7 +20,7 @@
   },
   "archive_dialog": {
     "title": "Archive this squad?",
-    "description": "\"{{name}}\" will be archived. Issues currently assigned to this squad will be transferred to its leader. This can't be undone — create a new squad if you need the routing back.",
+    "description": "\"{{name}}\" will be archived. Tasks currently assigned to this squad will be transferred to its leader. This can't be undone — create a new squad if you need the routing back.",
     "cancel": "Cancel",
     "confirm": "Archive",
     "archiving": "Archiving...",
@@ -55,7 +55,7 @@
     "section_title": "Members",
     "add_member_button": "Add member",
     "empty_title": "No members yet",
-    "empty_description": "Add agents or members, and issues assigned to this squad go to them.",
+    "empty_description": "Add agents or members, and tasks assigned to this squad go to them.",
     "create_agent_button": "Create agent",
     "leader_chip": "Leader",
     "view_agent_tooltip": "Open agent detail",
@@ -80,7 +80,7 @@
     "edit": "Edit",
     "cancel": "Cancel",
     "recent_work": "Recent work",
-    "recent_work_empty": "No issues have been assigned to this squad yet.",
+    "recent_work_empty": "No tasks have been assigned to this squad yet.",
     "member_menu": "Actions for {{name}}",
     "working_on": "Working on"
   },
@@ -100,12 +100,12 @@
     "mode_direct_title": "Members hand off directly",
     "mode_direct_description": "The leader assigns the first step and handles exceptions. Members pick the next step themselves; handing off for review or asking a person no longer wakes the leader.",
     "guard_rounds": "Back-and-forth: up to {{limit}} rounds",
-    "guard_daily": "Up to {{limit}} handoffs per issue per day",
+    "guard_daily": "Up to {{limit}} handoffs per task per day",
     "guard_failed": "Run failed → back to leader",
     "guard_no_next": "No next step → back to leader",
     "saved": "Collaboration mode updated",
     "brief_title": "What members receive",
-    "brief_hint": "Added to every run on an issue assigned to this squad",
+    "brief_hint": "Added to every run on an task assigned to this squad",
     "brief_empty": "No agent members yet"
   },
   "toasts": {
@@ -132,7 +132,7 @@
     "more_members_other": "+{{count}} more"
   },
   "instructions_tab": {
-    "description": "The leader and every agent member read these instructions whenever they work on an issue assigned to this squad.",
+    "description": "The leader and every agent member read these instructions whenever they work on an task assigned to this squad.",
     "unsaved_changes": "Unsaved changes",
     "save_button": "Save",
     "placeholder": "e.g. Always start by writing a failing test. Prefer small, atomic commits."
@@ -143,11 +143,11 @@
   },
   "intro": {
     "title": "Put agents in a squad and they work like a team",
-    "description": "Assign an issue to the squad. Its leader agent reads it, hands each step to the member whose role fits, and follows up until the goal is met. You only deal with one assignee.",
+    "description": "Assign an task to the squad. Its leader agent reads it, hands each step to the member whose role fits, and follows up until the goal is met. You only deal with one assignee.",
     "slides": {
       "route": {
         "title": "One assignee, routed for you",
-        "description": "The leader reads the issue and mentions the member best suited for the next step. Only that member starts working."
+        "description": "The leader reads the task and mentions the member best suited for the next step. Only that member starts working."
       },
       "roles": {
         "title": "Split work by role",

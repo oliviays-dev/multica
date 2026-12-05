@@ -18,7 +18,7 @@ import { ProjectWorkflowControl } from "../../workflows/project-workflow-row";
 import { ObjectPanelSection, ObjectProperty } from "../../layout/object-page";
 import { useT } from "../../i18n";
 import { useFormatRelativeDate, useProjectPriorityLabels, useProjectStatusLabels } from "./labels";
-import { ProjectAccessControl } from "./project-access";
+import { ProjectAccessControl, ProjectMembersField } from "./project-access";
 import { ProjectDueDatePicker } from "./project-due-date-picker";
 import { ProjectLeadPicker } from "./project-lead-picker";
 import { ProjectStartDatePicker } from "./project-start-date-picker";
@@ -127,6 +127,11 @@ export function ProjectPropertiesPanel({
             />,
           )}
         </ObjectProperty>
+        {project.visibility === "private" && !readOnly && (
+          <ObjectProperty label={t(($) => $.access.members_label)}>
+            {field(<ProjectMembersField project={project} />)}
+          </ObjectProperty>
+        )}
         <ObjectProperty label={t(($) => $.access.label)}>
           {field(<ProjectAccessControl project={project} />)}
         </ObjectProperty>

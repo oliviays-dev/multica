@@ -26,6 +26,7 @@ export type RouteIconName =
   | "ListTodo"
   | "FolderKanban"
   | "Layers"
+  | "LayoutDashboard"
   | "Zap"
   | "Bot"
   | "Users"
@@ -46,6 +47,8 @@ export type RouteIconName =
 
 /** i18n label key (under the `layout.nav` namespace) for a page. */
 export type NavLabelKey =
+  | "workbenches"
+  | "workbenches"
   | "inbox"
   | "chat"
   | "my_issues"
@@ -54,16 +57,20 @@ export type NavLabelKey =
   | "views"
   | "autopilots"
   | "agents"
+  | "agent_templates"
+  | "members"
   | "squads"
   | "usage"
   | "runtimes"
   | "docs"
   | "skills"
+  | "mcp"
   | "apps"
   | "settings";
 
 /** Stable identifier for each workspace navigation page. */
 export type WorkspacePageKey =
+  | "workbenches"
   | "inbox"
   | "chat"
   | "myIssues"
@@ -72,11 +79,14 @@ export type WorkspacePageKey =
   | "views"
   | "autopilots"
   | "agents"
+  | "agentTemplates"
+  | "members"
   | "squads"
   | "usage"
   | "runtimes"
   | "docs"
   | "skills"
+  | "mcp"
   | "apps"
   | "settings";
 
@@ -94,6 +104,7 @@ export interface WorkspacePage {
  * destinations in paths.ts and the sidebar nav groups.
  */
 export const WORKSPACE_PAGES: Record<WorkspacePageKey, WorkspacePage> = {
+  workbenches: { segment: "workbenches", icon: "LayoutDashboard", navKey: "workbenches" },
   inbox: { segment: "inbox", icon: "Inbox", navKey: "inbox" },
   chat: { segment: "chat", icon: "MessageSquare", navKey: "chat" },
   myIssues: { segment: "my-issues", icon: "CircleUser", navKey: "my_issues" },
@@ -102,11 +113,14 @@ export const WORKSPACE_PAGES: Record<WorkspacePageKey, WorkspacePage> = {
   views: { segment: "views", icon: "Layers", navKey: "views" },
   autopilots: { segment: "autopilots", icon: "Zap", navKey: "autopilots" },
   agents: { segment: "agents", icon: "Bot", navKey: "agents" },
+  agentTemplates: { segment: "agent-templates", icon: "Bot", navKey: "agent_templates" },
+  members: { segment: "members", icon: "Users", navKey: "members" },
   squads: { segment: "squads", icon: "Users", navKey: "squads" },
   usage: { segment: "usage", icon: "BarChart3", navKey: "usage" },
   runtimes: { segment: "runtimes", icon: "Monitor", navKey: "runtimes" },
   docs: { segment: "docs", icon: "FileText", navKey: "docs" },
   skills: { segment: "skills", icon: "BookOpenText", navKey: "skills" },
+  mcp: { segment: "mcp", icon: "Server", navKey: "mcp" },
   apps: { segment: "apps", icon: "Plug", navKey: "apps" },
   settings: { segment: "settings", icon: "Settings", navKey: "settings" },
 };
@@ -118,7 +132,6 @@ const PAGE_BY_SEGMENT: Record<string, WorkspacePageKey> = Object.fromEntries(
     key,
   ]),
 );
-
 /** The page whose route segment is `segment`, or null if none matches. */
 export function pageForSegment(segment: string): WorkspacePageKey | null {
   return PAGE_BY_SEGMENT[segment] ?? null;

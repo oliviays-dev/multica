@@ -16,8 +16,8 @@ import (
 )
 
 // hiddenProjects returns the private projects (MUL-8472) this request may not
-// see. A member request is bounded by the member; an agent request by the
-// run's originator and the agent's owner together (projectaccess.RunPrincipals).
+// see. A member request is bounded by the member; an agent request by its
+// explicit project membership and the run's human principal together.
 func (h *Handler) hiddenProjects(r *http.Request, workspaceID string) (projectaccess.Hidden, error) {
 	ctx := r.Context()
 	wsUUID, err := util.ParseUUID(workspaceID)
@@ -63,7 +63,11 @@ func (h *Handler) hiddenProjectsForAgentRun(ctx context.Context, workspaceID pgt
 	if err != nil {
 		return projectaccess.Hidden{}, err
 	}
-	return projectaccess.ForPrincipals(ctx, h.Queries, workspaceID, projectaccess.RunPrincipals(task, agent.OwnerID)...)
+	originator := task.OriginatorUserID
+	if !originator.Valid {
+		originator = task.AccountableUserID
+	}
+	return projectaccess.ForAgentPrincipals(ctx, h.Queries, workspaceID, agent.ID, originator)
 }
 
 // requestHiddenProjects is hiddenProjects for handlers: it writes a 500 and
@@ -227,8 +231,8 @@ func (h *Handler) sourceContextProjectVisible(r *http.Request, workspaceID, proj
 }
 
 // requireAssigneeCanAccessProject refuses handing an issue in a private
-// project to an agent (or a squad, through its leader) whose owner cannot
-// see that project (MUL-8472). Enqueue enforces the same rule
+// project to an agent (or a squad, through its leader) that is not an
+// effective member of that project. Enqueue enforces the same rule
 // (service.ErrProjectAccessDenied); checking at assignment turns what would be
 // a run that never starts into an explicit 403 with a stable reason code.
 func (h *Handler) requireAssigneeCanAccessProject(w http.ResponseWriter, r *http.Request, workspaceID pgtype.UUID, assigneeType pgtype.Text, assigneeID, projectID pgtype.UUID) bool {
@@ -253,10 +257,10 @@ func (h *Handler) requireAssigneeCanAccessProject(w http.ResponseWriter, r *http
 		return true
 	}
 	agent, err := h.Queries.GetAgent(ctx, agentID)
-	if err != nil || !agent.OwnerID.Valid {
+	if err != nil {
 		return true
 	}
-	hidden, err := projectaccess.ForPrincipals(ctx, h.Queries, workspaceID, agent.OwnerID)
+	hidden, err := projectaccess.ForAgentMember(ctx, h.Queries, workspaceID, agent.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to resolve project access")
 		return false
@@ -364,9 +368,8 @@ func (h *Handler) visibleAttachmentIDs(w http.ResponseWriter, r *http.Request, w
 }
 
 // requireChatProjectVisible gates a chat session's project context
-// (MUL-8472). The context is injected into the chat agent's runs, so both the
-// caller and the agent's owner must see the project; otherwise it 404s like a
-// missing project.
+// (MUL-8472). The caller's visibility is checked first; the agent must also be
+// an effective project member because the context is injected into its runs.
 func (h *Handler) requireChatProjectVisible(w http.ResponseWriter, r *http.Request, workspaceID string, projectID, agentID pgtype.UUID) bool {
 	if !projectID.Valid {
 		return true
@@ -379,10 +382,7 @@ func (h *Handler) requireChatProjectVisible(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusNotFound, "agent not found")
 		return false
 	}
-	if !agent.OwnerID.Valid {
-		return true
-	}
-	hidden, err := projectaccess.ForPrincipals(r.Context(), h.Queries, agent.WorkspaceID, agent.OwnerID)
+	hidden, err := projectaccess.ForAgentMember(r.Context(), h.Queries, agent.WorkspaceID, agent.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to resolve project access")
 		return false
@@ -395,15 +395,19 @@ func (h *Handler) requireChatProjectVisible(w http.ResponseWriter, r *http.Reque
 }
 
 // chatRunProjectID is the chat session project whose context a claimed chat
-// run may carry: none once the session's creator, the run's human or the
-// agent's owner can no longer see it. The session keeps its project_id, so
+// run may carry: none once the session's creator, the run's human, or the
+// agent's effective membership is gone. The session keeps its project_id, so
 // the context comes back if access does.
-func (h *Handler) chatRunProjectID(ctx context.Context, cs db.ChatSession, task db.AgentTaskQueue, agentOwnerID pgtype.UUID) (pgtype.UUID, error) {
+func (h *Handler) chatRunProjectID(ctx context.Context, cs db.ChatSession, task db.AgentTaskQueue) (pgtype.UUID, error) {
 	if !cs.ProjectID.Valid {
 		return cs.ProjectID, nil
 	}
-	principals := append(projectaccess.RunPrincipals(task, agentOwnerID), cs.CreatorID)
-	hidden, err := projectaccess.ForPrincipals(ctx, h.Queries, cs.WorkspaceID, principals...)
+	originator := task.OriginatorUserID
+	if !originator.Valid {
+		originator = task.AccountableUserID
+	}
+	principals := []pgtype.UUID{originator, cs.CreatorID}
+	hidden, err := projectaccess.ForAgentPrincipals(ctx, h.Queries, cs.WorkspaceID, task.AgentID, principals...)
 	if err != nil {
 		return pgtype.UUID{}, err
 	}

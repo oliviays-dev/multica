@@ -17,10 +17,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: isProd
-      ? "Multica"
+      ? "HiTeam"
       : isStaging
-        ? "Multica (Staging)"
-        : "Multica (Dev)",
+        ? "HiTeam (Staging)"
+        : "HiTeam (Dev)",
     slug: "multica-mobile",
     version: "0.1.0",
     orientation: "portrait",

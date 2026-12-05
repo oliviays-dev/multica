@@ -15,6 +15,8 @@ describe("spaceForPath", () => {
   });
 
   it.each([
+    [ws.workbenches(), "workbench"],
+    [ws.workbenchDetail("wb-1"), "workbench"],
     [ws.inbox(), "work"],
     [ws.myIssues(), "work"],
     [ws.issues(), "work"],
@@ -23,10 +25,12 @@ describe("spaceForPath", () => {
     [ws.agentDetail("a-1"), "team"],
     [ws.squadDetail("s-1"), "team"],
     [ws.memberDetail("m-1"), "team"],
-    [ws.runtimeDetail("r-1"), "team"],
-    [ws.skills(), "team"],
+    [ws.runtimeDetail("r-1"), "agentCenter"],
+    [ws.agentTemplateDetail("t-1"), "agentCenter"],
+    [ws.skills(), "resources"],
+    [ws.mcp(), "resources"],
     [ws.appDetail("gmail"), "team"],
-    [ws.usage(), "team"],
+    [ws.usage(), "governance"],
     [ws.chatSession("c-1"), "chat"],
     [ws.autopilotDetail("ap-1"), "autopilots"],
     [`${ws.settings()}?tab=members`, "settings"],

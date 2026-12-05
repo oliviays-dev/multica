@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, setApiInstance } from "@multica/core/api";
 import type { ApiClient } from "@multica/core/api/client";
-import type { Project, MemberWithUser, WorkspaceFeatureState } from "@multica/core/types";
+import type { Agent, Project, ProjectAgentMember, ProjectEligibleAgent, MemberWithUser, WorkspaceFeatureState } from "@multica/core/types";
 import { EMPTY_PROJECT } from "@multica/core/api/schemas";
 import { renderWithI18n } from "../../test/i18n";
 import { ProjectAccessControl, ProjectAccessDraftPicker } from "./project-access";
@@ -32,7 +32,8 @@ let ids: string[];
 let managerId: string | null;
 // The workspace's private_projects state as the server reports it.
 let privateProjects: WorkspaceFeatureState;
-let api: { getWorkspaceFeatures: ReturnType<typeof vi.fn>; listMembers: ReturnType<typeof vi.fn>; listAgents: ReturnType<typeof vi.fn>; getProjectMembers: ReturnType<typeof vi.fn>; addProjectMembers: ReturnType<typeof vi.fn>; removeProjectMember: ReturnType<typeof vi.fn>; updateProject: ReturnType<typeof vi.fn> };
+let agentMembers: { agents: ProjectAgentMember[]; eligible_agents: ProjectEligibleAgent[] };
+let api: { getWorkspaceFeatures: ReturnType<typeof vi.fn>; listMembers: ReturnType<typeof vi.fn>; listAgents: ReturnType<typeof vi.fn>; getProjectMembers: ReturnType<typeof vi.fn>; addProjectMembers: ReturnType<typeof vi.fn>; removeProjectMember: ReturnType<typeof vi.fn>; listProjectAgentMembers: ReturnType<typeof vi.fn>; addProjectAgentMembers: ReturnType<typeof vi.fn>; removeProjectAgentMember: ReturnType<typeof vi.fn>; updateProject: ReturnType<typeof vi.fn> };
 
 function renderControl(value: Project = project) {
   return renderWithI18n(<QueryClientProvider client={qc}><ProjectAccessControl project={value} /></QueryClientProvider>);
@@ -49,6 +50,8 @@ beforeEach(() => {
   managerId = "lead";
   privateProjects = "available";
   const response = () => ({ members: members.filter((m) => ids.includes(m.user_id)).map((m) => ({ ...m, project_id: "p1" })), total: ids.length, manager_id: managerId });
+  agentMembers = { agents: [], eligible_agents: [] };
+  const agentResponse = () => ({ ...agentMembers, total: agentMembers.agents.length });
   api = {
     getWorkspaceFeatures: vi.fn().mockImplementation(async () => ({ features: { private_projects: privateProjects } })),
     listMembers: vi.fn().mockResolvedValue(members),
@@ -56,6 +59,21 @@ beforeEach(() => {
     getProjectMembers: vi.fn().mockImplementation(async () => response()),
     addProjectMembers: vi.fn().mockImplementation(async (_id, added: string[]) => { ids = [...ids, ...added]; return response(); }),
     removeProjectMember: vi.fn().mockImplementation(async (_id, removed: string) => { ids = ids.filter((id) => id !== removed); }),
+    listProjectAgentMembers: vi.fn().mockImplementation(async () => agentResponse()),
+    addProjectAgentMembers: vi.fn().mockImplementation(async (_id: string, added: string[]) => {
+      for (const id of added) {
+        const eligible = agentMembers.eligible_agents.find((agent) => agent.id === id);
+        if (!eligible) throw new Error("agent is not eligible");
+        agentMembers.agents.push({ project_id: "p1", agent_id: id, name: eligible.name, avatar_url: null, owner_id: eligible.owner_id, owner_name: eligible.owner_name, owner_email: eligible.owner_email, owner_is_project_member: true, archived_at: null, created_at: "" });
+        eligible.is_member = true;
+      }
+      return agentResponse();
+    }),
+    removeProjectAgentMember: vi.fn().mockImplementation(async (_id: string, removed: string) => {
+      agentMembers.agents = agentMembers.agents.filter((agent) => agent.agent_id !== removed);
+      const eligible = agentMembers.eligible_agents.find((agent) => agent.id === removed);
+      if (eligible) eligible.is_member = false;
+    }),
     updateProject: vi.fn().mockResolvedValue(project),
   };
   setApiInstance(api as unknown as ApiClient);
@@ -68,13 +86,13 @@ it("shows both access notices only when project-members visibility is selected",
   await user.click(screen.getByRole("button", { name: "Access" }));
   expect(await screen.findByRole("radio", { name: "Entire workspace" })).toBeChecked();
   expect(screen.queryByText(/Only the people listed here have access/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Agents follow their owner/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Agents participate only/)).not.toBeInTheDocument();
   await user.click(screen.getByRole("radio", { name: "Project members only" }));
   expect(screen.getByText(/Only the people listed here have access/)).toBeVisible();
-  expect(screen.getByText(/Agents follow their owner/)).toBeVisible();
+  expect(screen.getByText(/Agents participate only/)).toBeVisible();
   await user.click(screen.getByRole("radio", { name: "Entire workspace" }));
   expect(screen.queryByText(/Only the people listed here have access/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Agents follow their owner/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Agents participate only/)).not.toBeInTheDocument();
   expect(api.listAgents).not.toHaveBeenCalled();
 });
 
@@ -84,7 +102,7 @@ it("loads the member list, finds people by email, and adds and removes only afte
   await user.click(screen.getByRole("button", { name: "Access" }));
   await screen.findByText("member@test");
   expect(screen.getByText(/Only the people listed here have access/)).toBeVisible();
-  expect(screen.getByText("Agents follow their owner's access.")).toBeVisible();
+  expect(screen.getByText(/Agents participate only/)).toBeVisible();
   expect(api.listAgents).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Add workspace member" }));
   await user.type(screen.getByRole("combobox"), "outside@test");
@@ -96,6 +114,54 @@ it("loads the member list, finds people by email, and adds and removes only afte
   expect(await screen.findByRole("alert")).toHaveTextContent("Remove denied");
   expect(screen.getByText("outside@test")).toBeVisible();
   expect(screen.getByRole("dialog")).toBeVisible();
+});
+
+it("adds and removes only agents whose owner is already a project member", async () => {
+  agentMembers = {
+    agents: [{ project_id: "p1", agent_id: "a1", name: "Scout", avatar_url: null, owner_id: "lead", owner_name: "Lead", owner_email: "lead@test", owner_is_project_member: true, archived_at: null, created_at: "" }],
+    eligible_agents: [
+      { id: "a1", name: "Scout", avatar_url: null, owner_id: "lead", owner_name: "Lead", owner_email: "lead@test", is_member: true },
+      { id: "a2", name: "Mika", avatar_url: null, owner_id: "owner", owner_name: "Owner", owner_email: "owner@test", is_member: false },
+    ],
+  };
+  const user = userEvent.setup();
+  renderControl();
+  await user.click(screen.getByRole("button", { name: "Access" }));
+  expect(await screen.findByText("Project agents · 1")).toBeVisible();
+  expect(screen.getByText("Scout")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Add agent" }));
+  await user.click(await screen.findByRole("option", { name: /Mika/ }));
+  await waitFor(() => expect(api.addProjectAgentMembers).toHaveBeenCalledWith("p1", ["a2"]));
+  expect(await screen.findByText("Project agents · 2")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Remove Mika" }));
+  await waitFor(() => expect(api.removeProjectAgentMember).toHaveBeenCalledWith("p1", "a2"));
+  expect(await screen.findByText("Project agents · 1")).toBeVisible();
+});
+
+it("marks a dormant agent membership and keeps its row visible", async () => {
+  agentMembers = {
+    agents: [{ project_id: "p1", agent_id: "a1", name: "Scout", avatar_url: null, owner_id: "lead", owner_name: "Lead", owner_email: "lead@test", owner_is_project_member: false, archived_at: null, created_at: "" }],
+    eligible_agents: [],
+  };
+  const user = userEvent.setup();
+  renderControl();
+  await user.click(screen.getByRole("button", { name: "Access" }));
+  expect(await screen.findByText("Scout")).toBeVisible();
+  expect(screen.getByText("Owner is not a member")).toBeVisible();
+});
+
+it("keeps the agent list read-only for a regular project member", async () => {
+  state.viewer = "member";
+  agentMembers = {
+    agents: [{ project_id: "p1", agent_id: "a1", name: "Scout", avatar_url: null, owner_id: "lead", owner_name: "Lead", owner_email: "lead@test", owner_is_project_member: true, archived_at: null, created_at: "" }],
+    eligible_agents: [{ id: "a2", name: "Mika", avatar_url: null, owner_id: "owner", owner_name: "Owner", owner_email: "owner@test", is_member: false }],
+  };
+  const user = userEvent.setup();
+  renderControl();
+  await user.click(screen.getByRole("button", { name: "Access" }));
+  expect(await screen.findByText("Project agents · 1")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Add agent" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Remove Scout" })).not.toBeInTheDocument();
 });
 
 it("treats workspace owners and admins as ordinary project members", async () => {
@@ -267,6 +333,23 @@ it("shows who will manage a new private project: a person named lead, otherwise 
   row = (await screen.findByText("owner@test")).parentElement!.parentElement!;
   expect(within(row).getByText("Manages access")).toBeVisible();
   expect(screen.queryByText(/Lead/, { selector: "span" })).not.toBeInTheDocument();
+});
+
+it("lets a new private project choose agents owned by selected members", async () => {
+  const changedAgents = vi.fn();
+  const changed = vi.fn();
+  const agents = [
+    { id: "a1", name: "Scout", owner_id: "lead", archived_at: null, avatar_url: null } as unknown as Agent,
+    { id: "a2", name: "Hidden Owner", owner_id: "outsider", archived_at: null, avatar_url: null } as unknown as Agent,
+  ];
+  const user = userEvent.setup();
+  renderDraft({ visibility: "private", memberIds: [], leadId: "lead", agents, agentIds: [], onChange: changed, onAgentIdsChange: changedAgents });
+  await user.click(screen.getByRole("button", { name: "Access" }));
+  expect(screen.getByText("Project agents · 0")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Add agent" }));
+  await user.click(await screen.findByRole("option", { name: /Scout/ }));
+  expect(changedAgents).toHaveBeenCalledWith(["a1"]);
+  expect(changedAgents).not.toHaveBeenCalledWith(["a2"]);
 });
 
 it("keeps new-project access in the draft until the project is created", async () => {

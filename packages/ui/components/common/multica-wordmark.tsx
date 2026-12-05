@@ -12,16 +12,17 @@ interface MulticaWordmarkProps extends React.ComponentProps<"svg"> {
 }
 
 const LETTER_MS = 150;
-const STAR_AFTER_MS = 6 * LETTER_MS + 420;
+const STAR_LETTER_INDEX = WORDMARK.letters.findIndex((letter) => letter.star);
+const STAR_AFTER_MS = (STAR_LETTER_INDEX + 1) * LETTER_MS + 420;
 
 /**
- * The Multica wordmark (G2 with the star on the i). Drawn, not typed — never
+ * The HiTeam wordmark (with the star on the i). Drawn, not typed — never
  * substitute a font. Colour follows `currentColor`; height follows `className`
  * (1em default), measured from the top of the star to the baseline.
  */
 export function MulticaWordmark({
   writeDelayMs,
-  title = "Multica",
+  title = "HiTeam",
   className,
   ...props
 }: MulticaWordmarkProps) {

@@ -451,6 +451,13 @@ func TestPrivateProjectEnqueueNeedsAgentOwnerAccess(t *testing.T) {
 	ctx := context.Background()
 	outsiderAgent := dbfx.Agent(t, f.marker+" outsider agent", testRuntimeID, testutil.Cols{"owner_id": f.outsider})
 	insiderAgent := dbfx.Agent(t, f.marker+" insider agent", testRuntimeID, testutil.Cols{"owner_id": f.insider})
+	dbfx.InsertNoID(t, "project_agent_member", testutil.Cols{
+		"workspace_id":  testWorkspaceID,
+		"project_id":    f.projectID,
+		"agent_id":      insiderAgent,
+		"added_by_type": "member",
+		"added_by_id":   f.insider,
+	}, "project_id = $1 AND agent_id = $2", f.projectID, insiderAgent)
 	t.Cleanup(func() {
 		testPool.Exec(context.Background(), `DELETE FROM agent_task_queue WHERE issue_id = $1`, f.secretIssue)
 	})
@@ -626,6 +633,13 @@ func TestPrivateProjectLeadChangeCannotGrantAccess(t *testing.T) {
 
 	// An agent run of a project member cannot hand the project to an outsider.
 	agent := dbfx.Agent(t, f.marker+" insider agent", testRuntimeID, testutil.Cols{"owner_id": f.insider})
+	dbfx.InsertNoID(t, "project_agent_member", testutil.Cols{
+		"workspace_id":  testWorkspaceID,
+		"project_id":    f.projectID,
+		"agent_id":      agent,
+		"added_by_type": "member",
+		"added_by_id":   f.insider,
+	}, "project_id = $1 AND agent_id = $2", f.projectID, agent)
 	task := dbfx.Task(t, agent, testutil.Cols{"runtime_id": testRuntimeID, "issue_id": f.secretIssue, "status": "running",
 		"originator_user_id": f.insider, "accountable_user_id": f.insider})
 	req := asUser(newRequest(http.MethodPut, "/api/projects/"+f.projectID, body), f.insider)

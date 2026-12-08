@@ -752,33 +752,37 @@ func (h *Handler) GetWorkbenchData(w http.ResponseWriter, r *http.Request) {
 		sources["projects"] = map[string]any{"items": resp}
 	}
 	if requested["issues"] {
-		var assignee pgtype.UUID
-		if scope.Assignee == "me" {
-			assignee = userID
+		if scope.Mode == "selected" && len(requestedProjectIDs) == 0 {
+			sources["issues"] = map[string]any{"items": []WorkbenchIssueResponse{}}
+		} else {
+			var assignee pgtype.UUID
+			if scope.Assignee == "me" {
+				assignee = userID
+			}
+			var statuses []string
+			if len(scope.Statuses) > 0 {
+				statuses = scope.Statuses
+			}
+			issues, err := h.Queries.ListWorkbenchIssues(r.Context(), db.ListWorkbenchIssuesParams{
+				WorkspaceID: wsID, ProjectIds: requestedProjectIDs, Statuses: statuses,
+				AssigneeUserID: assignee, HiddenProjectIds: hidden.Param(), ViewerUserID: userID,
+			})
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to load workbench data")
+				return
+			}
+			resp := make([]WorkbenchIssueResponse, len(issues))
+			base := make([]IssueResponse, len(issues))
+			for i, issue := range issues {
+				resp[i] = workbenchIssueToResponse(issue, h.getIssuePrefix(r.Context(), wsID))
+				base[i] = resp[i].IssueResponse
+			}
+			h.fillStatusCategories(r.Context(), wsID, hidden, base)
+			for i := range resp {
+				resp[i].IssueResponse = base[i]
+			}
+			sources["issues"] = map[string]any{"items": resp}
 		}
-		var statuses []string
-		if len(scope.Statuses) > 0 {
-			statuses = scope.Statuses
-		}
-		issues, err := h.Queries.ListWorkbenchIssues(r.Context(), db.ListWorkbenchIssuesParams{
-			WorkspaceID: wsID, ProjectIds: requestedProjectIDs, Statuses: statuses,
-			AssigneeUserID: assignee, HiddenProjectIds: hidden.Param(), ViewerUserID: userID,
-		})
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to load workbench data")
-			return
-		}
-		resp := make([]WorkbenchIssueResponse, len(issues))
-		base := make([]IssueResponse, len(issues))
-		for i, issue := range issues {
-			resp[i] = workbenchIssueToResponse(issue, h.getIssuePrefix(r.Context(), wsID))
-			base[i] = resp[i].IssueResponse
-		}
-		h.fillStatusCategories(r.Context(), wsID, hidden, base)
-		for i := range resp {
-			resp[i].IssueResponse = base[i]
-		}
-		sources["issues"] = map[string]any{"items": resp}
 	}
 	if requested["briefs"] {
 		if h.SupplyBrief == nil {

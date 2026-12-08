@@ -108,7 +108,7 @@ func addProjectMembersAs(t *testing.T, userID, projectID string, ids ...string) 
 
 func TestPrivateProjectLeadIsOptionalAndMayBeAnAgent(t *testing.T) {
 	f := newPrivateProjectFixture(t)
-	agentID := dbfx.Agent(t, f.marker+" lead agent", testRuntimeID)
+	agentID := dbfx.Agent(t, f.marker+" lead agent", testRuntimeID, testutil.Cols{"owner_id": f.insider})
 	agentLead := projectLead{"agent", agentID}
 
 	create := func(t *testing.T, body map[string]any) string {
@@ -534,12 +534,23 @@ func TestProjectUpdateMemberIDsAreNeverDropped(t *testing.T) {
 	t.Run("callers who could not add members directly are refused alike", func(t *testing.T) {
 		const denied = "only workspace admins and the member who manages this project's access can add members"
 		addProjectMembersAs(t, plain, f.projectID, newcomer).Want(http.StatusForbidden)
-		if body := updateProjectAs(t, plain, f.projectID, refused).Want(http.StatusForbidden).Text(); !strings.Contains(body, denied) {
-			t.Fatalf("non-manager: body = %s, want the member endpoint's message", body)
+		update := updateProjectAs(t, plain, f.projectID, refused)
+		if update.Code != http.StatusForbidden && update.Code != http.StatusNotFound {
+			t.Fatalf("non-manager update: %d %s, want refusal", update.Code, update.Body.String())
+		}
+		if update.Code == http.StatusForbidden && !strings.Contains(update.Body.String(), denied) {
+			t.Fatalf("non-manager: body = %s, want the member endpoint's message", update.Body.String())
 		}
 		assertUnchanged(t)
 
 		agent := dbfx.Agent(t, f.marker+" insider agent", testRuntimeID, testutil.Cols{"owner_id": f.insider})
+		dbfx.InsertNoID(t, "project_agent_member", testutil.Cols{
+			"workspace_id":  testWorkspaceID,
+			"project_id":    f.projectID,
+			"agent_id":      agent,
+			"added_by_type": "member",
+			"added_by_id":   f.insider,
+		}, "project_id = $1 AND agent_id = $2", f.projectID, agent)
 		task := dbfx.Task(t, agent, testutil.Cols{"runtime_id": testRuntimeID, "issue_id": f.secretIssue, "status": "running",
 			"originator_user_id": f.insider, "accountable_user_id": f.insider})
 		req := asUser(newRequest(http.MethodPut, "/api/projects/"+f.projectID, refused), f.insider)

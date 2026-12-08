@@ -41,6 +41,13 @@ func TestPrivateProjectChatClaimDropsContextAfterRemoval(t *testing.T) {
 			// chat's human can stop the context.
 			addProjectMemberRow(t, projectID, testUserID)
 			agentID := createHandlerTestAgent(t, "PrivateChatClaimAgent", []byte("[]"))
+			dbfx.InsertNoID(t, "project_agent_member", testutil.Cols{
+				"workspace_id":  testWorkspaceID,
+				"project_id":    projectID,
+				"agent_id":      agentID,
+				"added_by_type": "member",
+				"added_by_id":   testUserID,
+			}, "project_id = $1 AND agent_id = $2", projectID, agentID)
 			runtimeID := handlerTestRuntimeID(t)
 			sessionID := dbfx.ChatSession(t, agentID, testutil.Cols{"creator_id": member, "project_id": projectID})
 			dbfx.Exec(t, `INSERT INTO chat_message (chat_session_id, role, content) VALUES ($1, 'user', 'hello')`, sessionID)

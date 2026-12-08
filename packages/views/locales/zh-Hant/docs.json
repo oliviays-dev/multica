@@ -12,7 +12,11 @@
     "cancel": "取消",
     "history": "歷史",
     "more": "更多",
-    "copy_link": "複製連結"
+    "copy_link": "複製連結",
+    "download": "下載",
+    "reveal_finder": "在訪達中顯示",
+    "reveal_explorer": "在檔案總管中顯示",
+    "reveal_files": "在檔案管理器中顯示"
   },
   "errors": {
     "move": "無法移動項目",
@@ -100,5 +104,10 @@
       "resolve": "無法更新評論"
     },
     "run_waiting_retry": "等待重試"
+  },
+  "export": {
+    "downloaded": "文件已下載",
+    "saved": "文件已儲存",
+    "failed": "文件儲存失敗"
   }
 }

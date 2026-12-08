@@ -70,6 +70,10 @@ import {
   type VoiceTranscribeRequest,
   type VoiceTranscribeResult,
 } from "../shared/voice";
+import type {
+  SaveTextFileRequest,
+  SaveTextFileResult,
+} from "../shared/document-export";
 import {
   MAIN_RENDERER_CHANNEL_STATE_CHANNEL,
   NEW_WINDOW_SHORTCUT_CHANNEL,
@@ -217,6 +221,13 @@ const desktopAPI = {
    *  avoids browser rendering of HTML files on Linux.
    *  On non-desktop platforms this property is undefined. */
   downloadURL: (url: string) => ipcRenderer.invoke("file:download-url", url),
+  /** Save renderer-provided Markdown through a native save dialog, optionally
+   *  revealing the result in the OS file manager. */
+  saveTextFile: async (request: SaveTextFileRequest) =>
+    (await ipcRenderer.invoke(
+      "document:save-text-file",
+      request,
+    )) as SaveTextFileResult,
   /** Toggle immersive mode — hide macOS traffic lights for full-screen modals */
   setImmersiveMode: (immersive: boolean) =>
     ipcRenderer.invoke("window:setImmersive", immersive),

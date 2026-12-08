@@ -29,6 +29,10 @@ import type {
   WorkspacePathRequest,
 } from "../shared/workspace-window";
 import type {
+  SaveTextFileRequest,
+  SaveTextFileResult,
+} from "../shared/document-export";
+import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
   VoiceHistorySaveRequest,
@@ -75,6 +79,11 @@ interface DesktopAPI {
   /** Download a file by URL through Electron's native download system.
    *  Shows a native save dialog. On non-desktop platforms this is undefined. */
   downloadURL: (url: string) => Promise<void>;
+  /** Save renderer-provided Markdown through a native save dialog, optionally
+   *  revealing the result in the OS file manager. */
+  saveTextFile: (
+    request: SaveTextFileRequest,
+  ) => Promise<SaveTextFileResult>;
   /** Hide macOS traffic lights for full-screen modals; restore when false. */
   setImmersiveMode: (immersive: boolean) => Promise<void>;
   /** Show a native OS notification for an inbox item or chat reply. */

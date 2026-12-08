@@ -52,6 +52,8 @@ export type DocCollabState =
       locate: (key: number) => string | null;
       /** Calls back on every caret move, for views that show where people are. */
       watchCarets: (listener: () => void) => () => void;
+      /** Markdown at callback time, so menu actions do not need a re-render per edit. */
+      currentContent: () => string;
     };
 
 const IDLE_STATE: DocSessionState = { ready: false, synced: false, connected: false, collaborators: [], reset: false };
@@ -231,5 +233,6 @@ export function useDocCollab(
     generation: session.id,
     locate,
     watchCarets: session.watchAwareness,
+    currentContent: () => editedContent(session, contentRef.current) ?? contentRef.current,
   };
 }

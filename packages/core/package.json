@@ -224,7 +224,8 @@
     "./skills/stores": "./skills/stores/index.ts",
     "./autopilots/stores": "./autopilots/stores/index.ts",
     "./runtimes/qoder": "./runtimes/qoder.ts",
-    "./docs": "./docs/index.ts"
+    "./docs": "./docs/index.ts",
+    "./docs/export": "./docs/export.ts"
   },
   "dependencies": {
     "@formatjs/intl-localematcher": "catalog:",

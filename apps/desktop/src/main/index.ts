@@ -21,6 +21,7 @@ import {
   setupDaemonManager,
 } from "./daemon-manager";
 import { setupLocalDirectory } from "./local-directory";
+import { saveTextFile } from "./document-export";
 import { setupThemeFolder } from "./theme-folder";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
@@ -859,6 +860,11 @@ if (!gotTheLock) {
         return;
       }
       downloadURLSafely(sourceWindow, url);
+    });
+
+    ipcMain.handle("document:save-text-file", (event, request: unknown) => {
+      const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+      return saveTextFile(sourceWindow, request);
     });
 
     // Sync IPC: app version + normalized OS for preload. Sync (not invoke) so

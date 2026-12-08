@@ -12,7 +12,11 @@
     "cancel": "取消",
     "history": "历史",
     "more": "更多",
-    "copy_link": "复制链接"
+    "copy_link": "复制链接",
+    "download": "下载",
+    "reveal_finder": "在访达中显示",
+    "reveal_explorer": "在资源管理器中显示",
+    "reveal_files": "在文件管理器中显示"
   },
   "errors": {
     "move": "移动失败",
@@ -100,5 +104,10 @@
       "resolve": "无法更新评论状态"
     },
     "run_waiting_retry": "等待重试"
+  },
+  "export": {
+    "downloaded": "文档已下载",
+    "saved": "文档已保存",
+    "failed": "文档保存失败"
   }
 }

@@ -12,7 +12,11 @@
     "cancel": "Cancel",
     "history": "History",
     "more": "More",
-    "copy_link": "Copy link"
+    "copy_link": "Copy link",
+    "download": "Download",
+    "reveal_finder": "Show in Finder",
+    "reveal_explorer": "Show in Explorer",
+    "reveal_files": "Show in file manager"
   },
   "errors": {
     "move": "Couldn't move item",
@@ -101,5 +105,10 @@
       "resolve": "Could not update the comment"
     },
     "run_waiting_retry": "Waiting to retry"
+  },
+  "export": {
+    "downloaded": "Document downloaded",
+    "saved": "Document saved",
+    "failed": "Couldn't save document"
   }
 }

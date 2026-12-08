@@ -10,6 +10,8 @@ import {
   MessageSquare,
   MoreHorizontal,
   FolderInput,
+  FolderOpen,
+  Download,
   Trash2,
 } from "@multica/ui/icons";
 import { toast } from "sonner";
@@ -64,6 +66,13 @@ import { DeleteDocDialog } from "./doc-tree";
 import { useCanDeleteDoc } from "./use-can-delete-doc";
 import { DocNotFound } from "./doc-not-found";
 import { DocsGate } from "./docs-gate";
+import {
+  documentFileName,
+  localFileManagerKind,
+  markdownDocument,
+  saveTextFile,
+  saveTextFileAndReveal,
+} from "../../platform/document-export";
 
 export function DocPage({ docId }: { docId: string }) {
   return (
@@ -375,6 +384,34 @@ function DocEditor({ doc }: { doc: Doc }) {
   };
   const titleValue = solo ? draft.title : liveTitle.value;
   const headerTitle = titleValue.trim() || t(($) => $.untitled);
+
+  const [exporting, setExporting] = useState<"download" | "reveal" | null>(null);
+  const revealKind = localFileManagerKind();
+  const exportRequest = () => {
+    const title = headerTitle;
+    const content = live?.ready ? live.currentContent() : draft.content;
+    return {
+      filename: documentFileName(title),
+      content: markdownDocument(title, content),
+    };
+  };
+  const exportDoc = async (reveal: boolean) => {
+    if (exporting) return;
+    setExporting(reveal ? "reveal" : "download");
+    try {
+      const request = exportRequest();
+      const result = await (reveal ? saveTextFileAndReveal(request) : saveTextFile(request));
+      if (result.ok) {
+        toast.success(t(($) => (result.path ? $.export.saved : $.export.downloaded)));
+      } else if (result.reason !== "cancelled") {
+        toast.error(t(($) => $.export.failed));
+      }
+    } catch {
+      toast.error(t(($) => $.export.failed));
+    } finally {
+      setExporting(null);
+    }
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       <BreadcrumbHeader
@@ -455,6 +492,28 @@ function DocEditor({ doc }: { doc: Doc }) {
                   <History />
                   {t(($) => $.actions.history)}
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={exporting !== null}
+                  onClick={() => void exportDoc(false)}
+                >
+                  <Download />
+                  {t(($) => $.actions.download)}
+                </DropdownMenuItem>
+                {revealKind && (
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onClick={() => void exportDoc(true)}
+                  >
+                    <FolderOpen />
+                    {t(($) =>
+                      revealKind === "finder"
+                        ? $.actions.reveal_finder
+                        : revealKind === "explorer"
+                          ? $.actions.reveal_explorer
+                          : $.actions.reveal_files,
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setMoving(true)}>
                   <FolderInput />

@@ -129,7 +129,12 @@ func buildProjectProgressHistory(issues []progressIssue, categoryOf func(string)
 	points := make([]ProjectProgressPoint, len(days))
 	for i, d := range days {
 		at := d.AddDate(0, 0, 1)
-		if at.After(now) {
+		// The final point represents the project as currently readable. Using
+		// the app process clock here can briefly exclude rows whose database
+		// created_at is a few milliseconds newer.
+		if d.Equal(today) {
+			at = today.AddDate(0, 0, 1)
+		} else if at.After(now) {
 			at = now
 		}
 		p := ProjectProgressPoint{Date: d.Format("2006-01-02")}

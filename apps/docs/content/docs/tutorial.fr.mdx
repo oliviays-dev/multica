@@ -1,11 +1,11 @@
 ---
 title: Tutoriel complet
-description: "Partez d'un espace de travail vide et faites passer un projet de site personnel par tout le flux actuel de Multica : espaces, runtimes, agents, tâches, Environnements, revues de PR, squads, skills et automatisations."
+description: "Partez d'un espace de travail vide et faites passer un projet de site personnel par tout le flux actuel de HiTeam : espaces, runtimes, agents, tâches, Environnements, revues de PR, squads, skills et automatisations."
 ---
 
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Multica est une plateforme où les humains et les agents IA travaillent ensemble. Ce tutoriel part d'un espace de travail vide et parcourt le cycle complet de bout en bout :
+HiTeam est une plateforme où les humains et les agents IA travaillent ensemble. Ce tutoriel part d'un espace de travail vide et parcourt le cycle complet de bout en bout :
 
 - créer un espace de travail et prendre en main **Travail**, **Équipe**, **Chat** et **Automatisation**
 - connecter votre ordinateur et configurer des agents (manuellement et par chat)
@@ -17,7 +17,7 @@ Le projet d'exemple est un site portfolio de photographe : un cas concret pour v
 
 **Avant de commencer :**
 
-- Un compte Multica (inscrivez-vous sur [multica.ai](https://multica.ai))
+- Un compte HiTeam (inscrivez-vous sur [multica.ai](https://multica.ai))
 - Un ordinateur disposant d'au moins un outil de codage IA installé et connecté, comme Claude Code ou Codex. La liste complète figure dans [Installer des outils de codage IA](/install-agent-runtime).
 
 ## Créer un espace de travail
@@ -51,7 +51,7 @@ La création ouvre votre nouvel espace. Repérez rapidement l'interface :
 
 - **Barre de navigation (tout à gauche)** : sélecteur d'espace de travail, **Nouvelle tâche** (`C`), **Rechercher** (`⌘K`), les quatre espaces (**Travail**, **Équipe**, **Chat**, **Auto**), et **Paramètres** en bas.
 - **Panneau Travail (à côté de la barre)** : **Boîte de réception** en haut, suivie des **Vues** intégrées ou enregistrées et des **Projets**.
-- **Barre d'état en bas** : nombre d'agents actifs à gauche et chat rapide **Ask Multica** (`⌘J`) à droite.
+- **Barre d'état en bas** : nombre d'agents actifs à gauche et chat rapide **Ask HiTeam** (`⌘J`) à droite.
 
 La liste des tâches est encore vide ; les étapes suivantes font entrer vos agents en scène.
 
@@ -64,15 +64,15 @@ La liste des tâches est encore vide ; les étapes suivantes font entrer vos age
 
 Les agents exécutent le travail sur les ordinateurs que vous connectez, en utilisant les outils de codage IA installés localement.
 
-Ce tutoriel utilise [Multica Desktop](https://multica.ai/download) : une fois connecté, Desktop démarre automatiquement le démon local, enregistre cet ordinateur comme runtime et détecte vos outils de codage IA. Passez sur **Équipe** dans la barre de navigation, ouvrez **Runtimes** sous **Ressources**, et vérifiez que votre machine apparaît **En ligne** :
+Ce tutoriel utilise [HiTeam Desktop](https://multica.ai/download) : une fois connecté, Desktop démarre automatiquement le démon local, enregistre cet ordinateur comme runtime et détecte vos outils de codage IA. Passez sur **Agents** dans la barre de navigation, ouvrez **Runtimes**, et vérifiez que votre machine apparaît **En ligne** :
 
-![Espace Équipe montrant la liste des Runtimes avec votre ordinateur en ligne](/images/docs/tutorial-runtimes-list.webp)
+![Espace Agents montrant la liste des Runtimes avec votre ordinateur en ligne](/images/docs/tutorial-runtimes-list.webp)
 
 Cliquez sur votre machine pour voir chaque outil de codage IA détecté et son état :
 
 ![Détail de la machine affichant Claude Code et Codex en ligne](/images/docs/tutorial-runtime-detail.webp)
 
-Desktop reste facultatif : sur la page **Runtimes**, cliquez sur **+** en haut à droite, choisissez **Autre machine ou serveur**, puis exécutez les commandes affichées dans un terminal — voir [Démon et runtimes](/daemon-runtimes).
+Desktop reste facultatif : sur la page **Runtimes**, cliquez sur **+** en haut à droite, choisissez **Connecter avec la CLI**, puis exécutez les commandes affichées dans un terminal — voir [Démon et runtimes](/daemon-runtimes).
 
 ## Créer votre premier agent
 
@@ -90,7 +90,7 @@ Dans l'espace **Équipe**, cliquez sur **+** dans l'en-tête du panneau (ou ouvr
 
 **Configurer l'agent** : renseignez les champs clés (ou cliquez sur **Laisser l'IA l'écrire** en haut à droite pour laisser l'Agent Builder rédiger la configuration par dialogue) :
 
-- **Nom** : `Multica helper`
+- **Nom** : `HiTeam helper`
 - **Description** : `Handles workspace chores, agent setup, and status updates.`
 - **Instructions** : transmises à chaque exécution ; précisez ce que l'agent prend en charge et ce qu'il ne doit pas toucher :
 
@@ -108,27 +108,27 @@ request is ambiguous, ask before acting.
 
 Choisissez un modèle (Claude Sonnet ici) et laissez **Accès** sur sa valeur par défaut (**Moi uniquement**).
 
-![Étape de configuration de création d'agent remplie pour Multica helper](/images/docs/tutorial-create-agent-form.webp)
+![Étape de configuration de création d'agent remplie pour HiTeam helper](/images/docs/tutorial-create-agent-form.webp)
 
 </Step>
 <Step>
 
-Cliquez sur **Créer un agent**. Sur sa fiche, **Multica helper** apparaît **En ligne · Inactif** et prêt à travailler :
+Cliquez sur **Créer un agent**. Sur sa fiche, **HiTeam helper** apparaît **En ligne · Inactif** et prêt à travailler :
 
-![Fiche de l'agent Multica helper en ligne](/images/docs/tutorial-agent-detail.webp)
+![Fiche de l'agent HiTeam helper en ligne](/images/docs/tutorial-agent-detail.webp)
 
 </Step>
 </Steps>
 
 ## Un deuxième agent, créé par chat
 
-Construire le site demande un ingénieur capable d'écrire du code. Inutile de remplir un autre formulaire : puisque votre espace dispose déjà d'un agent, demandez-lui de créer le suivant via la CLI Multica.
+Construire le site demande un ingénieur capable d'écrire du code. Inutile de remplir un autre formulaire : puisque votre espace dispose déjà d'un agent, demandez-lui de créer le suivant via la CLI HiTeam.
 
-Ouvrez **Chat** dans la barre de navigation, choisissez **Multica helper**, et demandez-lui de créer un agent nommé **Engineer** sur le même runtime Claude Code avec **Claude Opus 5**, chargé de bâtir et maintenir votre site portfolio de photographe :
+Ouvrez **Chat** dans la barre de navigation, choisissez **HiTeam helper**, et demandez-lui de créer un agent nommé **Engineer** sur le même runtime Claude Code avec **Claude Opus 5**, chargé de bâtir et maintenir votre site portfolio de photographe :
 
-![Demander à Multica helper dans le Chat de créer Engineer](/images/docs/tutorial-chat-create-engineer.webp)
+![Demander à HiTeam helper dans le Chat de créer Engineer](/images/docs/tutorial-chat-create-engineer.webp)
 
-Ouvrez **Équipe → Tous les agents → Engineer** pour vérifier : le modèle est `claude-opus-5`, l'accès reste privé au propriétaire, et Multica helper a rédigé des instructions complètes — modifiables à tout moment :
+Ouvrez **Équipe → Tous les agents → Engineer** pour vérifier : le modèle est `claude-opus-5`, l'accès reste privé au propriétaire, et HiTeam helper a rédigé des instructions complètes — modifiables à tout moment :
 
 ![Fiche de l'agent Engineer avec ses instructions générées](/images/docs/tutorial-engineer-instructions.webp)
 
@@ -197,7 +197,7 @@ Un bon cahier des charges combine trois éléments : des contraintes claires (pa
 </Step>
 <Step>
 
-À l'envoi, Multica génère le titre, crée `SITE-1`, l'assigne à **Engineer** et lance l'exécution immédiatement. Le statut passe à **En cours**, et la barre latérale droite rassemble **Propriétés**, **Rappels**, **Pull requests**, **Environnements** et **Journal d'exécution**.
+À l'envoi, HiTeam génère le titre, crée `SITE-1`, l'assigne à **Engineer** et lance l'exécution immédiatement. Le statut passe à **En cours**, et la barre latérale droite rassemble **Propriétés**, **Rappels**, **Pull requests**, **Environnements** et **Journal d'exécution**.
 
 Suivez l'avancement via le badge **Engineer is working** dans l'en-tête ou via **Journal d'exécution** à droite. Si un agent s'écarte du cap en cours de route, inutile de tout arrêter : envoyez une correction dans le champ de commentaire avec **Ajouter à l'exécution en cours** pour [réorienter l'agent en cours d'exécution](/mentioning-agents#réorienter-un-agent-en-cours-dexécution).
 
@@ -224,7 +224,7 @@ Avant de valider, vous voulez vérifier deux choses : ouvrir le site en direct d
 <Steps>
 <Step>
 
-Cliquez sur **Ask Multica** en bas à droite de la barre d'état (ou appuyez sur `⌘J` / `⇧⌘J`), sélectionnez **Engineer**, tapez `@SITE-1` pour attacher le contexte de la tâche et posez vos deux questions.
+Cliquez sur **Ask HiTeam** en bas à droite de la barre d'état (ou appuyez sur `⌘J` / `⇧⌘J`), sélectionnez **Engineer**, tapez `@SITE-1` pour attacher le contexte de la tâche et posez vos deux questions.
 
 Engineer répond directement dans la fenêtre flottante : il a démarré le serveur local avec `multica env start web`, et expliqué que la PR #1 ne contenait pas `SITE-1` dans sa branche ni son titre — il vient de corriger le titre.
 
@@ -271,7 +271,7 @@ Engineer a produit une belle première version, mais un auteur repère rarement 
 <Steps>
 <Step>
 
-Demandez à **Multica helper** dans le Chat de créer **Reviewer** sur **Codex** (`gpt-5.6-sol`) avec des instructions en lecture seule : contrôler le diff de la PR vis-à-vis des conventions et des exigences de la tâche, publier les constats avec fichier et ligne, exécuter les vérifications en lecture seule et ne jamais modifier le code. Vérifiez sous **Équipe → Tous les agents → Reviewer** :
+Demandez à **HiTeam helper** dans le Chat de créer **Reviewer** sur **Codex** (`gpt-5.6-sol`) avec des instructions en lecture seule : contrôler le diff de la PR vis-à-vis des conventions et des exigences de la tâche, publier les constats avec fichier et ligne, exécuter les vérifications en lecture seule et ne jamais modifier le code. Vérifiez sous **Équipe → Tous les agents → Reviewer** :
 
 ![Fiche de l'agent Reviewer configuré sur Codex en lecture seule](/images/docs/tutorial-reviewer-detail.webp)
 
@@ -324,9 +324,9 @@ Constituez **Website Team** autour de vos rôles existants plus un leader :
 - **Reviewer** (existant) : audite chaque PR en lecture seule.
 - **Maya Lin (vous)** : validation finale du produit.
 
-Décrivez cette organisation à **Multica helper** dans le Chat — avec deux skills réutilisables (`tdd` pour Engineer, `delivery-brief` pour Lead, vus juste après) et le flux de livraison du squad. Multica helper configure tout en une seule passe via la CLI :
+Décrivez cette organisation à **HiTeam helper** dans le Chat — avec deux skills réutilisables (`tdd` pour Engineer, `delivery-brief` pour Lead, vus juste après) et le flux de livraison du squad. HiTeam helper configure tout en une seule passe via la CLI :
 
-![Multica helper configurant Website Team, Lead et les skills en une passe](/images/docs/tutorial-helper-create-squad.webp)
+![HiTeam helper configurant Website Team, Lead et les skills en une passe](/images/docs/tutorial-helper-create-squad.webp)
 
 Ouvrez **Équipe → Squads → Website Team** pour vérifier le leader, les membres, leurs rôles et les instructions (vous pouvez aussi créer ou modifier un squad directement sur cette page — voir [Squads](/squads)) :
 
@@ -336,7 +336,7 @@ Ouvrez **Équipe → Squads → Website Team** pour vérifier le leader, les mem
 
 Modifier les instructions d'Engineer ne s'appliquait qu'à lui seul. Quand une méthode doit servir à plusieurs agents — ou venir d'un modèle éprouvé — enregistrez-la en tant que **Skill**.
 
-Un skill suit le standard ouvert Agent Skills : un fichier `SKILL.md` complété au besoin de références, modèles ou scripts. Une fois rattaché à un agent, Multica le synchronise automatiquement à chaque exécution. Ouvrez **Équipe → Ressources → Skills** pour voir vos deux skills et leurs agents associés :
+Un skill suit le standard ouvert Agent Skills : un fichier `SKILL.md` complété au besoin de références, modèles ou scripts. Une fois rattaché à un agent, HiTeam le synchronise automatiquement à chaque exécution. Ouvrez **Ressources → Skills** pour voir vos deux skills et leurs agents associés :
 
 ![Page Équipe -> Skills affichant delivery-brief et tdd avec leurs agents](/images/docs/tutorial-skills-list.webp)
 
@@ -353,7 +353,7 @@ Cliquez sur **+** en haut à droite de **Skills** pour découvrir les quatre mod
 
 ![Les quatre options pour créer ou importer un skill sous le menu +](/images/docs/tutorial-skill-new-modal.webp)
 
-Relisez toujours les fichiers d'un skill tiers avant de l'importer : Multica ne les exécute pas en bac à sable et transmet leur contenu tel quel à l'outil IA.
+Relisez toujours les fichiers d'un skill tiers avant de l'importer : HiTeam ne les exécute pas en bac à sable et transmet leur contenu tel quel à l'outil IA.
 
 ## Deuxième tâche : confier le travail au squad
 
@@ -361,7 +361,7 @@ Confiez maintenant un chantier complet à **Website Team** : transformer le port
 
 Appuyez sur `C` pour ouvrir **Nouvelle tâche**, restez en mode **Créer avec un agent**, choisissez **Website Team** sous **Créé par** et décrivez le besoin. Un squad s'utilise partout où un responsable peut être assigné.
 
-Multica crée `SITE-2` assignée à **Website Team**. À partir de là, **Lead** orchestre toute la boucle sans intervention manuelle :
+HiTeam crée `SITE-2` assignée à **Website Team**. À partir de là, **Lead** orchestre toute la boucle sans intervention manuelle :
 
 1. **Lead** ajoute des garde-fous (cohérence de l'identité jusque dans `<title>`, Open Graph et `README.md`, plus un test unitaire selon `tdd`) et délègue à `@Engineer`.
 2. **Engineer** applique TDD, ouvre la PR #2 (`SITE-2: Convert portfolio into reusable template`) et rend compte.
@@ -383,7 +383,7 @@ Jusqu'ici, chaque exécution partait de vous : assignation, mention ou chat. **A
 <Steps>
 <Step>
 
-Demandez à **Multica helper** dans le Chat de créer une automatisation chaque lundi à 9 h 00 assignée à **Reviewer** en mode **Créer une tâche** : inspecter `personal-website` en lecture seule (code mort, exports inutilisés, dépendances obsolètes, typage) et consigner les constats en commentaire.
+Demandez à **HiTeam helper** dans le Chat de créer une automatisation chaque lundi à 9 h 00 assignée à **Reviewer** en mode **Créer une tâche** : inspecter `personal-website` en lecture seule (code mort, exports inutilisés, dépendances obsolètes, typage) et consigner les constats en commentaire.
 
 Ouvrez **Auto** dans la barre de navigation pour vérifier le **Runbook**, le planning (`0 9 * * 1`, fuseau horaire, prochaine exécution), le mode (**Créer une tâche** ou **Exécuter uniquement**) ainsi que l'onglet **Rappels de tâches** pour les suivis ponctuels sur des tâches existantes.
 
@@ -394,7 +394,7 @@ Sans attendre lundi, cliquez sur **Exécuter maintenant** en haut à droite pour
 </Step>
 <Step>
 
-Multica crée immédiatement `SITE-3` et lance l'audit en lecture seule de **Reviewer**. Chaque lundi à 9 h 00, la même vérification démarrera toute seule :
+HiTeam crée immédiatement `SITE-3` et lance l'audit en lecture seule de **Reviewer**. Chaque lundi à 9 h 00, la même vérification démarrera toute seule :
 
 ![SITE-3 créée automatiquement par l'automatisation avec Reviewer en cours d'audit](/images/docs/tutorial-autopilot-issue.webp)
 
@@ -413,16 +413,16 @@ Vos collègues peuvent créer des tâches, `@`-mentionner les agents partagés, 
 
 ## Pour conclure
 
-À mesure que vos tâches se multiplient, Multica offre une structure prête à monter en charge :
+À mesure que vos tâches se multiplient, HiTeam offre une structure prête à monter en charge :
 
-- **Quatre espaces** gardent chaque contexte lisible : **Travail** (Boîte de réception, Vues, Projets), **Équipe** (Agents, Squads, Skills, Runtimes, Statistiques), **Chat** et **Automatisation**.
+- **Quatre espaces** gardent chaque contexte lisible : **Travail** (Boîte de réception, Vues, Projets), **Équipe** (Agents, Squads), **Ressources** (Skills, MCP), **Gouvernance** (Statistiques), **Modèles d’agents** dans l’espace Agents, **Chat** et **Automatisation**.
 - **Projets** regroupe les tâches liées autour d'instructions partagées, de dépôts et dossiers, de prévisions d'avancement et de [Workflows](/workflows) personnalisés avec passage de relais automatique entre étapes.
 
 En résumé : parti d'un espace vide, vous avez connecté votre machine, bâti quatre agents spécialisés, prévisualisé et fusionné une première PR avec Environnements, capitalisé vos retours en instructions et en skills, délégué la coordination à un squad et automatisé les audits hebdomadaires. Il ne vous reste plus qu'à fixer le cap et valider le résultat.
 
 ## Étapes suivantes
 
-- [Concepts clés](/concepts) — comprendre l'ensemble des objets Multica en trois minutes.
+- [Concepts clés](/concepts) — comprendre l'ensemble des objets HiTeam en trois minutes.
 - [Environnements](/environments) — déclarer `.multica/environments.toml` pour des aperçus en un clic et des journaux en direct.
 - [Projets](/projects) — organiser vos initiatives multi-tâches avec dépôts partagés, dossiers et suivi d'avancement.
 - [Squads](/squads) — règles de routage du leader, réveils automatiques et protocole de fonctionnement.

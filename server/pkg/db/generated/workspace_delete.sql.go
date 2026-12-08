@@ -735,6 +735,21 @@ deleted_project_subscribers AS (
 deleted_project_folders AS (
     DELETE FROM project_folder WHERE project_folder.workspace_id = $1
 ),
+deleted_brief_receipts AS (
+    DELETE FROM brief_item_read_receipt WHERE brief_item_read_receipt.workspace_id = $1
+),
+deleted_brief_feedback AS (
+    DELETE FROM brief_feedback WHERE brief_feedback.workspace_id = $1
+),
+deleted_brief_items AS (
+    DELETE FROM brief_item WHERE brief_item.workspace_id = $1
+),
+deleted_brief_snapshots AS (
+    DELETE FROM brief_project_snapshot WHERE brief_project_snapshot.workspace_id = $1
+),
+deleted_brief_runs AS (
+    DELETE FROM brief_run WHERE brief_run.workspace_id = $1
+),
 deleted_workbenches AS (
     DELETE FROM workbench WHERE workbench.workspace_id = $1
 )

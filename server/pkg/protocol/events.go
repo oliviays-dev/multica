@@ -10,6 +10,9 @@ const (
 	EventIssueAttachmentsChanged = "issue_attachments:changed"
 	// Personal: one member's unread mark on an issue changed (MUL-8438).
 	EventIssueUnreadChanged = "issue_unread:changed"
+	// Personal workbench Brief data or a non-task item's read state changed.
+	EventWorkbenchBriefUpdated = "workbench_brief:updated"
+	EventBriefItemRead         = "brief_item:read"
 
 	// Comment events
 	EventCommentCreated       = "comment:created"
@@ -71,8 +74,9 @@ const (
 	EventMemberRemoved = "member:removed"
 
 	// Subscriber events
-	EventSubscriberAdded   = "subscriber:added"
-	EventSubscriberRemoved = "subscriber:removed"
+	EventSubscriberAdded            = "subscriber:added"
+	EventSubscriberRemoved          = "subscriber:removed"
+	EventProjectSubscriptionChanged = "project_subscription:changed"
 
 	// Activity events
 	EventActivityCreated = "activity:created"

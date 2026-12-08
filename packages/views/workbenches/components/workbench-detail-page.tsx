@@ -1,12 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { LayoutDashboard, Trash2 } from "@multica/ui/icons";
+import { Filter, LayoutDashboard, RefreshCw, Trash2 } from "@multica/ui/icons";
+import { cn } from "@multica/ui/lib/utils";
 import { Button } from "@multica/ui/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@multica/ui/components/ui/popover";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { projectListOptions } from "@multica/core/projects/queries";
 import {
-  useDeleteWorkbench, useUpdateWorkbench, workbenchDataOptions, workbenchDetailOptions,
+  useDeleteWorkbench, useRefreshWorkbenchBrief, useUpdateWorkbench,
+  workbenchDataOptions, workbenchDetailOptions,
 } from "@multica/core/workbenches";
 import { PageHeader } from "../../layout/page-header";
 import { useNavigation } from "../../navigation";
@@ -28,8 +36,23 @@ export function WorkbenchDetailPage({ workbenchId }: { workbenchId: string }) {
   });
   const update = useUpdateWorkbench(wsId);
   const remove = useDeleteWorkbench(wsId);
+  const refreshBrief = useRefreshWorkbenchBrief(wsId, workbenchId);
   const scope = workbench?.active_scope;
   const selectedProjects = new Set(scope?.projectIds ?? []);
+  const isScoped = scope?.mode === "selected";
+
+  const setMode = (mode: "allAccessible" | "selected") => {
+    update.mutate({
+      id: workbenchId,
+      activeScope: {
+        ...scope,
+        mode,
+        projectIds: scope?.projectIds ?? [],
+        statuses: scope?.statuses ?? [],
+        assignee: scope?.assignee ?? "all",
+      },
+    });
+  };
 
   const toggleProject = (projectId: string) => {
     const projectIds = selectedProjects.has(projectId)
@@ -37,7 +60,13 @@ export function WorkbenchDetailPage({ workbenchId }: { workbenchId: string }) {
       : [...selectedProjects, projectId];
     update.mutate({
       id: workbenchId,
-      activeScope: { ...scope, mode: projectIds.length ? "selected" : "allAccessible", projectIds, statuses: scope?.statuses ?? [], assignee: scope?.assignee ?? "all" },
+      activeScope: {
+        ...scope,
+        mode: projectIds.length ? "selected" : "allAccessible",
+        projectIds,
+        statuses: scope?.statuses ?? [],
+        assignee: scope?.assignee ?? "all",
+      },
     });
   };
 
@@ -60,15 +89,73 @@ export function WorkbenchDetailPage({ workbenchId }: { workbenchId: string }) {
         <h1 className="min-w-0 truncate text-body font-medium">{workbench.title}</h1>
         <div className="ml-auto flex items-center gap-2">
           <Button
-            variant={scope?.mode === "selected" ? "brand" : "outline"}
+            variant="outline"
             size="sm"
-            onClick={() => update.mutate({
-              id: workbenchId,
-              activeScope: { ...scope, mode: scope?.mode === "selected" ? "allAccessible" : "selected", projectIds: scope?.projectIds ?? [], statuses: scope?.statuses ?? [], assignee: scope?.assignee ?? "all" },
-            })}
+            disabled={refreshBrief.isPending}
+            aria-busy={refreshBrief.isPending}
+            onClick={() => refreshBrief.mutate()}
           >
-            {scope?.mode === "selected" ? "{t(($) => $.scope_selected)}" : "{t(($) => $.scope_all)}"}
+            <RefreshCw
+              aria-hidden="true"
+              className={cn(refreshBrief.isPending && "animate-spin motion-reduce:animate-none")}
+            />
+            {refreshBrief.isPending ? t(($) => $.refreshing) : t(($) => $.refresh)}
           </Button>
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant={isScoped ? "brand" : "outline"}
+                  size="sm"
+                  aria-label={t(($) => $.data_range)}
+                />
+              }
+            >
+              <Filter aria-hidden="true" />
+              {isScoped ? t(($) => $.scope_selected) : t(($) => $.scope_all)}
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80">
+              <PopoverTitle>{t(($) => $.data_range)}</PopoverTitle>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  size="xs"
+                  variant={!isScoped ? "brand" : "outline"}
+                  onClick={() => setMode("allAccessible")}
+                >
+                  {t(($) => $.scope_all)}
+                </Button>
+                <Button
+                  size="xs"
+                  variant={isScoped ? "brand" : "outline"}
+                  disabled={!projects.length}
+                  onClick={() => setMode("selected")}
+                >
+                  {t(($) => $.scope_selected)}
+                </Button>
+              </div>
+              <div className="max-h-64 space-y-1 overflow-y-auto">
+                {projects.map((project) => (
+                  <Button
+                    key={project.id}
+                    size="xs"
+                    variant={selectedProjects.has(project.id) ? "brand" : "outline"}
+                    className="w-full justify-start"
+                    onClick={() => toggleProject(project.id)}
+                  >
+                    <span className="min-w-0 truncate">{project.title}</span>
+                  </Button>
+                ))}
+                {!projects.length && (
+                  <p className="text-caption text-muted-foreground">{t(($) => $.no_projects)}</p>
+                )}
+              </div>
+              {!!dataResponse?.scope.inaccessibleProjectCount && (
+                <p className="text-caption text-muted-foreground">
+                  {t(($) => $.scope_inaccessible, { count: dataResponse.scope.inaccessibleProjectCount })}
+                </p>
+              )}
+            </PopoverContent>
+          </Popover>
           <Button variant="destructive" size="icon-sm" aria-label={t(($) => $.delete)} onClick={() => void deleteWorkbench()}>
             <Trash2 aria-hidden="true" />
           </Button>
@@ -76,34 +163,7 @@ export function WorkbenchDetailPage({ workbenchId }: { workbenchId: string }) {
       </PageHeader>
 
       <div className="space-y-4 p-4 lg:p-6">
-        {scope?.mode === "selected" && (
-          <section className="rounded-lg border p-3">
-            <h2 className="mb-2 text-caption font-medium text-muted-foreground">{t(($) => $.data_range)}</h2>
-            <div className="flex flex-wrap gap-2">
-              {projects.map((project) => (
-                <Button
-                  key={project.id}
-                  size="xs"
-                  variant={selectedProjects.has(project.id) ? "brand" : "outline"}
-                  onClick={() => toggleProject(project.id)}
-                >
-                  {project.title}
-                </Button>
-              ))}
-            </div>
-            {!!dataResponse?.scope.inaccessibleProjectCount && (
-              <p className="mt-2 text-caption text-muted-foreground">
-                {dataResponse.scope.inaccessibleProjectCount} {t(($) => $.scope_inaccessible, { count: dataResponse.scope.inaccessibleProjectCount })}
-              </p>
-            )}
-          </section>
-        )}
-
-        <WorkbenchRenderer
-          definition={workbench.definition}
-          locale={locale}
-          data={dataResponse}
-        />
+        <WorkbenchRenderer definition={workbench.definition} locale={locale} workbenchId={workbenchId} data={dataResponse} />
       </div>
     </div>
   );

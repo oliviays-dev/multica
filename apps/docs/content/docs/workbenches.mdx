@@ -7,6 +7,8 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 A workbench is a personal page in the current workspace. One member can create several workbenches, and each one can show a different view of the projects that member can access.
 
+The supply-planning starter includes a daily Brief, a watchlist, my todo tasks, supply exceptions, and metric cards. The Brief is built from projects, tasks, project memory, decisions, and project progress that you can already access.
+
 ## Create a workbench
 
 Select **Workbench** at the top of the app rail, then **New workbench**. A new workbench starts with project metrics, a project list, and a task list. The page definition stays private to you.
@@ -23,3 +25,17 @@ When you select projects, only projects you can currently access are returned. I
 ## Import a bundle
 
 Use **Import ZIP** to load a declarative workbench bundle. The archive must contain `manifest.json` and page JSON files. It may also include static assets. The app validates the manifest, allowed components, and data sources, then renders the definition with built-in components. Bundles do not execute scripts.
+
+The manifest can contain page objects directly or reference `pages/*.json` files. Unknown components, unknown data sources, invalid component props, missing page files, and unsafe archive paths are rejected with the field path that needs correction.
+
+## Daily Brief
+
+Select **Refresh** to rebuild the current local-day Brief. Each project has its own summary and progress, exception, and todo items. A failed or unavailable AI enhancement does not remove the rule-based Brief.
+
+Use the star beside a project or task to follow or unfollow it. The same follow state appears in the project page, task page, and every workbench component. Use the unread and all views in **Todo**, then mark tasks or other Brief items read or unread as you work through them.
+
+When no metric provider is configured, metric cards say that data is unavailable. The workbench does not substitute sample OTIF, inventory, or supplier numbers.
+
+## Workbench bundles and templates
+
+Workbenches keep `source`, `template_id`, and `template_version` metadata for a future template marketplace. This release does not include marketplace browsing, publishing, review, or one-click install.

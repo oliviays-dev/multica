@@ -2535,11 +2535,19 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.With(handler.RequireHumanActor).Get("/", h.ListWorkbenches)
 				r.With(handler.RequireHumanActor).Post("/", h.CreateWorkbench)
 				r.With(handler.RequireHumanActor).Post("/import", h.ImportWorkbench)
+				r.With(handler.RequireHumanActor).Get("/components", h.ListWorkbenchComponents)
 				r.Route("/{id}", func(r chi.Router) {
 					r.With(handler.RequireHumanActor).Get("/", h.GetWorkbench)
 					r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkbench)
 					r.With(handler.RequireHumanActor).Delete("/", h.DeleteWorkbench)
 					r.With(handler.RequireHumanActor).Get("/data", h.GetWorkbenchData)
+					r.With(handler.RequireHumanActor).Post("/brief/refresh", h.RefreshWorkbenchBrief)
+				})
+			})
+			r.Route("/api/brief-items", func(r chi.Router) {
+				r.Route("/{id}", func(r chi.Router) {
+					r.With(handler.RequireHumanActor).Post("/read", h.MarkBriefItemRead)
+					r.With(handler.RequireHumanActor).Post("/unread", h.MarkBriefItemUnread)
 				})
 			})
 

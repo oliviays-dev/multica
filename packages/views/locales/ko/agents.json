@@ -1030,7 +1030,8 @@
       "squad_title": "스쿼드에 추가",
       "open_squad_title": "{{squad}} 열기",
       "open_agent": "에이전트 열기",
-      "back_to_list": "에이전트 목록으로"
+      "back_to_list": "에이전트 목록으로",
+      "chat_title": "채팅 시작하기"
     },
     "runtime_step": {
       "title": "이 에이전트를 어디서 실행할까요?",

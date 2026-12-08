@@ -1,0 +1,45 @@
+{
+  "title": "에이전트 템플릿",
+  "nav_agent_templates": "에이전트(전문가 템플릿)",
+  "new_template": "새 템플릿",
+  "count": "템플릿 {{count}}개",
+  "empty": "아직 에이전트 템플릿이 없습니다",
+  "loading": "템플릿을 불러오는 중…",
+  "load_failed": "에이전트 템플릿을 불러오지 못했습니다.",
+  "not_found": "템플릿을 찾을 수 없습니다.",
+  "cancel": "취소",
+  "create": "만들기",
+  "save": "저장",
+  "saving": "저장 중…",
+  "saved": "템플릿을 저장했습니다",
+  "save_failed": "템플릿을 저장하지 못했습니다.",
+  "sections": {
+    "identity": "신원",
+    "behavior": "동작",
+    "execution": "실행"
+  },
+  "fields": {
+    "avatar": "아바타",
+    "name": "이름",
+    "role_key": "역할 키",
+    "description": "설명",
+    "instructions": "지침",
+    "guardrails": "가드레일",
+    "allowed_tools": "허용된 도구",
+    "denied_tools": "차단된 도구",
+    "default_model": "기본 모델",
+    "concurrency": "동시 작업 수",
+    "status": "상태"
+  },
+  "placeholders": {
+    "instructions": "이 에이전트가 할 일, 중점 사항, 피할 일을 적습니다.",
+    "guardrails": "한 줄에 하나의 가드레일을 입력합니다.",
+    "tools": "쉼표로 구분"
+  },
+  "statuses": {
+    "draft": "초안",
+    "active": "활성",
+    "deprecated": "지원 중단",
+    "archived": "보관됨"
+  }
+}

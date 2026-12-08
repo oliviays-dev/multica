@@ -1,0 +1,45 @@
+{
+  "title": "Plantillas de agentes",
+  "nav_agent_templates": "Plantillas de agentes",
+  "new_template": "Nueva plantilla",
+  "count": "{{count}} plantillas",
+  "empty": "Aún no hay plantillas de agentes",
+  "loading": "Cargando plantillas…",
+  "load_failed": "No se pudieron cargar las plantillas de agentes.",
+  "not_found": "No se encontró la plantilla.",
+  "cancel": "Cancelar",
+  "create": "Crear",
+  "save": "Guardar",
+  "saving": "Guardando…",
+  "saved": "Plantilla guardada",
+  "save_failed": "No se pudo guardar la plantilla.",
+  "sections": {
+    "identity": "Identidad",
+    "behavior": "Comportamiento",
+    "execution": "Ejecución"
+  },
+  "fields": {
+    "avatar": "Avatar",
+    "name": "Nombre",
+    "role_key": "Clave de rol",
+    "description": "Descripción",
+    "instructions": "Instrucciones",
+    "guardrails": "Restricciones",
+    "allowed_tools": "Herramientas permitidas",
+    "denied_tools": "Herramientas bloqueadas",
+    "default_model": "Modelo predeterminado",
+    "concurrency": "Tareas simultáneas",
+    "status": "Estado"
+  },
+  "placeholders": {
+    "instructions": "Describe lo que este agente hace, prioriza y evita.",
+    "guardrails": "Una restricción por línea.",
+    "tools": "categorías separadas por comas"
+  },
+  "statuses": {
+    "draft": "Borrador",
+    "active": "Activa",
+    "deprecated": "Obsoleta",
+    "archived": "Archivada"
+  }
+}

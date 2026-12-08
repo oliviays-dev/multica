@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, AtSign, CircleCheck, ListPlus, Users } from "@multica/ui/icons";
+import { ArrowRight, AtSign, CircleCheck, ListPlus, MessageSquare, Users } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useModalStore } from "@multica/core/modals";
@@ -133,6 +133,11 @@ export function AgentCreatedPage({ agentId }: { agentId: string }) {
                   : t(($) => $.creation_studio.done.squad_title)
               }
               href={squad ? paths.squadDetail(squad.id) : paths.squads()}
+            />
+            <DoneAction
+              icon={MessageSquare}
+              title={t(($) => $.creation_studio.done.chat_title)}
+              href={`${paths.chat()}?agent=${agentId}`}
             />
           </div>
         </div>

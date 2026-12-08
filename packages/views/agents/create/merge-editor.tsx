@@ -3,7 +3,7 @@ import type { AgentTemplate, MergeSuggestionResponse, MergeViolation, ValidateMe
 import { validateMerge } from "@multica/core/agents/templates";
 import { Button } from "@multica/ui/components/ui/button";
 import { Textarea } from "@multica/ui/components/ui/textarea";
-import { Check, Lock, Pencil, X, AlertTriangle } from "@multica/ui/icons";
+import { Lock, Pencil, X, AlertTriangle } from "@multica/ui/icons";
 import { useT } from "../../i18n";
 
 interface MergeEditorProps {
@@ -151,13 +151,12 @@ export function MergeEditor({ suggestion, templates, onConfirm, onBack }: MergeE
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-end gap-2">
         <Button variant="ghost" onClick={onBack}>
           {t(($) => $.creation_studio.merge.back)}
         </Button>
         <Button onClick={handleConfirm} disabled={submitting}>
           {submitting ? t(($) => $.creation_studio.merge.validating) : t(($) => $.creation_studio.merge.create)}
-          <Check aria-hidden className="ml-1 size-4" />
         </Button>
       </div>
     </div>

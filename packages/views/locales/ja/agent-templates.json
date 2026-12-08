@@ -1,0 +1,45 @@
+{
+  "title": "エージェントテンプレート",
+  "nav_agent_templates": "エージェント（専門テンプレート）",
+  "new_template": "テンプレートを作成",
+  "count": "{{count}} 件のテンプレート",
+  "empty": "エージェントテンプレートはまだありません",
+  "loading": "テンプレートを読み込んでいます…",
+  "load_failed": "エージェントテンプレートを読み込めませんでした。",
+  "not_found": "テンプレートが見つかりません。",
+  "cancel": "キャンセル",
+  "create": "作成",
+  "save": "保存",
+  "saving": "保存中…",
+  "saved": "テンプレートを保存しました",
+  "save_failed": "テンプレートを保存できませんでした。",
+  "sections": {
+    "identity": "基本情報",
+    "behavior": "動作",
+    "execution": "実行"
+  },
+  "fields": {
+    "avatar": "アイコン",
+    "name": "名前",
+    "role_key": "ロールキー",
+    "description": "説明",
+    "instructions": "指示",
+    "guardrails": "ガードレール",
+    "allowed_tools": "許可するツール",
+    "denied_tools": "禁止するツール",
+    "default_model": "デフォルトモデル",
+    "concurrency": "同時タスク数",
+    "status": "ステータス"
+  },
+  "placeholders": {
+    "instructions": "このエージェントの目的、焦点、避けることを書きます。",
+    "guardrails": "1 行に 1 つのガードレールを入力します。",
+    "tools": "カンマ区切り"
+  },
+  "statuses": {
+    "draft": "下書き",
+    "active": "有効",
+    "deprecated": "非推奨",
+    "archived": "アーカイブ済み"
+  }
+}

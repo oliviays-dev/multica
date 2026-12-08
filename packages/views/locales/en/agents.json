@@ -401,7 +401,7 @@
       "violations": "Merge exceeds template boundaries",
       "back": "Back",
       "validating": "Validating…",
-      "create": "Create AI companion"
+      "create": "Create"
     },
     "template_picker": {
       "loading": "Loading templates…",
@@ -431,7 +431,8 @@
       "squad_title": "Add it to a squad",
       "open_squad_title": "Open {{squad}}",
       "open_agent": "Open agent",
-      "back_to_list": "Back to agents"
+      "back_to_list": "Back to agents",
+      "chat_title": "Start a chat"
     },
     "runtime_step": {
       "title": "Where should this agent run?",

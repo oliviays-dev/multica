@@ -434,7 +434,8 @@
       "squad_title": "Добавить в команду",
       "open_squad_title": "Открыть {{squad}}",
       "open_agent": "Открыть агента",
-      "back_to_list": "К списку агентов"
+      "back_to_list": "К списку агентов",
+      "chat_title": "Начать чат"
     },
     "runtime_step": {
       "title": "Где будет работать агент?",

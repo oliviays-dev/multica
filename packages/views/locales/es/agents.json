@@ -379,7 +379,8 @@
       "squad_title": "Añádelo a un squad",
       "open_squad_title": "Abrir {{squad}}",
       "open_agent": "Abrir agente",
-      "back_to_list": "Volver a agentes"
+      "back_to_list": "Volver a agentes",
+      "chat_title": "Iniciar un chat"
     },
     "runtime_step": {
       "title": "¿Dónde debe ejecutarse este agente?",

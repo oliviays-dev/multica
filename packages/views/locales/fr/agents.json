@@ -404,7 +404,8 @@
       "squad_title": "L'ajouter à une escouade",
       "open_squad_title": "Ouvrir {{squad}}",
       "open_agent": "Ouvrir l'agent",
-      "back_to_list": "Retour aux agents"
+      "back_to_list": "Retour aux agents",
+      "chat_title": "Démarrer une conversation"
     },
     "runtime_step": {
       "title": "Où cet agent doit-il s'exécuter ?",

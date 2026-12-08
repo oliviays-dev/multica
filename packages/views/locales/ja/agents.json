@@ -1030,7 +1030,8 @@
       "squad_title": "スクワッドに追加",
       "open_squad_title": "{{squad}} を開く",
       "open_agent": "エージェントを開く",
-      "back_to_list": "エージェント一覧に戻る"
+      "back_to_list": "エージェント一覧に戻る",
+      "chat_title": "チャットを始める"
     },
     "runtime_step": {
       "title": "このエージェントをどこで実行しますか？",

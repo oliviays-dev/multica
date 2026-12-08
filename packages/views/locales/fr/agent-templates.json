@@ -1,0 +1,45 @@
+{
+  "title": "Modèles d’agents",
+  "nav_agent_templates": "Modèles d’agents",
+  "new_template": "Nouveau modèle",
+  "count": "{{count}} modèles",
+  "empty": "Aucun modèle d’agent pour le moment",
+  "loading": "Chargement des modèles…",
+  "load_failed": "Impossible de charger les modèles d’agents.",
+  "not_found": "Modèle introuvable.",
+  "cancel": "Annuler",
+  "create": "Créer",
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saved": "Modèle enregistré",
+  "save_failed": "Impossible d’enregistrer le modèle.",
+  "sections": {
+    "identity": "Identité",
+    "behavior": "Comportement",
+    "execution": "Exécution"
+  },
+  "fields": {
+    "avatar": "Avatar",
+    "name": "Nom",
+    "role_key": "Clé de rôle",
+    "description": "Description",
+    "instructions": "Instructions",
+    "guardrails": "Règles de sécurité",
+    "allowed_tools": "Outils autorisés",
+    "denied_tools": "Outils interdits",
+    "default_model": "Modèle par défaut",
+    "concurrency": "Tâches simultanées",
+    "status": "Statut"
+  },
+  "placeholders": {
+    "instructions": "Décrivez ce que cet agent fait, priorise et évite.",
+    "guardrails": "Une règle par ligne.",
+    "tools": "catégories séparées par des virgules"
+  },
+  "statuses": {
+    "draft": "Brouillon",
+    "active": "Actif",
+    "deprecated": "Obsolète",
+    "archived": "Archivé"
+  }
+}

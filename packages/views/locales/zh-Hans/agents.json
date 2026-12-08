@@ -386,7 +386,7 @@
       "violations": "合并结果超出模版边界",
       "back": "返回",
       "validating": "正在校验…",
-      "create": "创建智能体"
+      "create": "创建"
     },
     "template_picker": {
       "loading": "正在加载模版…",
@@ -416,7 +416,8 @@
       "squad_title": "加入小队",
       "open_squad_title": "打开 {{squad}}",
       "open_agent": "打开智能体",
-      "back_to_list": "返回智能体列表"
+      "back_to_list": "返回智能体列表",
+      "chat_title": "开始聊天"
     },
     "runtime_step": {
       "title": "这个智能体在哪里运行？",

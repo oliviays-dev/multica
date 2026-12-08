@@ -386,7 +386,7 @@
       "violations": "合併結果超出範本邊界",
       "back": "返回",
       "validating": "正在驗證…",
-      "create": "建立智能體"
+      "create": "建立"
     },
     "template_picker": {
       "loading": "正在載入範本…",
@@ -416,7 +416,8 @@
       "squad_title": "加入小隊",
       "open_squad_title": "開啟 {{squad}}",
       "open_agent": "開啟 AI 代理",
-      "back_to_list": "返回 AI 代理列表"
+      "back_to_list": "返回 AI 代理列表",
+      "chat_title": "開始聊天"
     },
     "runtime_step": {
       "title": "這個 AI 代理在哪裡執行？",

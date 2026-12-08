@@ -112,11 +112,12 @@ func createTestUserAndMember(t *testing.T, role string) string {
 	t.Helper()
 	ctx := context.Background()
 	seq := testSeq.Add(1)
+	unique := uuid.NewString()
 	var userID string
 	if err := testPool.QueryRow(ctx,
 		`INSERT INTO "user" (name, email) VALUES ($1, $2) RETURNING id`,
-		fmt.Sprintf("sharelink-test-%d", seq),
-		fmt.Sprintf("sharelink-test-%d@multica.ai", seq),
+		fmt.Sprintf("sharelink-test-%d-%s", seq, unique),
+		fmt.Sprintf("sharelink-test-%s@multica.ai", unique),
 	).Scan(&userID); err != nil {
 		t.Fatalf("create share-link test user: %v", err)
 	}

@@ -289,6 +289,14 @@ func TestListInboxDelegatedOriginatorAndProjectVisibility(t *testing.T) {
 	token := inboxTaskCredential(t, taskID, worker, testWorkspaceID, testUserID)
 	// Allocate delegation issue numbers before introducing the fixture's random high numbers.
 	f := newPrivateProjectFixture(t)
+	dbfx.InsertNoID(t, "project_agent_member", testutil.Cols{
+		"workspace_id":  testWorkspaceID,
+		"project_id":    f.projectID,
+		"agent_id":      worker,
+		"added_by_type": "member",
+		"added_by_id":   testUserID,
+	}, "project_id = $1 AND agent_id = $2", f.projectID, worker)
+	dbfx.Cleanup(t, "DELETE FROM project_agent_member WHERE project_id=$1 AND agent_id=$2", f.projectID, worker)
 	secret := insertSecretInboxItem(t, f, testUserID)
 	list := func() map[string]bool {
 		var items []InboxItemResponse

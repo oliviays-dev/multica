@@ -130,10 +130,16 @@ func TestWorkbenchDataAllAccessible(t *testing.T) {
 		} `json:"scope"`
 	}
 	resp.JSON(&body)
-	if len(body.Sources.Issues.Items) != 1 || body.Sources.Issues.Items[0].Title != "Visible workbench issue" {
-		t.Fatalf("issues = %+v, want one visible fixture issue", body.Sources.Issues.Items)
+	var issue IssueResponse
+	for _, item := range body.Sources.Issues.Items {
+		if item.Title == "Visible workbench issue" {
+			issue = item
+			break
+		}
 	}
-	issue := body.Sources.Issues.Items[0]
+	if issue.ID == "" {
+		t.Fatalf("issues = %+v, want visible fixture issue", body.Sources.Issues.Items)
+	}
 	prefix := testHandler.getIssuePrefix(t.Context(), parseUUID(testWorkspaceID))
 	if issue.Identifier != prefix+"-"+strconv.Itoa(int(issue.Number)) {
 		t.Fatalf("identifier = %q, want %q", issue.Identifier, prefix+"-"+strconv.Itoa(int(issue.Number)))

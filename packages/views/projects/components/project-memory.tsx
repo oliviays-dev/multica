@@ -605,6 +605,7 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const update = useUpdateDoc();
   const doc = useQuery(projectMemoryDocOptions(wsId, projectId));
+  const memoryDoc: Doc | null = doc.data ?? null;
   const [view, setView] = useState<DocPanelView>("read");
   const [draft, setDraft] = useState("");
   const create = useMutation({
@@ -617,10 +618,17 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
   });
   const distill = useMutation({
     mutationFn: () => api.distillProjectMemory(projectId),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: projectKeys.detail(wsId, projectId) });
+    onSuccess: async (result) => {
+      // Editing stays editable: the generated text becomes the review draft,
+      // while a no-op preserves whatever the user had already typed.
+      if (result.updated && result.content) setDraft(result.content);
+      if (result.updated) {
+        await qc.invalidateQueries({ queryKey: projectKeys.detail(wsId, projectId) });
+      }
     },
   });
+  const memoryUpToDate = distill.isSuccess && !distill.data.updated;
+  const manualMemoryProtected = memoryDoc !== null && (memoryDoc.createdByType === "member" || memoryDoc.updatedByType === "member" || (distill.isSuccess && distill.data.protected));
 
   if (doc.isPending) {
     return <div role="status" className="flex justify-center py-10"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>;
@@ -631,8 +639,6 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
       return <div role="alert" className="p-6 text-caption text-destructive">{String(doc.error)}</div>;
     }
   }
-
-  const memoryDoc: Doc | null = doc.data ?? null;
 
   // —— 空态：骨架预览 + 开始编写 ——
   if (!memoryDoc) {
@@ -655,6 +661,8 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
           </Button>
         </div>
         {distill.isError ? <p role="alert" className="text-caption text-destructive">{distill.error.message}</p> : null}
+        {memoryUpToDate ? <p role="status" aria-live="polite" className="text-caption text-muted-foreground">{t(($) => $.memory.memory_up_to_date)}</p> : null}
+        {manualMemoryProtected ? <p className="text-caption text-muted-foreground">{t(($) => $.memory.manual_memory_protected)}</p> : null}
       </div>
     );
   }
@@ -663,6 +671,12 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
   if (view === "edit") {
     return (
       <div className="flex flex-col gap-3 px-[var(--page-padding-x,var(--space-md,1rem))] py-4">
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={distill.isPending} onClick={() => distill.mutate()}>
+            {distill.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {t(($) => $.memory.ai_update_memory)}
+          </Button>
+        </div>
         <ContentEditor
           value={draft}
           onUpdate={(content) => setDraft(content)}
@@ -682,6 +696,9 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
             {t(($) => $.memory.save_correction)}
           </Button>
         </div>
+      {manualMemoryProtected ? <p className="text-caption text-muted-foreground">{t(($) => $.memory.manual_memory_protected)}</p> : null}
+        {distill.isError ? <p role="alert" className="text-caption text-destructive">{distill.error.message}</p> : null}
+        {memoryUpToDate ? <p role="status" aria-live="polite" className="text-caption text-muted-foreground">{t(($) => $.memory.memory_up_to_date)}</p> : null}
       </div>
     );
   }
@@ -715,7 +732,9 @@ function ProjectMemoryDocPanel({ projectId }: { projectId: string }) {
           revision: memoryDoc.revision,
         })}
       </p>
+      {manualMemoryProtected ? <p className="text-caption text-muted-foreground">{t(($) => $.memory.manual_memory_protected)}</p> : null}
       {distill.isError ? <p role="alert" className="text-caption text-destructive">{distill.error.message}</p> : null}
+      {memoryUpToDate ? <p role="status" aria-live="polite" className="text-caption text-muted-foreground">{t(($) => $.memory.memory_up_to_date)}</p> : null}
     </div>
   );
 }

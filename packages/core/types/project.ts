@@ -126,6 +126,10 @@ export interface DistillMemoryResult {
   content: string;
   events_consumed: number;
   cursor: string;
+  /** False is a clean no-op when the distilled cursor already covers the timeline. */
+  updated: boolean;
+  /** True when human-curated memory was preserved and the run appended an AI delta. */
+  protected: boolean;
 }
 
 export interface ListProjectTimelineResponse {

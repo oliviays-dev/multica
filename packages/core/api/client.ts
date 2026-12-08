@@ -5371,7 +5371,7 @@ export class ApiClient {
   async distillProjectMemory(id: string): Promise<DistillMemoryResult> {
     const raw = await this.fetch<unknown>(`/api/projects/${id}/memory/distill`, { method: "POST" });
     return parseWithFallback(raw, DistillMemoryResultSchema, {
-      content: "", events_consumed: 0, cursor: "",
+      content: "", events_consumed: 0, cursor: "", updated: true, protected: false,
     }, { endpoint: "POST /api/projects/:id/memory/distill" });
   }
 

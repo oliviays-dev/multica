@@ -2779,6 +2779,6 @@ describe("Project memory distillation compatibility", () => {
       { content: "", events_consumed: 0, cursor: "" },
       { endpoint: "POST /api/projects/:id/memory/distill" },
     );
-    expect(parsed).toEqual({ content: "# Memory", events_consumed: 0, cursor: "" });
+    expect(parsed).toEqual({ content: "# Memory", events_consumed: 0, cursor: "", updated: true, protected: false });
   });
 });

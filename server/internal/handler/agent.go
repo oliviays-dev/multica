@@ -133,19 +133,19 @@ type AgentResponse struct {
 	// members infer another member's integration footprint. Redacted to
 	// `nil` + `composio_toolkit_allowlist_redacted=true` for non-owners,
 	// mirroring the existing mcp_config redaction contract.
-	ComposioToolkitAllowlist         []string               `json:"composio_toolkit_allowlist,omitempty"`
-	ComposioToolkitAllowlistRedacted bool                   `json:"composio_toolkit_allowlist_redacted,omitempty"`
+	ComposioToolkitAllowlist         []string `json:"composio_toolkit_allowlist,omitempty"`
+	ComposioToolkitAllowlistRedacted bool     `json:"composio_toolkit_allowlist_redacted,omitempty"`
 	// ToolDetailsVisibility is who can read the inputs and outputs of the
 	// agent's tool calls in its run logs: "everyone" who can see the run, or
 	// "restricted" to the agent's owner and workspace owners/admins.
-	ToolDetailsVisibility string              `json:"tool_details_visibility"`
-	OwnerID               *string             `json:"owner_id"`
-	Skills                           []AgentSkillSummary    `json:"skills"`
-	DisabledRuntimeSkills            []DisabledRuntimeSkill `json:"disabled_runtime_skills"`
-	CreatedAt                        string                 `json:"created_at"`
-	UpdatedAt                        string                 `json:"updated_at"`
-	ArchivedAt                       *string                `json:"archived_at"`
-	ArchivedBy                       *string                `json:"archived_by"`
+	ToolDetailsVisibility string                 `json:"tool_details_visibility"`
+	OwnerID               *string                `json:"owner_id"`
+	Skills                []AgentSkillSummary    `json:"skills"`
+	DisabledRuntimeSkills []DisabledRuntimeSkill `json:"disabled_runtime_skills"`
+	CreatedAt             string                 `json:"created_at"`
+	UpdatedAt             string                 `json:"updated_at"`
+	ArchivedAt            *string                `json:"archived_at"`
+	ArchivedBy            *string                `json:"archived_by"`
 }
 
 // runtimeConfigGatewayTokenMask is the placeholder the API substitutes for
@@ -479,6 +479,7 @@ type AgentTaskResponse struct {
 	ProjectTitle       string                   `json:"project_title,omitempty"`       // for surfacing in agent context
 	ProjectDescription string                   `json:"project_description,omitempty"` // durable project-level context injected into the brief
 	ProjectArchived    bool                     `json:"project_archived,omitempty"`    // project is archived: the brief tells the agent not to file new issues into it
+	ProjectMemory      string                   `json:"project_memory,omitempty"`      // distilled project memory injected into the brief
 	ProjectResources   []ProjectResourceData    `json:"project_resources,omitempty"`   // resources attached to the project
 	CreatedAt          string                   `json:"created_at"`
 	PriorSessionID     string                   `json:"prior_session_id,omitempty"` // session ID from a previous task on same issue
@@ -1478,7 +1479,6 @@ type CreateAgentRequest struct {
 	// from. When present, the system merges the templates and prepends the
 	// merged SOP to the agent instructions before creating the row.
 	InheritTemplateIDs []string `json:"inherit_template_ids"`
-
 }
 
 func decodeJSONBodyWithRawFields(body io.Reader, dst any) (map[string]json.RawMessage, error) {
@@ -1733,7 +1733,6 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-
 	// Guardrails contradiction check: when inheriting templates, verify the
 	// caller-supplied instructions do not contradict any template guardrail
 	// before the transaction starts (fail-fast, no partial state).
@@ -1829,8 +1828,7 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 	// Create template inheritance records and prepend merged SOP to
 	// the agent instructions when inherit_template_ids is provided.
 	if len(req.InheritTemplateIDs) > 0 {
-		if err := createTemplateInheritance(r.Context(), qtx, created.ID, req.InheritTemplateIDs, req.Instructions);
-		err != nil {
+		if err := createTemplateInheritance(r.Context(), qtx, created.ID, req.InheritTemplateIDs, req.Instructions); err != nil {
 			writeError(w, err.httpStatus(), err.Error())
 			return
 		}

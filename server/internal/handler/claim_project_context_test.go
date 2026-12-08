@@ -92,8 +92,11 @@ type claimProjectFields struct {
 	ProjectID          string                `json:"project_id"`
 	ProjectTitle       string                `json:"project_title"`
 	ProjectDescription string                `json:"project_description"`
+	ProjectMemory      string                `json:"project_memory"`
 	ProjectResources   []ProjectResourceData `json:"project_resources"`
 }
+
+const localProjectMemory = "Use beta rollout terminology. MARKER-PM-2026"
 
 // An issue whose project_id points at another workspace's project must degrade
 // to workspace context. Before MUL-6547 the issue branch used GetProject, which
@@ -216,6 +219,16 @@ func TestClaimTask_ProjectResourceFromForeignWorkspace_IsFilteredOut(t *testing.
 
 	const localRepoURL = "https://github.com/example/local-project-repo"
 	projectID := dbfx.Project(t, "Project with a mismatched resource row")
+	dbfx.Insert(t, "doc", testutil.Cols{
+		"workspace_id":    testWorkspaceID,
+		"project_id":      projectID,
+		"title":           "project-overview",
+		"content":         localProjectMemory,
+		"created_by_type": "member",
+		"created_by_id":   testUserID,
+		"updated_by_type": "member",
+		"updated_by_id":   testUserID,
+	})
 	dbfx.Insert(t, "project_resource", testutil.Cols{
 		"project_id":    projectID,
 		"workspace_id":  testWorkspaceID,
@@ -271,6 +284,9 @@ func TestClaimTask_ProjectResourceFromForeignWorkspace_IsFilteredOut(t *testing.
 
 	if resp.Task.ProjectID != projectID {
 		t.Errorf("project_id = %q, want %q", resp.Task.ProjectID, projectID)
+	}
+	if resp.Task.ProjectMemory != localProjectMemory {
+		t.Errorf("project_memory = %q, want %q", resp.Task.ProjectMemory, localProjectMemory)
 	}
 	if len(resp.Task.ProjectResources) != 1 {
 		t.Fatalf("project_resources count = %d, want only the in-workspace row: %+v",

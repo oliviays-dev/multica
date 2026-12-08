@@ -142,6 +142,28 @@ WHERE project_id = $1 AND workspace_id = $2;
 SELECT * FROM project_memory_state
 WHERE project_id = $1;
 
+-- name: ListProjectMemoryDistillCandidates :many
+-- Scheduled fallback candidates: archived projects never distill, a project
+-- must have accumulated new timeline events since its cursor, and a pass that
+-- is already running is left alone. The event threshold batches cost without
+-- waiting for the GUI button.
+SELECT
+    p.id AS project_id,
+    p.workspace_id,
+    COALESCE(s.cursor_created_at, TIMESTAMPTZ 'epoch') AS cursor_created_at,
+    COALESCE(s.state, 'idle') AS state,
+    COUNT(a.id)::int AS event_count
+FROM project p
+JOIN activity_log a ON a.project_id = p.id
+LEFT JOIN project_memory_state s ON s.project_id = p.id
+WHERE p.archived_at IS NULL
+  AND a.created_at > COALESCE(s.cursor_created_at, TIMESTAMPTZ 'epoch')
+  AND COALESCE(s.state, 'idle') <> 'distilling'
+GROUP BY p.id, p.workspace_id, s.cursor_created_at, s.state
+HAVING COUNT(a.id) >= sqlc.arg('min_events')::int
+ORDER BY MAX(a.created_at) ASC
+LIMIT $1;
+
 -- name: UpsertProjectMemoryState :one
 INSERT INTO project_memory_state (
     project_id, workspace_id, cursor_created_at, state, last_distilled_at, last_events_count

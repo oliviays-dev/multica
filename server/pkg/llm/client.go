@@ -45,8 +45,9 @@
 //     answered capped at 3000 runes (2000 head + 1000 tail) and each older
 //     message at 800.
 //   - Project memory distillation —
-//     server/internal/handler/project_memory.go. Sends project timeline events,
-//     decisions, and the distiller's bounded output contract.
+//     server/internal/handler/project_memory.go and
+//     server/internal/scheduler/jobs_project_memory.go. Sends project timeline
+//     events, decisions, and the distiller's bounded output contract.
 //   - Supply-planning Brief enhancement — server/internal/supplybrief.
 //     Sends one bounded fact pack per accessible project: candidate titles,
 //     summaries, priorities, and evidence selected by deterministic rules.

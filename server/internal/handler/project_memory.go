@@ -708,8 +708,9 @@ func (h *Handler) CreateProjectMemory(w http.ResponseWriter, r *http.Request) {
 }
 
 // DistillProjectMemory — POST /api/projects/{id}/memory/distill
-// A manual run is always forced: the user explicitly asked ProjMemoryAgent to
-// write again, including when a human edit has paused automatic distillation.
+// The GUI entry asks ProjMemoryAgent for one incremental pass. Human-curated
+// memory remains protected: the distiller appends a delta instead of replacing
+// the document.
 func (h *Handler) DistillProjectMemory(w http.ResponseWriter, r *http.Request) {
 	project, ok := h.loadVisibleProject(w, r)
 	if !ok {
@@ -740,6 +741,8 @@ func (h *Handler) DistillProjectMemory(w http.ResponseWriter, r *http.Request) {
 		"content":         result.Content,
 		"events_consumed": result.EventsConsumed,
 		"cursor":          result.Cursor.UTC().Format(time.RFC3339Nano),
+		"updated":         !result.NoNewEvents,
+		"protected":       result.Protected,
 	})
 }
 

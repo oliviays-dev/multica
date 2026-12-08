@@ -2262,6 +2262,8 @@ export const DistillMemoryResultSchema = z.object({
   content: z.string().catch(""),
   events_consumed: z.number().catch(0),
   cursor: z.string().catch(""),
+  updated: z.boolean().catch(true),
+  protected: z.boolean().catch(false),
 }).loose();
 
 export const ListProjectTimelineResponseSchema = z.object({

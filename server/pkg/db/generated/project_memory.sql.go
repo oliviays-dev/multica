@@ -538,6 +538,68 @@ func (q *Queries) ListProjectEventsSince(ctx context.Context, arg ListProjectEve
 	return items, nil
 }
 
+const listProjectMemoryDistillCandidates = `-- name: ListProjectMemoryDistillCandidates :many
+SELECT
+    p.id AS project_id,
+    p.workspace_id,
+    COALESCE(s.cursor_created_at, TIMESTAMPTZ 'epoch') AS cursor_created_at,
+    COALESCE(s.state, 'idle') AS state,
+    COUNT(a.id)::int AS event_count
+FROM project p
+JOIN activity_log a ON a.project_id = p.id
+LEFT JOIN project_memory_state s ON s.project_id = p.id
+WHERE p.archived_at IS NULL
+  AND a.created_at > COALESCE(s.cursor_created_at, TIMESTAMPTZ 'epoch')
+  AND COALESCE(s.state, 'idle') <> 'distilling'
+GROUP BY p.id, p.workspace_id, s.cursor_created_at, s.state
+HAVING COUNT(a.id) >= $2::int
+ORDER BY MAX(a.created_at) ASC
+LIMIT $1
+`
+
+type ListProjectMemoryDistillCandidatesParams struct {
+	Limit     int32 `json:"limit"`
+	MinEvents int32 `json:"min_events"`
+}
+
+type ListProjectMemoryDistillCandidatesRow struct {
+	ProjectID       pgtype.UUID        `json:"project_id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	CursorCreatedAt pgtype.Timestamptz `json:"cursor_created_at"`
+	State           string             `json:"state"`
+	EventCount      int32              `json:"event_count"`
+}
+
+// Scheduled fallback candidates: archived projects never distill, a project
+// must have accumulated new timeline events since its cursor, and a pass that
+// is already running is left alone. The event threshold batches cost without
+// waiting for the GUI button.
+func (q *Queries) ListProjectMemoryDistillCandidates(ctx context.Context, arg ListProjectMemoryDistillCandidatesParams) ([]ListProjectMemoryDistillCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listProjectMemoryDistillCandidates, arg.Limit, arg.MinEvents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectMemoryDistillCandidatesRow{}
+	for rows.Next() {
+		var i ListProjectMemoryDistillCandidatesRow
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.WorkspaceID,
+			&i.CursorCreatedAt,
+			&i.State,
+			&i.EventCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjectTimeline = `-- name: ListProjectTimeline :many
 SELECT id, workspace_id, issue_id, actor_type, actor_id, action, details, created_at, project_id FROM activity_log
 WHERE project_id = $1

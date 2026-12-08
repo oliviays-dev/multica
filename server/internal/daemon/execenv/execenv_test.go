@@ -556,6 +556,7 @@ func TestPrepareWithProjectResources(t *testing.T) {
 		ProjectID:          "22222222-3333-4444-5555-666666666666",
 		ProjectTitle:       "Agent UX 2026",
 		ProjectDescription: "Always write copy in British English. Ship behind a feature flag.",
+		ProjectMemory:      "Launch terminology: use “guided rollout”, not “wizard”. MARKER-PM-2026",
 		ProjectResources: []ProjectResourceForEnv{
 			{
 				ID:           "33333333-4444-5555-6666-777777777777",
@@ -587,6 +588,7 @@ func TestPrepareWithProjectResources(t *testing.T) {
 		ProjectID          string `json:"project_id"`
 		ProjectTitle       string `json:"project_title"`
 		ProjectDescription string `json:"project_description"`
+		ProjectMemory      string `json:"project_memory"`
 		Resources          []struct {
 			ID           string          `json:"id"`
 			ResourceType string          `json:"resource_type"`
@@ -605,6 +607,16 @@ func TestPrepareWithProjectResources(t *testing.T) {
 	if got.ProjectDescription != taskCtx.ProjectDescription {
 		t.Errorf("resources.json project_description = %q, want %q", got.ProjectDescription, taskCtx.ProjectDescription)
 	}
+	if got.ProjectMemory != taskCtx.ProjectMemory {
+		t.Errorf("resources.json project_memory = %q, want %q", got.ProjectMemory, taskCtx.ProjectMemory)
+	}
+	memory, err := os.ReadFile(filepath.Join(env.WorkDir, ".multica", "project", "memory.md"))
+	if err != nil {
+		t.Fatalf("read memory.md: %v", err)
+	}
+	if string(memory) != taskCtx.ProjectMemory {
+		t.Fatalf("memory.md = %q, want %q", memory, taskCtx.ProjectMemory)
+	}
 	if len(got.Resources) != 1 || got.Resources[0].ResourceType != "github_repo" {
 		t.Fatalf("resources.json resources mismatch: %+v", got.Resources)
 	}
@@ -622,6 +634,8 @@ func TestPrepareWithProjectResources(t *testing.T) {
 		"## Project Context",
 		"Agent UX 2026",
 		"Always write copy in British English. Ship behind a feature flag.",
+		"guided rollout",
+		"MARKER-PM-2026",
 		"GitHub repo",
 		"https://github.com/multica-ai/multica",
 		"checkout ref: `release/v2`",
@@ -642,6 +656,7 @@ func TestChatProjectContextInjectedIntoRuntimeBrief(t *testing.T) {
 		ProjectID:          "22222222-3333-4444-5555-666666666666",
 		ProjectTitle:       "Project Beta",
 		ProjectDescription: "Use the beta repository and follow the beta rollout plan.",
+		ProjectMemory:      "Beta rollout memory marker: MARKER-PM-2026.",
 		ProjectResources: []ProjectResourceForEnv{
 			{
 				ID:           "33333333-4444-5555-6666-777777777777",
@@ -674,6 +689,8 @@ func TestChatProjectContextInjectedIntoRuntimeBrief(t *testing.T) {
 				"## Project Context",
 				"Project Beta",
 				"Use the beta repository and follow the beta rollout plan.",
+				"Project memory",
+				"MARKER-PM-2026",
 				"https://github.com/org/beta",
 			} {
 				if !strings.Contains(s, want) {

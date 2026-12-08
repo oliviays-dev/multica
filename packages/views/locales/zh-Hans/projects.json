@@ -359,6 +359,8 @@
     "re_distill": "重新蒸馏",
     "ai_create_memory": "AI记忆精灵",
     "ai_update_memory": "AI记忆精灵",
+    "memory_up_to_date": "项目记忆已是最新",
+    "manual_memory_protected": "已启用手工修正保护：AI记忆精灵只追加更新，不会覆盖既有内容。",
     "edit_action": "编辑",
     "empty_overview": "还没有概览。它将根据项目时间线自动生成。",
     "save_correction": "保存",

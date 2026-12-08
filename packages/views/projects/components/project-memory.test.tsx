@@ -107,7 +107,7 @@ beforeEach(() => {
   api = {
     listProjectDecisions: vi.fn().mockResolvedValue({ decisions: [], total: 0, counts: { proposed: 0, accepted: 0, rejected: 0, superseded: 0, total: 0 }, can_decide: false }),
     getProjectMemory: vi.fn().mockResolvedValue(memoryDoc("# Old content", 1)),
-    distillProjectMemory: vi.fn().mockResolvedValue({ content: "# AI memory", events_consumed: 2, cursor: "2026-01-02T00:00:00Z" }),
+    distillProjectMemory: vi.fn().mockResolvedValue({ content: "# AI memory", events_consumed: 2, cursor: "2026-01-02T00:00:00Z", updated: true }),
     // The server answers both write shapes with the full updated doc: edits
     // carry `content`; restores echo the restored version's content.
     updateDoc: vi.fn().mockImplementation(async (
@@ -138,6 +138,36 @@ it("asks the memory agent to update an existing memory doc", async () => {
   await waitFor(() => expect(screen.getByTestId("memory-content")).toHaveTextContent("# AI memory"));
   expect(api.distillProjectMemory).toHaveBeenCalledWith("p1");
   expect(api.getProjectMemory).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the memory assistant available while editing and applies generated text to the draft", async () => {
+  const user = userEvent.setup();
+  api.getProjectMemory
+    .mockResolvedValueOnce(memoryDoc("# Old content", 1))
+    .mockResolvedValueOnce(memoryDoc("# AI memory", 2));
+  renderPage();
+
+  await screen.findByTestId("memory-content");
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.click(screen.getByRole("button", { name: "AI Memory Assistant" }));
+
+  await waitFor(() => expect(screen.getByTestId("memory-draft")).toHaveTextContent("# AI memory"));
+  expect(api.distillProjectMemory).toHaveBeenCalledWith("p1");
+});
+
+it("reports a clean no-op instead of pretending memory changed", async () => {
+  const user = userEvent.setup();
+  api.distillProjectMemory.mockResolvedValue({
+    content: "", events_consumed: 0, cursor: "2026-01-02T00:00:00Z", updated: false,
+  });
+  renderPage();
+
+  await screen.findByTestId("memory-content");
+  await user.click(screen.getByRole("button", { name: "AI Memory Assistant" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent("Project memory is already current");
+  expect(screen.getByTestId("memory-content")).toHaveTextContent("# Old content");
+  expect(api.getProjectMemory).toHaveBeenCalledTimes(1);
 });
 
 it("uses the same memory-agent run to create the first memory doc", async () => {

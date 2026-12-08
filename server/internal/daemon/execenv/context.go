@@ -253,6 +253,7 @@ type projectResourceFile struct {
 	ProjectID          string                  `json:"project_id,omitempty"`
 	ProjectTitle       string                  `json:"project_title,omitempty"`
 	ProjectDescription string                  `json:"project_description,omitempty"`
+	ProjectMemory      string                  `json:"project_memory,omitempty"`
 	Resources          []ProjectResourceForEnv `json:"resources"`
 }
 
@@ -301,6 +302,7 @@ func writeProjectResources(workDir string, ctx TaskContextForEnv, manifest *side
 		ProjectID:          ctx.ProjectID,
 		ProjectTitle:       ctx.ProjectTitle,
 		ProjectDescription: ctx.ProjectDescription,
+		ProjectMemory:      ctx.ProjectMemory,
 		Resources:          resources,
 	}
 	data, err := json.MarshalIndent(payload, "", "  ")
@@ -315,6 +317,16 @@ func writeProjectResources(workDir string, ctx TaskContextForEnv, manifest *side
 		// JSON sidecar — collision degrades to brief-only mode.
 		if !errors.Is(err, errPathPreExists) {
 			return err
+		}
+	}
+	// A plain Markdown copy makes project memory visible to agents that do not
+	// parse the JSON sidecar. The runtime brief still carries the same bounded
+	// text, so collision with a user-owned file only degrades file access.
+	if memory := strings.TrimSpace(ctx.ProjectMemory); memory != "" {
+		if err := recordWriteFile(filepath.Join(dir, "memory.md"), []byte(memory), 0o644, manifest); err != nil {
+			if !errors.Is(err, errPathPreExists) {
+				return err
+			}
 		}
 	}
 	return nil

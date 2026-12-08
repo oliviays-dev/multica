@@ -887,6 +887,16 @@ func main() {
 			slog.Warn("scheduler: failed to register supply_brief_refresh job", "error", err)
 		}
 	}
+	// Project memory uses the same server-internal LLM seam as titles and
+	// follow-ups; human-curated memories are additive-only.
+	if h.LLM != nil && h.LLM.Enabled() {
+		memoryChat := func(ctx context.Context, system, user string) (string, error) {
+			return h.LLM.GenerateText(ctx, "", system, user)
+		}
+		if err := schedulerMgr.Register(scheduler.ProjectMemoryDistillJob(queries, memoryChat)); err != nil {
+			slog.Warn("scheduler: failed to register project_memory_distill job", "error", err)
+		}
+	}
 	go func() {
 		_ = schedulerMgr.Run(sweepCtx)
 	}()

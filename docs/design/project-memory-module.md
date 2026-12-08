@@ -119,7 +119,7 @@ agent 起草 → proposed ── 接受（记录决定人/时间）──→ acc
 - 事件驱动：项目新增 N 条（默认 10）未蒸馏事件 → 触发增量蒸馏
 - cron 兜底：每 24h 扫描，防事件风暴丢更新
 - 幂等：游标存于项目设置（`memory_cursor`），失败重试不产生重复版本
-- 人工覆盖优先：人编辑过概览卡 → 蒸馏暂停（`memory_state=manual_override`），仅 ↻ 或事件超阈值（默认 50 条）时恢复
+- 人工覆盖优先：人编辑过概览卡 → `memory_state=manual_override`；蒸馏不停止，但切换为按游标的追加增量模式，禁止整篇覆盖
 
 **Prompt 管理**：prompt 模板版本化收在 `server/internal/projectmemory/prompts/`，固定输出骨架（四段章节）保证解析稳定；模板改动走 PR review——这是"集中迭代"的落点。
 

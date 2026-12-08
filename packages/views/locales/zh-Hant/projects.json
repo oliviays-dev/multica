@@ -359,6 +359,8 @@
     "re_distill": "重新蒸餾",
     "ai_create_memory": "AI記憶精靈",
     "ai_update_memory": "AI記憶精靈",
+    "memory_up_to_date": "專案記憶已是最新",
+    "manual_memory_protected": "已啟用手工修正保護：AI記憶精靈只追加更新，不會覆蓋既有內容。",
     "edit_action": "編輯",
     "empty_overview": "還沒有概覽。它將根據專案時間軸自動生成。",
     "save_correction": "儲存",

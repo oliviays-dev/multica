@@ -554,6 +554,12 @@ func writeProjectContext(b *strings.Builder, ctx TaskContextForEnv) {
 		b.WriteString(desc)
 		b.WriteString("\n\n")
 	}
+	if memory := strings.TrimSpace(ctx.ProjectMemory); memory != "" {
+		b.WriteString("Project memory — distilled, durable background maintained in Multica (also written to `.multica/project/memory.md`):\n\n")
+		b.WriteString(memory)
+		b.WriteString("\n\nUse it for project-specific decisions, terminology, conventions, and constraints. ")
+		b.WriteString("Current task instructions remain authoritative; if they conflict with memory, follow the task and note the conflict in your response.\n\n")
+	}
 	if len(ctx.ProjectResources) > 0 {
 		b.WriteString("Project resources (also written to `.multica/project/resources.json`):\n\n")
 		for _, r := range ctx.ProjectResources {

@@ -24,9 +24,91 @@ type fakeDB struct {
 	state        db.ProjectMemoryState
 	stateExists  bool
 	doc          *db.Doc
+	createCalled bool
 	statesUpsert []db.UpsertProjectMemoryStateParams
 	chatErr      error
 	chatResponse string
+}
+
+func TestDistillUpdatesExistingMemoryInsteadOfCreatingAnother(t *testing.T) {
+	fake := newFakeDB(t, alwaysChat("## 当前状态\n有新事实。"), 1)
+	fake.doc = &db.Doc{
+		ID:            pgtype.UUID{Bytes: [16]byte{9}, Valid: true},
+		Content:       "human memory",
+		VersionCount:  2,
+		UpdatedByType: "member",
+	}
+	d := &Distiller{Store: fake, Chat: fake.chat}
+
+	res, err := d.DistillForced(context.Background(), wsID, projID)
+	if err != nil {
+		t.Fatalf("distill: %v", err)
+	}
+	if fake.createCalled {
+		t.Fatal("existing project memory must be updated, not duplicated")
+	}
+	if !strings.HasPrefix(fake.doc.Content, "human memory") {
+		t.Fatalf("manual content was overwritten: %q", fake.doc.Content)
+	}
+	if !strings.Contains(fake.doc.Content, "human memory") || !strings.Contains(fake.doc.Content, "有新事实。") || fake.doc.UpdatedByType != "agent" {
+		t.Fatalf("existing doc not updated: %+v", fake.doc)
+	}
+	if res.Doc == nil || !res.Doc.ID.Valid {
+		t.Fatalf("result missing updated doc: %+v", res.Doc)
+	}
+}
+
+func TestDistillManualMemoryUsesAdditivePromptAndPreservesContent(t *testing.T) {
+	var gotSystem string
+	fake := newFakeDB(t, func(_ context.Context, system, _ string) (string, error) {
+		gotSystem = system
+		return "- 新增事实：发布评审通过。", nil
+	}, 1)
+	fake.doc = &db.Doc{
+		ID:            pgtype.UUID{Bytes: [16]byte{9}, Valid: true},
+		CreatedByType: "member",
+		Content:       "# 项目记忆\n\n## 人工修正\n发布口径必须写 Project Orion。",
+	}
+	d := &Distiller{Store: fake, Chat: fake.chat}
+
+	res, err := d.DistillForced(context.Background(), wsID, projID)
+	if err != nil {
+		t.Fatalf("distill: %v", err)
+	}
+	if !strings.Contains(gotSystem, "只能贡献增量") {
+		t.Fatalf("manual memory prompt requested a full rewrite: %q", gotSystem)
+	}
+	if !strings.Contains(fake.doc.Content, "发布口径必须写 Project Orion。") ||
+		!strings.Contains(fake.doc.Content, "## AI 更新日志") ||
+		!strings.Contains(fake.doc.Content, "发布评审通过。") {
+		t.Fatalf("manual correction not preserved: %q", fake.doc.Content)
+	}
+	if fake.statesUpsert[len(fake.statesUpsert)-1].State.String != "manual_override" {
+		t.Fatal("protected memory must remain under manual override")
+	}
+	if !res.ContentChanged {
+		t.Fatal("append-only update should report changed content")
+	}
+	if !res.Protected {
+		t.Fatal("human-created memory should use protected append mode")
+	}
+}
+
+func TestDistillSkipsGenerationWhenMemoryIsCurrent(t *testing.T) {
+	fake := newFakeDB(t, alwaysChat("must not be called"), 0)
+	fake.doc = &db.Doc{ID: pgtype.UUID{Bytes: [16]byte{9}, Valid: true}}
+	d := &Distiller{Store: fake, Chat: fake.chat}
+
+	res, err := d.DistillForced(context.Background(), wsID, projID)
+	if err != nil {
+		t.Fatalf("distill: %v", err)
+	}
+	if !res.NoNewEvents || res.EventsConsumed != 0 || res.Doc != nil {
+		t.Fatalf("expected clean no-op, got %+v", res)
+	}
+	if len(fake.statesUpsert) != 0 {
+		t.Fatalf("no-op updated cursor state: %+v", fake.statesUpsert)
+	}
 }
 
 func TestDistillWritesSkeletonAndAdvancesCursor(t *testing.T) {
@@ -70,13 +152,35 @@ func TestDistillWritesSkeletonAndAdvancesCursor(t *testing.T) {
 	}
 }
 
-func TestDistillManualOverrideBlocksAutoRun(t *testing.T) {
-	fake := newFakeDB(t, alwaysChat("## 当前状态\n暂无"), 1)
+func TestDistillAutoRunAddsIncrementalMemoryAfterManualOverride(t *testing.T) {
+	fake := newFakeDB(t, func(_ context.Context, system, _ string) (string, error) {
+		if !strings.Contains(system, "只能贡献增量") {
+			t.Fatalf("automatic run after manual override must use additive mode: %q", system)
+		}
+		return "- 新增事实：用户完成了第二轮验收。", nil
+	}, 1)
 	fake.stateExists = true
 	fake.state.State = "manual_override"
+	fake.doc = &db.Doc{
+		ID:            pgtype.UUID{Bytes: [16]byte{9}, Valid: true},
+		CreatedByType: "member",
+		Content:       "# 项目记忆\n\n## 人工修正\n项目代号必须写作 Project Orion。",
+	}
 	d := &Distiller{Store: fake, Chat: fake.chat}
-	if _, err := d.Distill(context.Background(), wsID, projID); err == nil {
-		t.Fatal("manual_override must block an auto distillation run")
+
+	res, err := d.Distill(context.Background(), wsID, projID)
+	if err != nil {
+		t.Fatalf("auto distill: %v", err)
+	}
+	if !strings.Contains(fake.doc.Content, "项目代号必须写作 Project Orion。") ||
+		!strings.Contains(fake.doc.Content, "第二轮验收") {
+		t.Fatalf("auto distill did not preserve manual content while adding facts: %q", fake.doc.Content)
+	}
+	if fake.statesUpsert[len(fake.statesUpsert)-1].State.String != "manual_override" {
+		t.Fatal("protected auto distill must keep manual_override")
+	}
+	if res.EventsConsumed != 1 || !res.Protected || !res.ContentChanged {
+		t.Fatalf("unexpected protected auto result: %+v", res)
 	}
 }
 
@@ -216,6 +320,7 @@ func (f *fakeDB) GetProjectOverviewDoc(_ context.Context, _ pgtype.UUID) (db.Doc
 }
 
 func (f *fakeDB) CreateProjectOverviewDoc(_ context.Context, arg db.CreateProjectOverviewDocParams) (db.Doc, error) {
+	f.createCalled = true
 	f.doc = &db.Doc{
 		ID:            pgtype.UUID{Bytes: [16]byte{9}, Valid: true},
 		WorkspaceID:   arg.WorkspaceID,

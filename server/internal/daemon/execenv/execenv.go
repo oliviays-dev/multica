@@ -168,6 +168,7 @@ type TaskContextForEnv struct {
 	ProjectTitle                  string                  // human-readable project title
 	ProjectDescription            string                  // durable project-level context, rendered into the brief's Project Context section
 	ProjectArchived               bool                    // project is archived; rendered as a note in the Project Context section
+	ProjectMemory                 string                  // distilled project memory, rendered into the brief and written beside resources.json
 	ProjectResources              []ProjectResourceForEnv // resources attached to the project
 	ChatSessionID                 string                  // non-empty for chat tasks
 	DocID                         string                  // non-empty for doc discussion tasks (MUL-9933)

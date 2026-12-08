@@ -363,6 +363,8 @@
     "re_distill": "Re-distill",
     "ai_create_memory": "AI Memory Assistant",
     "ai_update_memory": "AI Memory Assistant",
+    "memory_up_to_date": "Project memory is already current",
+    "manual_memory_protected": "Manual edits are protected. AI updates are appended for review.",
     "edit_action": "Edit",
     "empty_overview": "No overview yet. It is generated from the project timeline.",
     "save_correction": "Save",

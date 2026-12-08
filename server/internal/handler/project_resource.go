@@ -969,6 +969,7 @@ type claimProjectContext struct {
 	Title       string
 	Description string
 	Archived    bool
+	Memory      string
 	Resources   []ProjectResourceData
 	Repos       []RepoData
 }
@@ -981,6 +982,7 @@ func (c claimProjectContext) applyTo(resp *AgentTaskResponse) {
 	resp.ProjectTitle = c.Title
 	resp.ProjectDescription = c.Description
 	resp.ProjectArchived = c.Archived
+	resp.ProjectMemory = c.Memory
 	if len(c.Resources) > 0 {
 		resp.ProjectResources = c.Resources
 	}
@@ -1025,6 +1027,15 @@ func (h *Handler) resolveClaimProjectContext(ctx context.Context, projectID, wor
 			out.Description = project.Description.String
 			out.Archived = project.ArchivedAt.Valid
 
+			// Memory is durable background rather than an executable task
+			// instruction. Bound it at the claim boundary so a runaway memory
+			// cannot dominate the runtime prompt budget.
+			if memory, memoryErr := h.Queries.GetProjectOverviewDoc(ctx, project.ID); memoryErr == nil {
+				out.Memory = projectMemoryTruncateRunes(strings.TrimSpace(memory.Content), projectMemoryClaimMaxRunes)
+			} else if !errors.Is(memoryErr, pgx.ErrNoRows) {
+				return claimProjectContext{}, fmt.Errorf("get project memory: %w", memoryErr)
+			}
+
 			rows, resErr := h.Queries.ListProjectResourcesInWorkspace(ctx, db.ListProjectResourcesInWorkspaceParams{
 				ProjectID:   project.ID,
 				WorkspaceID: workspaceID,
@@ -1061,6 +1072,18 @@ func (h *Handler) resolveClaimProjectContext(ctx context.Context, projectID, wor
 		}
 	}
 	return out, nil
+}
+
+// The runtime brief is a prompt-cache prefix; 8k characters bounds the
+// memory contribution without depending on a provider-specific tokenizer.
+const projectMemoryClaimMaxRunes = 8_000
+
+func projectMemoryTruncateRunes(value string, max int) string {
+	runes := []rune(value)
+	if len(runes) <= max {
+		return value
+	}
+	return string(runes[:max])
 }
 
 // projectResourcesForClaim maps resource rows onto the claim wire shape and

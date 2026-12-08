@@ -81,7 +81,7 @@
 | MemoryAgent（P2） | 以 **doc edit** 形式更新（追加或改写小节），不做全量覆盖 | doc_version: author=agent + 关联 task_id + 时间 |
 
 配套规则（沿袭 project-memory-module.md 已确认的原则）：
-- **人工编辑优先**：人改过之后，MemoryAgent 自动蒸馏暂停，恢复只能由人点"重新蒸馏"——机器不许覆盖人的笔迹。
+- **人工编辑优先**：人改过之后，`manual_override` 生效；MemoryAgent 不再整篇重写，只能按游标追加增量更新——机器不许覆盖人的笔迹。
 - **有损选择**：agent 只把"稳定、重要、被反复提及"的事实写入项目记忆；原始过程保留在时间线（activity_log）与任务动态里，证据永不删除。对应 WorkBuddy 的提炼原则：transcript records faithfully, memory selects lossily。
 - **冲突处理**：agent 新写内容与已有内容矛盾且无法判断时，不直接覆盖——在文内以引用块标注 `> ⚠️ 待确认：…与既有记录冲突`，交人工裁决（WorkBuddy 的 conflicts 人工闭环，简化落地）。
 

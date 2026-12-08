@@ -61,6 +61,7 @@ export type WSEventType =
   | "skill:deleted"
   | "subscriber:added"
   | "subscriber:removed"
+  | "project_subscription:changed"
   | "activity:created"
   | "reaction:added"
   | "reaction:removed"
@@ -79,6 +80,7 @@ export type WSEventType =
   | "project:created"
   | "project:updated"
   | "project:deleted"
+  | "project:members_changed"
   | "squad:created"
   | "squad:updated"
   | "squad:deleted"
@@ -87,6 +89,8 @@ export type WSEventType =
   | "label:deleted"
   | "issue_labels:changed"
   | "issue_unread:changed"
+  | "workbench_brief:updated"
+  | "brief_item:read"
   | "app_request:changed"
   | "app_call:created"
   | "issue_metadata:changed"
@@ -737,6 +741,7 @@ export interface WSEventPayloadMap {
   "member:removed": MemberRemovedPayload;
   "subscriber:added": SubscriberAddedPayload;
   "subscriber:removed": SubscriberRemovedPayload;
+  "project_subscription:changed": unknown;
   "activity:created": ActivityCreatedPayload;
   "chat:message": ChatMessageEventPayload;
   "chat:done": ChatDonePayload;
@@ -751,6 +756,9 @@ export interface WSEventPayloadMap {
   "project:created": ProjectCreatedPayload;
   "project:updated": ProjectUpdatedPayload;
   "project:deleted": ProjectDeletedPayload;
+  "project:members_changed": unknown;
+  "workbench_brief:updated": unknown;
+  "brief_item:read": unknown;
   "invitation:created": InvitationCreatedPayload;
   "invitation:accepted": InvitationAcceptedPayload;
   "invitation:declined": InvitationDeclinedPayload;

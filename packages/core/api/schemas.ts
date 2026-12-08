@@ -1962,15 +1962,159 @@ export const ListWorkbenchesResponseSchema = z.object({
   total: z.number().default(0),
 }).loose();
 
+export const WorkbenchComponentMetadataSchema = z.object({
+  key: z.string(),
+  version: z.number().default(1),
+  category: z.string().default(""),
+  data_source_types: z.array(z.string()).default([]),
+  default_props: z.record(z.string(), z.unknown()).default({}),
+}).loose();
+
+export const WorkbenchDataSourceMetadataSchema = z.object({
+  type: z.string(),
+  description: z.string().default(""),
+}).loose();
+
+export const WorkbenchComponentsResponseSchema = z.object({
+  version: z.number().default(1),
+  components: z.array(WorkbenchComponentMetadataSchema).default([]),
+  data_sources: z.array(WorkbenchDataSourceMetadataSchema).default([]),
+}).loose();
+
+const WorkbenchIssueSchema = IssueSchema.extend({
+  unread: z.boolean().default(false).catch(false),
+  subscribed: z.boolean().default(false).catch(false),
+  subscription_reason: z.string().nullable().default(null).catch(null),
+  assigned_to_me: z.boolean().default(false).catch(false),
+  assignee_name: z.string().default("").catch(""),
+}).loose();
+
+const WorkbenchProjectSchema = ProjectSchema.extend({
+  subscribed: z.boolean().default(false).catch(false),
+}).loose();
+
+export const BriefEvidenceSchema = z.object({
+  type: z.string().default(""),
+  id: z.string().default(""),
+  label: z.string().default(""),
+  identifier: z.string().default(""),
+}).loose();
+
+export const BriefRunSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string().default(""),
+  workbench_id: z.string().default(""),
+  brief_date: z.string().default(""),
+  timezone: z.string().default("Asia/Shanghai"),
+  status: z.enum(["generating", "ready", "failed"]).catch("failed"),
+  generated_at: z.string().nullable().default(null),
+  enhanced_at: z.string().nullable().default(null),
+}).loose();
+
+export const BriefProjectSnapshotSchema = z.object({
+  id: z.string(),
+  project_id: z.string(),
+  title: z.string(),
+  background: z.string().nullable().default(null),
+  members: z.array(z.string()).default([]),
+  goal: z.string().nullable().default(null),
+  achievement: z.string().nullable().default(null),
+  project_status: z.string().default(""),
+  evidence: z.array(BriefEvidenceSchema).default([]),
+}).loose();
+
+export const BriefItemSchema = z.object({
+  id: z.string(),
+  project_id: z.string().nullable().default(null),
+  issue_id: z.string().nullable().default(null),
+  kind: z.enum(["progress", "exception", "todo"]).catch("progress"),
+  priority: z.enum(["P0", "P1", "P2"]).catch("P2"),
+  rule_id: z.string().default(""),
+  source_type: z.string().default(""),
+  source_id: z.string().default(""),
+  title: z.string().default(""),
+  summary: z.string().default(""),
+  impact: z.string().nullable().default(null),
+  next_step: z.string().nullable().default(null),
+  evidence: z.array(BriefEvidenceSchema).default([]),
+  rule_score: z.number().default(0),
+  content_version: z.number().default(1),
+  source_updated_at: z.string().nullable().default(null),
+  unread: z.boolean().default(false).catch(false),
+  subscribed: z.boolean().default(false).catch(false),
+  subscription_reason: z.string().nullable().default(null),
+}).loose();
+
+export const BriefCountsSchema = z.object({
+  progress: z.number().default(0),
+  exception: z.number().default(0),
+  todo: z.number().default(0),
+  unread: z.number().default(0),
+}).loose();
+
+export const BriefPayloadSchema = z.object({
+  run: BriefRunSchema,
+  projects: z.array(BriefProjectSnapshotSchema).default([]),
+  items: z.array(BriefItemSchema).default([]),
+  counts: BriefCountsSchema.default({ progress: 0, exception: 0, todo: 0, unread: 0 }),
+}).loose();
+
+export const WorkbenchMetricSchema = z.object({
+  key: z.string(),
+  label: z.string().default(""),
+  value: z.number().nullable().default(null),
+  target: z.number().nullable().default(null),
+  unit: z.string().default(""),
+  trend: z.string().default(""),
+  rule_state: z.string().default(""),
+  source: z.string().default(""),
+  freshness: z.string().default(""),
+  description: z.string().default(""),
+}).loose();
+
+const WorkbenchMetricSnapshotObjectSchema = z.object({
+  available: z.boolean().default(false).catch(false),
+  provider: z.string().default("unavailable"),
+  fetched_at: z.string().nullable().default(null),
+  message: z.string().nullable().default(null),
+  items: z.array(WorkbenchMetricSchema).default([]),
+}).loose();
+
+export const WorkbenchMetricSnapshotSchema = z.union([
+  WorkbenchMetricSnapshotObjectSchema,
+  z.record(z.string(), z.number()),
+]).transform((value) => {
+  if ("available" in value) return WorkbenchMetricSnapshotObjectSchema.parse(value);
+  return {
+    available: false,
+    provider: "legacy",
+    fetched_at: null,
+    message: null,
+    items: Object.entries(value).map(([key, metric]) => ({
+      key,
+      label: key,
+      value: metric,
+      target: null,
+      unit: "",
+      trend: "",
+      rule_state: "",
+      source: "legacy",
+      freshness: "",
+      description: "",
+    })),
+  };
+});
+
 export const WorkbenchDataResponseSchema = z.object({
   sources: z.object({
-    issues: z.object({ items: z.array(IssueSchema).default([]) }).optional(),
-    projects: z.object({ items: z.array(ProjectSchema).default([]) }).optional(),
-    metrics: z.record(z.string(), z.number()).optional(),
+    issues: z.object({ items: z.array(WorkbenchIssueSchema).default([]) }).optional(),
+    projects: z.object({ items: z.array(WorkbenchProjectSchema).default([]) }).optional(),
+    briefs: BriefPayloadSchema.optional(),
+    metrics: WorkbenchMetricSnapshotSchema.optional(),
   }).loose().default({ issues: { items: [] }, projects: { items: [] } }),
   scope: z.object({
-    requestedProjectIds: z.array(z.string()).default([]),
-    accessibleProjectIds: z.array(z.string()).default([]),
+    requestedProjectIds: z.array(z.string()).nullable().catch([]),
+    accessibleProjectIds: z.array(z.string()).nullable().catch([]),
     inaccessibleProjectCount: z.number().default(0),
   }).loose().default({ requestedProjectIds: [], accessibleProjectIds: [], inaccessibleProjectCount: 0 }),
 }).loose();
@@ -1978,6 +2122,16 @@ export const WorkbenchDataResponseSchema = z.object({
 export type WorkbenchDataScope = z.infer<typeof WorkbenchDataScopeSchema>;
 export type Workbench = z.infer<typeof WorkbenchSchema>;
 export type ListWorkbenchesResponse = z.infer<typeof ListWorkbenchesResponseSchema>;
+export type WorkbenchComponentMetadata = z.infer<typeof WorkbenchComponentMetadataSchema>;
+export type WorkbenchComponentsResponse = z.infer<typeof WorkbenchComponentsResponseSchema>;
+export type BriefEvidence = z.infer<typeof BriefEvidenceSchema>;
+export type BriefRun = z.infer<typeof BriefRunSchema>;
+export type BriefProjectSnapshot = z.infer<typeof BriefProjectSnapshotSchema>;
+export type BriefItem = z.infer<typeof BriefItemSchema>;
+export type BriefCounts = z.infer<typeof BriefCountsSchema>;
+export type BriefPayload = z.infer<typeof BriefPayloadSchema>;
+export type WorkbenchMetric = z.infer<typeof WorkbenchMetricSchema>;
+export type WorkbenchMetricSnapshot = z.infer<typeof WorkbenchMetricSnapshotSchema>;
 export type WorkbenchDataResponse = z.infer<typeof WorkbenchDataResponseSchema>;
 
 export const EMPTY_WORKBENCH: Workbench = {

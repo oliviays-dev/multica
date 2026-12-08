@@ -81,6 +81,8 @@ const WORKSPACE_ROUTES: readonly RoutePattern[] = [
   ["views"],
   ["usage"],
   ["billing"],
+  ["workbenches"],
+  ["workbenches", ":id"],
   ["runtimes"],
   ["runtimes", ":id"],
   ["runtimes", ":id", "runtime", ":runtimeId"],
@@ -93,6 +95,7 @@ const WORKSPACE_ROUTES: readonly RoutePattern[] = [
   ["apps"],
   ["apps", ":id"],
   ["settings"],
+  ["mcp"],
   ["attachments", ":id", "preview"],
 ];
 

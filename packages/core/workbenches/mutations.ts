@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import type { WorkbenchDataScope } from "../api/schemas";
+import type { WorkbenchDataResponse, WorkbenchDataScope } from "../api/schemas";
 import { workbenchKeys } from "./queries";
 
 export function useCreateWorkbench(wsId: string) {
@@ -70,5 +70,29 @@ export function useImportWorkbench(wsId: string) {
     mutationFn: (input: { file: File; title: string; activeScope?: WorkbenchDataScope }) =>
       api.importWorkbench(input.file, input.title, input.activeScope),
     onSuccess: () => qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) }),
+  });
+}
+
+export function useRefreshWorkbenchBrief(wsId: string, workbenchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.refreshWorkbenchBrief(workbenchId),
+    onSuccess: (brief) => {
+      qc.setQueryData(
+        workbenchKeys.data(wsId, workbenchId),
+        (old: WorkbenchDataResponse | undefined) =>
+          old ? { ...old, sources: { ...old.sources, briefs: brief } } : old,
+      );
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: workbenchKeys.data(wsId, workbenchId) }),
+  });
+}
+
+export function useSetBriefItemRead(wsId: string, workbenchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, read }: { itemId: string; read: boolean }) =>
+      read ? api.markBriefItemRead(itemId) : api.markBriefItemUnread(itemId),
+    onSettled: () => qc.invalidateQueries({ queryKey: workbenchKeys.data(wsId, workbenchId) }),
   });
 }

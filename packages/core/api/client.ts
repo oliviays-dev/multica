@@ -480,6 +480,8 @@ import {
   ListProjectsResponseSchema,
   ListWorkbenchesResponseSchema,
   WorkbenchSchema,
+  WorkbenchComponentsResponseSchema,
+  BriefPayloadSchema,
   WorkbenchDataResponseSchema,
   EMPTY_PROJECT,
   EMPTY_LIST_PROJECTS_RESPONSE,
@@ -695,6 +697,8 @@ import {
   type CreateIssueViewRequest,
   type Workbench,
   type WorkbenchDataScope,
+  type WorkbenchComponentsResponse,
+  type BriefPayload,
   type WorkbenchDataResponse,
   type ListWorkbenchesResponse,
 } from "./schemas";
@@ -5103,6 +5107,16 @@ export class ApiClient {
     });
   }
 
+  async listWorkbenchComponents(): Promise<WorkbenchComponentsResponse> {
+    const raw = await this.fetch<unknown>("/api/workbenches/components");
+    return parseWithFallback(
+      raw,
+      WorkbenchComponentsResponseSchema,
+      { version: 1, components: [], data_sources: [] },
+      { endpoint: "GET /api/workbenches/components" },
+    );
+  }
+
   async getWorkbench(id: string): Promise<Workbench> {
     const raw = await this.fetch<unknown>(`/api/workbenches/${id}`);
     return parseWithFallback(raw, WorkbenchSchema, EMPTY_WORKBENCH, {
@@ -5148,12 +5162,33 @@ export class ApiClient {
     });
   }
 
-  async getWorkbenchData(id: string, sources: Array<"issues" | "projects" | "metrics">): Promise<WorkbenchDataResponse> {
+  async getWorkbenchData(id: string, sources: Array<"issues" | "projects" | "briefs" | "metrics">): Promise<WorkbenchDataResponse> {
     const search = new URLSearchParams({ sources: sources.join(",") });
     const raw = await this.fetch<unknown>(`/api/workbenches/${id}/data?${search}`);
     return parseWithFallback(raw, WorkbenchDataResponseSchema, EMPTY_WORKBENCH_DATA, {
       endpoint: "GET /api/workbenches/:id/data",
     });
+  }
+
+  async refreshWorkbenchBrief(id: string): Promise<BriefPayload> {
+    const raw = await this.fetch<unknown>(`/api/workbenches/${id}/brief/refresh`, { method: "POST" });
+    return parseWithFallback(raw, BriefPayloadSchema, {
+      run: {
+        id: "", workspace_id: "", workbench_id: id, brief_date: "", timezone: "Asia/Shanghai",
+        status: "failed", generated_at: null, enhanced_at: null,
+      },
+      projects: [],
+      items: [],
+      counts: { progress: 0, exception: 0, todo: 0, unread: 0 },
+    }, { endpoint: "POST /api/workbenches/:id/brief/refresh" });
+  }
+
+  async markBriefItemRead(id: string): Promise<void> {
+    await this.fetch(`/api/brief-items/${id}/read`, { method: "POST" });
+  }
+
+  async markBriefItemUnread(id: string): Promise<void> {
+    await this.fetch(`/api/brief-items/${id}/unread`, { method: "POST" });
   }
 
   // Projects

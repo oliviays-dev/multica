@@ -3,6 +3,7 @@ import { api } from "../api";
 
 export const workbenchKeys = {
   all: (wsId: string) => ["workbenches", wsId] as const,
+  components: () => ["workbenches", "components"] as const,
   list: (wsId: string) => [...workbenchKeys.all(wsId), "list"] as const,
   detail: (wsId: string, id: string) =>
     [...workbenchKeys.all(wsId), "detail", id] as const,
@@ -18,6 +19,13 @@ export function workbenchListOptions(wsId: string) {
   });
 }
 
+export function workbenchComponentsOptions() {
+  return queryOptions({
+    queryKey: workbenchKeys.components(),
+    queryFn: () => api.listWorkbenchComponents(),
+  });
+}
+
 export function workbenchDetailOptions(wsId: string, id: string) {
   return queryOptions({
     queryKey: workbenchKeys.detail(wsId, id),
@@ -29,7 +37,10 @@ export function workbenchDetailOptions(wsId: string, id: string) {
 export function workbenchDataOptions(wsId: string, id: string) {
   return queryOptions({
     queryKey: workbenchKeys.data(wsId, id),
-    queryFn: () => api.getWorkbenchData(id, ["issues", "projects"]),
+    queryFn: () => api.getWorkbenchData(id, ["issues", "projects", "briefs", "metrics"]),
     enabled: !!wsId && !!id,
+    // Scheduled Brief preparation can arrive while the page is open. Server
+    // events invalidate eagerly; this bounded refetch covers event loss.
+    refetchInterval: 60_000,
   });
 }

@@ -15,7 +15,7 @@ import {
   runWithSyncCauses,
   type SyncCauses,
 } from "../api/realtime-observer";
-import type { WSMessage } from "../types/events";
+import type { ProjectCreatedPayload, ProjectUpdatedPayload, WSMessage } from "../types/events";
 import type { StoreApi, UseBoundStore } from "zustand";
 import type { AuthState } from "../auth/store";
 import { createLogger } from "../logger";
@@ -27,6 +27,7 @@ import type { SidebarIssuesRequest } from "../issues/sidebar-list";
 import { refreshIssueUnread } from "../issues/unread";
 import { refreshSubscribedIssues, subscribedIssueKeys } from "../issues/subscribed";
 import { projectKeys } from "../projects/queries";
+import { workbenchKeys } from "../workbenches/queries";
 import { pinKeys } from "../pins/queries";
 import { autopilotKeys } from "../autopilots/queries";
 import { runtimeKeys } from "../runtimes/queries";
@@ -1220,7 +1221,8 @@ export function useRealtimeSync(
       "activity:created",
       "reaction:added", "reaction:removed",
       "issue_reaction:added", "issue_reaction:removed",
-      "subscriber:added", "subscriber:removed",
+      "subscriber:added", "subscriber:removed", "project_subscription:changed",
+      "workbench_brief:updated", "brief_item:read",
       "daemon:heartbeat",
       // Chat events are handled explicitly below; do not double-invalidate.
       "chat:message", "chat:done", "chat:reply_notification", "chat:quick_actions", "chat:cancel_finalized", "chat:wakeup_changed", "chat:session_read",
@@ -1307,6 +1309,7 @@ export function useRealtimeSync(
       }
       const wsId = getCurrentWsId();
       if (wsId) {
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
         onIssueUpdated(qc, wsId, issue, {
           assigneeChanged: payload.assignee_changed,
           statusChanged: payload.status_changed,
@@ -1330,6 +1333,7 @@ export function useRealtimeSync(
       if (!issue) return;
       const wsId = getCurrentWsId();
       if (wsId) {
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
         onIssueCreated(qc, wsId, issue);
         // A new issue created waiting on others shows up under their `blocking`.
         if ((issue.parent_issue_id && issue.stage != null) || issue.blocked_by?.some((b) => b.via === "manual")) qc.invalidateQueries({queryKey:issueKeys.all(wsId)});
@@ -1342,6 +1346,7 @@ export function useRealtimeSync(
       qc.invalidateQueries({ queryKey: issueKeys.tasksAll(), predicate: (q) => q.queryKey[3] === "subtree" });
       const wsId = getCurrentWsId();
       if (wsId) {
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
         onIssueDeleted(qc, wsId, issue_id);
         qc.invalidateQueries({queryKey:issueKeys.all(wsId)});
         void onInboxIssueDeleted(qc, wsId, issue_id);
@@ -1361,7 +1366,10 @@ export function useRealtimeSync(
     // Personal; may belong to a workspace other than the open one.
     const unsubIssueUnreadChanged = ws.on("issue_unread:changed", (p) => {
       const { workspace_id } = p as IssueUnreadChangedPayload;
-      if (workspace_id) void refreshIssueUnread(qc, workspace_id);
+      if (workspace_id) {
+        void refreshIssueUnread(qc, workspace_id);
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(workspace_id) });
+      }
     });
 
     const unsubIssueAttachmentsChanged = ws.on("issue_attachments:changed", (p) => {
@@ -1586,6 +1594,7 @@ export function useRealtimeSync(
       const wsId = getCurrentWsId();
       if (wsId && p.user_type === "member" && p.user_id === authStore.getState().user?.id) {
         void refreshSubscribedIssues(qc, wsId);
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
       }
     };
     const unsubSubscriberAdded = ws.on("subscriber:added", (p) =>
@@ -1594,6 +1603,42 @@ export function useRealtimeSync(
     const unsubSubscriberRemoved = ws.on("subscriber:removed", (p) =>
       onSubscriberChanged(p as SubscriberRemovedPayload),
     );
+    const unsubWorkbenchBriefUpdated = ws.on("workbench_brief:updated", (p) => {
+      const { workspace_id } = p as { workspace_id?: string };
+      const wsId = workspace_id || getCurrentWsId();
+      if (wsId) void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+    });
+    const unsubBriefItemRead = ws.on("brief_item:read", (p) => {
+      const { workspace_id } = p as { workspace_id?: string };
+      const wsId = workspace_id || getCurrentWsId();
+      if (wsId) void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+    });
+    const invalidateOnProjectEvent = (p: ProjectCreatedPayload | ProjectUpdatedPayload) => {
+      const wsId = p.project?.workspace_id || getCurrentWsId();
+      if (wsId) void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+    };
+    const unsubProjectCreated = ws.on("project:created", (p) =>
+      invalidateOnProjectEvent(p as ProjectCreatedPayload),
+    );
+    const unsubProjectUpdated = ws.on("project:updated", (p) =>
+      invalidateOnProjectEvent(p as ProjectUpdatedPayload),
+    );
+    const unsubProjectDeleted = ws.on("project:deleted", () => {
+      const wsId = getCurrentWsId();
+      if (wsId) void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+    });
+    const unsubProjectMembersChanged = ws.on("project:members_changed", () => {
+      const wsId = getCurrentWsId();
+      if (wsId) void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+    });
+    const unsubProjectSubscriptionChanged = ws.on("project_subscription:changed", (p) => {
+      const { workspace_id } = p as { workspace_id?: string };
+      const wsId = workspace_id || getCurrentWsId();
+      if (wsId) {
+        void qc.invalidateQueries({ queryKey: workbenchKeys.all(wsId) });
+        void qc.invalidateQueries({ queryKey: projectKeys.all(wsId) });
+      }
+    });
 
     // --- Side-effect handlers (toast, navigation) ---
 
@@ -2183,6 +2228,13 @@ export function useRealtimeSync(
       unsubIssueReactionRemoved();
       unsubSubscriberAdded();
       unsubSubscriberRemoved();
+      unsubWorkbenchBriefUpdated();
+      unsubBriefItemRead();
+      unsubProjectCreated();
+      unsubProjectUpdated();
+      unsubProjectDeleted();
+      unsubProjectMembersChanged();
+      unsubProjectSubscriptionChanged();
       unsubWsUpdated();
       unsubWsDeleted();
       unsubMemberRemoved();

@@ -1,6 +1,9 @@
 export type WorkbenchComponentName =
   | "MetricGrid"
   | "IssueTable"
+  | "SupplyBrief"
+  | "Watchlist"
+  | "SupplyExceptionList"
   | "IssueBoard"
   | "ProjectList"
   | "ProjectProgress"
@@ -42,7 +45,7 @@ export type WorkbenchPage = {
 
 export type WorkbenchDataSource = {
   id: string;
-  type: "issues" | "projects" | "agentRuns" | "metrics";
+  type: "issues" | "projects" | "briefs" | "agentRuns" | "metrics";
   scope: "activeScope";
 };
 

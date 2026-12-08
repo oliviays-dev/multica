@@ -14,7 +14,7 @@ import {
 } from "../../platform/document-export";
 import enDocs from "../../locales/en/docs.json";
 import enEditor from "../../locales/en/editor.json";
-import enIssues from "../../locales/en/tasks.json";
+import enIssues from "../../locales/en/issues.json";
 
 const apiMock = vi.hoisted(() => ({
   getDoc: vi.fn(),
@@ -161,7 +161,7 @@ afterEach(() => {
 function mount() {
   return render(
     <QueryClientProvider client={qc}>
-      <I18nProvider locale="en" resources={{ en: { docs: enDocs, editor: enEditor, tasks: enIssues } }}>
+      <I18nProvider locale="en" resources={{ en: { docs: enDocs, editor: enEditor, issues: enIssues } }}>
         <DocPage docId="runbook" />
       </I18nProvider>
     </QueryClientProvider>,

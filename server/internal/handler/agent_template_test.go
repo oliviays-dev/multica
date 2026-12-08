@@ -35,16 +35,16 @@ func TestTemplateRoleKey(t *testing.T) {
 
 func makeTemplate(id, roleKey, name string, guardrails, allowed, denied []string) db.AgentTemplate {
 	return db.AgentTemplate{
-		ID:                    db.AgentTemplate{}.ID, // zero UUID for tests
-		RoleKey:               roleKey,
-		Name:                  name,
-		BehaviorGuardrails:    guardrails,
-		AllowedToolCategories: allowed,
-		DeniedToolCategories:  denied,
-		ComposioAllowlist:     []string{},
+		ID:                     db.AgentTemplate{}.ID, // zero UUID for tests
+		RoleKey:                roleKey,
+		Name:                   name,
+		BehaviorGuardrails:     guardrails,
+		AllowedToolCategories:  allowed,
+		DeniedToolCategories:   denied,
+		ComposioAllowlist:      []string{},
 		AllowedSkillCategories: []string{},
-		Goals:                 []byte("[]"),
-		WorkflowSteps:         []byte("[]"),
+		Goals:                  []byte("[]"),
+		WorkflowSteps:          []byte("[]"),
 	}
 }
 
@@ -118,7 +118,7 @@ func TestValidateMergeNoViolation(t *testing.T) {
 	req := ValidateMergeRequest{
 		TemplateIDs:           []string{"id1", "id2"},
 		BehaviorGuardrails:    []string{"no force push", "no deploy"},
-		AllowedToolCategories: []string{"code"}, // intersection
+		AllowedToolCategories: []string{"code"},              // intersection
 		DeniedToolCategories:  []string{"finance", "deploy"}, // union
 	}
 

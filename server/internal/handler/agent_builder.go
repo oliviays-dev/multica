@@ -48,7 +48,7 @@ type CreateAgentBuilderSessionRequest struct {
 	// creation or "template" for Admin template drafting. Controls the
 	// system prompt and the system_key prefix so the two variants cannot
 	// be confused at the protocol level.
-	Mode string `json:"mode,omitempty"`
+	Mode      string `json:"mode,omitempty"`
 	RuntimeID string `json:"runtime_id"`
 	Model     string `json:"model,omitempty"`
 }

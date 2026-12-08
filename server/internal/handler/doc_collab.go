@@ -120,6 +120,21 @@ func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrit
 	if err := recordDocRevision(ctx, qtx, updated); err != nil {
 		return db.Doc{}, 0, err
 	}
+	// Project memory gets an explicit manual-override signal. The distiller
+	// reads it to switch from replacing memory to append-only updates; normal
+	// workspace docs never carry ProjectID, so this is free for them.
+	if doc.ProjectID.Valid && wr.actorType == "member" {
+		if _, err := qtx.UpsertProjectMemoryState(ctx, db.UpsertProjectMemoryStateParams{
+			ProjectID:       doc.ProjectID,
+			WorkspaceID:     doc.WorkspaceID,
+			CursorCreatedAt: pgtype.Timestamptz{},
+			State:           pgtype.Text{String: "manual_override", Valid: true},
+			LastDistilledAt: pgtype.Timestamptz{},
+			LastEventsCount: pgtype.Int4{},
+		}); err != nil {
+			return db.Doc{}, 0, err
+		}
+	}
 	return updated, number, nil
 }
 

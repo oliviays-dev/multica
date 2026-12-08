@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -83,5 +84,74 @@ func TestWorkbenchOwnerBoundary(t *testing.T) {
 	testutil.Call(t, testHandler.DeleteWorkbench, deleteReq).Want(http.StatusNoContent)
 	if strings.TrimSpace(created.ID) == "" {
 		t.Fatal("create response omitted workbench id")
+	}
+}
+
+func TestWorkbenchDataAllAccessible(t *testing.T) {
+	if testHandler == nil || testPool == nil {
+		t.Skip("handler test database unavailable")
+	}
+	var hasTable bool
+	if err := testPool.QueryRow(context.Background(), `SELECT to_regclass('public.workbench') IS NOT NULL`).Scan(&hasTable); err != nil {
+		t.Fatalf("check workbench table: %v", err)
+	}
+	if !hasTable {
+		t.Skip("workbench migration not applied to test database")
+	}
+
+	title := "Data all " + uuid.NewString()
+	projectTitle := "Data project " + uuid.NewString()
+	workbenchID := dbfx.Insert(t, "workbench", testutil.Cols{
+		"workspace_id": testWorkspaceID,
+		"user_id":      testUserID,
+		"title":        title,
+		"source":       "manual",
+		"definition":   testutil.Raw(`'{"version":1,"entryPageId":"overview","pages":[{"id":"overview","layout":{}}],"dataSources":[{"id":"issues","type":"issues","scope":"activeScope"},{"id":"projects","type":"projects","scope":"activeScope"}]}'::jsonb`),
+		"active_scope": testutil.Raw(`'{"mode":"allAccessible","projectIds":[],"statuses":[],"assignee":"all"}'::jsonb`),
+	})
+	projectID := dbfx.Project(t, projectTitle)
+	dbfx.Issue(t, "Visible workbench issue", testutil.Cols{"project_id": projectID})
+
+	req := withURLParam(asUser(newRequest(http.MethodGet, "/api/workbenches/"+workbenchID+"/data?sources=issues,projects", nil), testUserID), "id", workbenchID)
+	resp := testutil.Call(t, testHandler.GetWorkbenchData, req).Want(http.StatusOK)
+	var body struct {
+		Sources struct {
+			Issues struct {
+				Items []IssueResponse `json:"items"`
+			} `json:"issues"`
+			Projects struct {
+				Items []ProjectResponse `json:"items"`
+			} `json:"projects"`
+		} `json:"sources"`
+		Scope struct {
+			RequestedProjectIds      []string `json:"requestedProjectIds"`
+			AccessibleProjectIds     []string `json:"accessibleProjectIds"`
+			InaccessibleProjectCount int      `json:"inaccessibleProjectCount"`
+		} `json:"scope"`
+	}
+	resp.JSON(&body)
+	if len(body.Sources.Issues.Items) != 1 || body.Sources.Issues.Items[0].Title != "Visible workbench issue" {
+		t.Fatalf("issues = %+v, want one visible fixture issue", body.Sources.Issues.Items)
+	}
+	issue := body.Sources.Issues.Items[0]
+	prefix := testHandler.getIssuePrefix(t.Context(), parseUUID(testWorkspaceID))
+	if issue.Identifier != prefix+"-"+strconv.Itoa(int(issue.Number)) {
+		t.Fatalf("identifier = %q, want %q", issue.Identifier, prefix+"-"+strconv.Itoa(int(issue.Number)))
+	}
+	if issue.StatusCategory != "todo" {
+		t.Fatalf("status category = %q, want legacy todo wire category for fixture issue", issue.StatusCategory)
+	}
+	var found bool
+	for _, project := range body.Sources.Projects.Items {
+		if project.Title == projectTitle {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("projects = %+v, want fixture project", body.Sources.Projects.Items)
+	}
+	if body.Scope.InaccessibleProjectCount != 0 {
+		t.Fatalf("inaccessible count = %d, want 0", body.Scope.InaccessibleProjectCount)
 	}
 }

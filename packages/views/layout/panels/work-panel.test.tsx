@@ -60,6 +60,15 @@ vi.mock("@dnd-kit/core", () => ({
   closestCenter: vi.fn(),
   useSensor: vi.fn(),
   useSensors: vi.fn(),
+  useDndContext: () => ({ active: null }),
+  useDraggable: () => ({
+    listeners: {},
+    setNodeRef: vi.fn(),
+    setActivatorNodeRef: vi.fn(),
+    transform: null,
+    isDragging: false,
+  }),
+  useDroppable: () => ({ setNodeRef: vi.fn(), isOver: false }),
 }));
 vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -250,7 +259,7 @@ function renderPanel(
 }
 
 const issueRow = () => screen.getByRole("link", { name: ISSUE.title });
-const allIssues = () => screen.getByRole("link", { name: "All issues" });
+const allIssues = () => screen.getByRole("link", { name: "All tasks" });
 const noProjectLocated = () => !!screen.getByRole("button", { name: "No project" }).closest("[data-located]");
 
 beforeEach(() => {
@@ -566,7 +575,7 @@ describe("WorkPanel issue highlight", () => {
 
     const peek = within(screen.getByTestId("peek"));
     expect(peek.getByRole("link", { name: "Fixed the sidebar" })).toHaveAttribute("aria-current", "page");
-    expect(peek.getByRole("link", { name: "All issues" })).not.toHaveAttribute("aria-current");
+    expect(peek.getByRole("link", { name: "All tasks" })).not.toHaveAttribute("aria-current");
   });
 
   it("keeps the dropped issue while the panel remounts on the same page", async () => {

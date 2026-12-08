@@ -602,6 +602,7 @@ const issuePickerProps = vi.hoisted(() => ({
 
 vi.mock("./issue-picker-modal", () => ({
   IssuePickerModal: (props: {
+    title: string;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     onSelect?: (issue: Pick<Issue, "id" | "identifier" | "title">) => void;
@@ -857,7 +858,7 @@ describe("CreateIssueModal", () => {
     await user.click(screen.getByRole("checkbox", { name: /Start date/ }));
     await user.click(await screen.findByRole("checkbox", { name: /Customer tier/ }));
     await user.click(screen.getByRole("button", { name: "Copy 3 fields" }));
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     expect(mockCreateIssue).toHaveBeenCalledWith(expect.objectContaining({
       title: "Child scope", description: "Only implement validation", status: "todo",
       priority: "high", start_date: "2026-11-05", due_date: undefined,
@@ -874,7 +875,7 @@ describe("CreateIssueModal", () => {
     act(() => {
       expect(voiceOptions.last?.insert(" open the inbox")).toBe(true);
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     expect(mockCreateIssue).toHaveBeenCalledWith(expect.objectContaining({
       title: "Voice issue", description: "Steps: open the inbox",
     }));
@@ -892,10 +893,10 @@ describe("CreateIssueModal", () => {
 
     renderModal(<CreateIssueModal onClose={onClose} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+    fireEvent.change(screen.getByPlaceholderText("Task title"), {
       target: { value: "  Ship create issue regression coverage  " },
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => {
       expect(mockCreateIssue).toHaveBeenCalledWith({
@@ -923,11 +924,11 @@ describe("CreateIssueModal", () => {
 
     render(renderToast("toast-1"));
 
-    expect(screen.getByText("Issue created")).toBeInTheDocument();
+    expect(screen.getByText("Task created")).toBeInTheDocument();
     expect(screen.getByText(/TES-123/)).toBeInTheDocument();
     expect(screen.getByText(/Ship create issue regression coverage/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "View issue" }));
+    await user.click(screen.getByRole("button", { name: "View task" }));
 
     expect(mockPush).toHaveBeenCalledWith("/ws-test/issues/TES-123");
     expect(mockToastDismiss).toHaveBeenCalledWith("toast-1");
@@ -943,8 +944,8 @@ describe("CreateIssueModal", () => {
     await user.click(screen.getByRole("button", { name: "pick bot" }));
     expect(mockRecordAssigneePick).not.toHaveBeenCalled();
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Assigned issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Assigned issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledWith("agent", "bot"));
     expect(mockRecordAssigneePick).toHaveBeenCalledTimes(1);
@@ -957,8 +958,8 @@ describe("CreateIssueModal", () => {
     mockDraftStore.draft.manual.assigneeId = "alice";
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Default assignee");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Default assignee");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledWith("member", "alice"));
     expect(mockRecordAssigneePick).not.toHaveBeenCalled();
@@ -971,8 +972,8 @@ describe("CreateIssueModal", () => {
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "pick alice" }));
-    await user.type(screen.getByPlaceholderText("Issue title"), "Same assignee");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Same assignee");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledWith("member", "alice"));
     expect(mockRecordAssigneePick).not.toHaveBeenCalled();
@@ -988,8 +989,8 @@ describe("CreateIssueModal", () => {
     );
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "First");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "First");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("button", { name: "pick bot" }));
     await act(async () => {
@@ -999,7 +1000,7 @@ describe("CreateIssueModal", () => {
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledTimes(1));
     expect(mockRecordAssigneePick).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockRecordAssigneePick).toHaveBeenCalledTimes(1));
     expect(mockRecordAssigneePick).toHaveBeenCalledWith("agent", "bot");
   });
@@ -1013,17 +1014,17 @@ describe("CreateIssueModal", () => {
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "pick bot" }));
-    await user.type(screen.getByPlaceholderText("Issue title"), "First");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "First");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledTimes(1));
     // Editing the title mid-flight keeps the draft open after success.
-    await user.type(screen.getByPlaceholderText("Issue title"), " again");
+    await user.type(screen.getByPlaceholderText("Task title"), " again");
     await act(async () => {
       resolveCreate({ id: "issue-1", identifier: "TES-1", title: "First", status: "todo", labels: [] });
     });
     await waitFor(() => expect(mockRecordAssigneePick).toHaveBeenCalledTimes(1));
 
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledTimes(2));
     expect(mockRecordAssigneePick).toHaveBeenCalledTimes(1);
@@ -1038,8 +1039,8 @@ describe("CreateIssueModal", () => {
 
     // Re-picking the prefilled assignee writes it into the draft.
     await user.click(screen.getByRole("button", { name: "pick bot" }));
-    await user.type(screen.getByPlaceholderText("Issue title"), "Prefilled");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Prefilled");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockSetLastAssignee).toHaveBeenCalledWith("agent", "bot"));
     expect(mockRecordAssigneePick).not.toHaveBeenCalled();
@@ -1052,8 +1053,8 @@ describe("CreateIssueModal", () => {
     first.unmount();
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Reopened");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Reopened");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockRecordAssigneePick).toHaveBeenCalledTimes(1));
     expect(mockRecordAssigneePick).toHaveBeenCalledWith("agent", "bot");
@@ -1067,10 +1068,10 @@ describe("CreateIssueModal", () => {
       stage: 2,
     }} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+    fireEvent.change(screen.getByPlaceholderText("Task title"), {
       target: { value: "Follow up" },
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledWith(
       expect.objectContaining({ status: "in_progress", parent_issue_id: "parent-1", stage: 2 }),
@@ -1078,10 +1079,10 @@ describe("CreateIssueModal", () => {
     first.unmount();
     renderModal(<CreateIssueModal onClose={vi.fn()} data={{ parent_issue_id: "parent-1" }} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+    fireEvent.change(screen.getByPlaceholderText("Task title"), {
       target: { value: "Another child" },
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledWith(
       expect.objectContaining({ status: "todo", parent_issue_id: "parent-1", stage: undefined }),
@@ -1097,10 +1098,10 @@ describe("CreateIssueModal", () => {
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+    fireEvent.change(screen.getByPlaceholderText("Task title"), {
       target: { value: "Labeled issue" },
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => {
       expect(mockCreateIssue).toHaveBeenCalledWith(
@@ -1135,10 +1136,10 @@ describe("CreateIssueModal", () => {
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+    fireEvent.change(screen.getByPlaceholderText("Task title"), {
       target: { value: "Labeled issue" },
     });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => {
       expect(mockAttachLabel).toHaveBeenCalledTimes(2);
@@ -1164,9 +1165,9 @@ describe("CreateIssueModal", () => {
       parent_issue_id: "parent-1", status: "in_progress", stage: 2,
     }} />);
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "First follow-up issue");
+    await user.type(screen.getByPlaceholderText("Task title"), "First follow-up issue");
     await user.type(screen.getByPlaceholderText("Add description..."), "Description to clear");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => {
       expect(mockCreateIssue).toHaveBeenCalledWith({
@@ -1186,7 +1187,7 @@ describe("CreateIssueModal", () => {
     });
 
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText("Issue title")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Task title")).toHaveValue("");
     expect(screen.getByPlaceholderText("Add description...")).toHaveValue("");
     expect(mockSetManual).toHaveBeenCalledWith({
       title: "",
@@ -1205,8 +1206,8 @@ describe("CreateIssueModal", () => {
       attachments: [],
     });
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Second follow-up issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Second follow-up issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledTimes(2));
     expect(mockCreateIssue).toHaveBeenNthCalledWith(2, expect.objectContaining({
       title: "Second follow-up issue",
@@ -1224,8 +1225,8 @@ describe("CreateIssueModal", () => {
     expect(mockEndBatchContinuation).toHaveBeenCalledTimes(endsAfterSubmit + 1);
     expect(mockDraftStore.draft.manual.status).toBe("todo");
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Fresh issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Fresh issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledTimes(3));
     expect(mockCreateIssue).toHaveBeenNthCalledWith(3, expect.objectContaining({
       status: "todo", parent_issue_id: undefined, stage: undefined,
@@ -1238,8 +1239,8 @@ describe("CreateIssueModal", () => {
 
     const modal = renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "First issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "First issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     // The submitted draft is consumed, leaving an untouched continuation.
     await waitFor(() => expect(mockClearDraft).toHaveBeenCalledTimes(1));
     const endsAfterSubmit = mockEndBatchContinuation.mock.calls.length;
@@ -1256,8 +1257,8 @@ describe("CreateIssueModal", () => {
     expect(mockDraftStore.draft.manual.status).toBe("todo");
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Carried priority issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Carried priority issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(mockCreateIssue).toHaveBeenLastCalledWith(
       expect.objectContaining({ priority: "high" }),
     ));
@@ -1270,16 +1271,16 @@ describe("CreateIssueModal", () => {
       status: "in_progress",
     }} />);
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "First issue");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
-    await waitFor(() => expect(screen.getByPlaceholderText("Issue title")).toHaveValue(""));
-    await user.type(screen.getByPlaceholderText("Issue title"), "Unfinished next issue");
+    await user.type(screen.getByPlaceholderText("Task title"), "First issue");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    await waitFor(() => expect(screen.getByPlaceholderText("Task title")).toHaveValue(""));
+    await user.type(screen.getByPlaceholderText("Task title"), "Unfinished next issue");
     modal.unmount();
 
     expect(mockDraftStore.draft.manual.title).toBe("Unfinished next issue");
     expect(mockDraftStore.draft.manual.status).toBe("in_progress");
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    expect(screen.getByPlaceholderText("Issue title")).toHaveValue("Unfinished next issue");
+    expect(screen.getByPlaceholderText("Task title")).toHaveValue("Unfinished next issue");
   });
 
   it("includes configured custom properties in the atomic create request", async () => {
@@ -1290,8 +1291,8 @@ describe("CreateIssueModal", () => {
     await screen.findByText("Customer tier");
     await user.click(screen.getByText("Customer tier"));
     await user.click(screen.getByRole("button", { name: "Edit Customer tier" }));
-    await user.type(screen.getByPlaceholderText("Issue title"), "Enterprise follow-up");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Enterprise follow-up");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockCreateIssue).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1318,13 +1319,13 @@ describe("CreateIssueModal", () => {
     );
 
     renderModal(<CreateIssueModal onClose={onClose} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Keep this draft");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Keep this draft");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Customer tier is invalid"));
     expect(onClose).not.toHaveBeenCalled();
     expect(mockClearDraft).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText("Issue title")).toHaveValue("Keep this draft");
+    expect(screen.getByPlaceholderText("Task title")).toHaveValue("Keep this draft");
     expect(document.querySelector('[data-property-error="true"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: "Edit Customer tier" })).toHaveAttribute(
       "data-open",
@@ -1398,7 +1399,7 @@ describe("CreateIssueModal", () => {
       );
       const view = renderModal(panel);
       await screen.findByRole("button", { name: "Edit Customer tier" });
-      await user.click(screen.getByRole("button", { name: "Create issue" }));
+      await user.click(screen.getByRole("button", { name: "Create task" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "An unavailable custom property was removed from the draft. Review it before submitting again.",
@@ -1412,7 +1413,7 @@ describe("CreateIssueModal", () => {
       expect(onClose).not.toHaveBeenCalled();
       expect(mockClearDraft).not.toHaveBeenCalled();
       expect(mockToastError).not.toHaveBeenCalled();
-      expect(screen.getByPlaceholderText("Issue title")).toHaveValue("Keep this draft");
+      expect(screen.getByPlaceholderText("Task title")).toHaveValue("Keep this draft");
       expect(screen.getByPlaceholderText("Add description...")).toHaveValue("Keep this body");
       const remainingProperties = { "property-tier": "option-enterprise" };
       expect(mockSetManual).toHaveBeenCalledWith({ propertyValues: remainingProperties });
@@ -1428,7 +1429,7 @@ describe("CreateIssueModal", () => {
       // A user-initiated retry reads the updated local selection, not the
       // rejected payload. Keep this retry open so reopening can check the store.
       create.mockRejectedValueOnce(new Error("Try again later"));
-      await user.click(screen.getByRole("button", { name: "Create issue" }));
+      await user.click(screen.getByRole("button", { name: "Create task" }));
       await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
       expect(submittedIssue(1)).toMatchObject({
         title: "Keep this draft",
@@ -1441,7 +1442,7 @@ describe("CreateIssueModal", () => {
       });
       view.unmount();
       renderModal(panel);
-      await user.click(screen.getByRole("button", { name: "Create issue" }));
+      await user.click(screen.getByRole("button", { name: "Create task" }));
       await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
       expect(submittedIssue(2).properties).toEqual(remainingProperties);
       expect(mockSetIssueProperty).not.toHaveBeenCalled();
@@ -1463,7 +1464,7 @@ describe("CreateIssueModal", () => {
       );
       renderModal(<CreateIssueModal onClose={vi.fn()} />);
       await screen.findByText("Customer tier");
-      await user.click(screen.getByRole("button", { name: "Create issue" }));
+      await user.click(screen.getByRole("button", { name: "Create task" }));
 
       await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Invalid property"));
       expect(mockDraftStore.draft).toEqual(originalDraft);
@@ -1487,7 +1488,7 @@ describe("CreateIssueModal", () => {
       }),
     );
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Invalid property"));
     expect(mockDraftStore.draft.manual.propertyValues).toEqual({ "property-tier": "option-enterprise" });
@@ -1505,8 +1506,8 @@ describe("CreateIssueModal", () => {
     mockCreateIssue.mockImplementationOnce(() => new Promise((_, reject) => { rejectCreate = reject; }));
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
     await screen.findByRole("button", { name: "Edit Customer tier" });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
-    await user.type(screen.getByPlaceholderText("Issue title"), " with new edits");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    await user.type(screen.getByPlaceholderText("Task title"), " with new edits");
     await user.click(screen.getByRole("button", { name: "Edit Customer tier" }));
     await act(async () => {
       rejectCreate(new ApiError("Property is unavailable", 400, "Bad Request", {
@@ -1518,7 +1519,7 @@ describe("CreateIssueModal", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(mockDraftStore.draft.manual.title).toBe("Draft before submit with new edits");
     expect(mockDraftStore.draft.manual.propertyValues).toEqual({ "property-tier": "option-enterprise" });
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     expect(mockCreateIssue).toHaveBeenNthCalledWith(2, expect.objectContaining({
       title: "Draft before submit with new edits",
       properties: { "property-tier": "option-enterprise" },
@@ -1533,7 +1534,7 @@ describe("CreateIssueModal", () => {
     mockCreateIssue.mockImplementationOnce(() => new Promise((_, reject) => { rejectCreate = reject; }));
     const view = renderModal(<CreateIssueModal onClose={vi.fn()} />);
     await screen.findByText("Customer tier");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
     view.unmount();
     mockDraftStore.draft.manual.title = "Reopened draft";
     const reopenedDraft = structuredClone(mockDraftStore.draft);
@@ -1609,7 +1610,7 @@ describe("CreateIssueModal", () => {
       "1",
     );
 
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => {
       expect(mockCreateIssue).toHaveBeenCalledWith(
@@ -1728,7 +1729,7 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Refactor auth");
+    await user.type(screen.getByPlaceholderText("Task title"), "Refactor auth");
     await user.click(screen.getByRole("button", { name: /Switch to Agent/i }));
 
     expect(onSwitchMode).toHaveBeenCalledTimes(1);
@@ -1761,8 +1762,8 @@ describe("CreateIssueModal", () => {
     );
 
     renderModal(<CreateIssueModal onClose={onClose} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Login bug");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Login bug");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastCustom).toHaveBeenCalledTimes(1));
     expect(mockToastError).not.toHaveBeenCalled();
@@ -1772,11 +1773,11 @@ describe("CreateIssueModal", () => {
     expect(typeof renderToast).toBe("function");
     render(renderToast("toast-dup"));
 
-    expect(screen.getByText("Duplicate issue")).toBeInTheDocument();
+    expect(screen.getByText("Duplicate task")).toBeInTheDocument();
     expect(screen.getByText(/MUL-7/)).toBeInTheDocument();
     expect(screen.getByText(/Login bug/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "View existing issue" }));
+    await user.click(screen.getByRole("button", { name: "View existing task" }));
     expect(mockPush).toHaveBeenCalledWith("/ws-test/issues/MUL-7");
     expect(mockToastDismiss).toHaveBeenCalledWith("toast-dup");
   });
@@ -1794,8 +1795,8 @@ describe("CreateIssueModal", () => {
     );
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Login bug");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Login bug");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
     expect(mockToastError).toHaveBeenCalledWith("Backend says title is taken");
@@ -1809,8 +1810,8 @@ describe("CreateIssueModal", () => {
     mockCreateIssue.mockRejectedValue(new Error("Server is overloaded, try again"));
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Anything");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Anything");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
     expect(mockToastError).toHaveBeenCalledWith("Server is overloaded, try again");
@@ -1823,11 +1824,11 @@ describe("CreateIssueModal", () => {
     mockCreateIssue.mockRejectedValue("network exploded");
 
     renderModal(<CreateIssueModal onClose={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Issue title"), "Anything");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Anything");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(mockToastError).toHaveBeenCalledWith("Failed to create issue");
+    expect(mockToastError).toHaveBeenCalledWith("Failed to create task");
   });
 
   // Manual → agent must preserve the picked project. It now rides the shared
@@ -1847,7 +1848,7 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Refactor auth");
+    await user.type(screen.getByPlaceholderText("Task title"), "Refactor auth");
 
     await user.click(screen.getByRole("button", { name: /Switch to Agent/i }));
 
@@ -1888,13 +1889,13 @@ describe("CreateIssueModal", () => {
   // from "Add sub issue". Before this, the agent panel received no parent
   // context and the new issue was filed as a standalone — silently dropping
   // the sub-issue intent set by openCreateSubIssue. The parent_issue_identifier
-  // tags along so the agent panel can render a "Sub-issue of MUL-XX" chip
+  // tags along so the agent panel can render a "Sub-task of MUL-XX" chip
   // without an extra round-trip.
   //
   // The identifier fallback matters here: the mocked issueDetailOptions
   // resolves to null (parent query not hydrated), so without the
   // `data.parent_issue_identifier` fallback the agent chip would render as
-  // "Sub-issue of " with an empty tail. The UUID alone still wires the
+  // "Sub-task of " with an empty tail. The UUID alone still wires the
   // sub-issue relationship correctly, but the visible affordance breaks.
   it("forwards parent_issue_id and falls back to seeded identifier when switching to agent mode", async () => {
     const user = userEvent.setup();
@@ -1913,7 +1914,7 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Refactor auth");
+    await user.type(screen.getByPlaceholderText("Task title"), "Refactor auth");
     await user.click(screen.getByRole("button", { name: /Switch to Agent/i }));
 
     expect(onSwitchMode).toHaveBeenCalledTimes(1);
@@ -1970,9 +1971,9 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    expect(screen.getByTestId("manual-sub-issue-chip")).toHaveTextContent("Sub-issue of MUL-2534");
+    expect(screen.getByTestId("manual-sub-issue-chip")).toHaveTextContent("Sub-task of MUL-2534");
     await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.queryByText("Set parent issue...")).toBeNull();
+    expect(screen.queryByText("Set parent task...")).toBeNull();
     expect(screen.queryByText("Remove parent")).toBeNull();
 
     contextRender.unmount();
@@ -1989,7 +1990,7 @@ describe("CreateIssueModal", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getByText("Set parent issue...")).toBeInTheDocument();
+    expect(screen.getByText("Set parent task...")).toBeInTheDocument();
   });
 
   it("sets a prerequisite from the task picker before create", async () => {
@@ -2024,8 +2025,8 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Create from source comment");
-    await user.click(screen.getByRole("button", { name: "Create issue" }));
+    await user.type(screen.getByPlaceholderText("Task title"), "Create from source comment");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(mockCreateCommentSubIssue).toHaveBeenCalledWith(
       "comment-source",
@@ -2158,7 +2159,7 @@ describe("CreateIssueModal", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Issue title"), "Update");
+    await user.type(screen.getByPlaceholderText("Task title"), "Update");
     await user.type(screen.getByPlaceholderText("Add description..."), "Some body");
 
     mockSetManual.mockClear();
@@ -2202,8 +2203,8 @@ describe("CreateIssueModal", () => {
       const user = userEvent.setup();
       const onClose = vi.fn();
       const view = renderManualPanel(onClose);
-      await user.type(screen.getByPlaceholderText("Issue title"), "Draft A");
-      fireEvent.keyDown(screen.getByPlaceholderText("Issue title"), {
+      await user.type(screen.getByPlaceholderText("Task title"), "Draft A");
+      fireEvent.keyDown(screen.getByPlaceholderText("Task title"), {
         key: "Enter",
         metaKey: true,
       });
@@ -2300,7 +2301,7 @@ describe("CreateIssueModal", () => {
     it("disables Create and shows Uploading… while an upload is in flight", async () => {
       const user = userEvent.setup();
       renderManual();
-      await user.type(screen.getByPlaceholderText("Issue title"), "Has a screenshot");
+      await user.type(screen.getByPlaceholderText("Task title"), "Has a screenshot");
 
       const pending = startPendingUpload();
 
@@ -2318,7 +2319,7 @@ describe("CreateIssueModal", () => {
         });
       });
       await waitFor(() =>
-        expect(screen.getByRole("button", { name: "Create issue" })).not.toBeDisabled(),
+        expect(screen.getByRole("button", { name: "Create task" })).not.toBeDisabled(),
       );
     });
 
@@ -2328,7 +2329,7 @@ describe("CreateIssueModal", () => {
     it("never submits manual create from plain Enter in the title", async () => {
       const user = userEvent.setup();
       renderManual();
-      const title = screen.getByPlaceholderText("Issue title");
+      const title = screen.getByPlaceholderText("Task title");
       await user.type(title, "Has a screenshot");
 
       fireEvent.keyDown(title, { key: "Enter" });
@@ -2339,7 +2340,7 @@ describe("CreateIssueModal", () => {
     it("blocks the title send chord while an upload is in flight", async () => {
       const user = userEvent.setup();
       renderManual();
-      const title = screen.getByPlaceholderText("Issue title");
+      const title = screen.getByPlaceholderText("Task title");
       await user.type(title, "Has a screenshot");
 
       startPendingUpload();
@@ -2355,7 +2356,7 @@ describe("CreateIssueModal", () => {
       const user = userEvent.setup();
       const onSwitchMode = vi.fn();
       renderManual(onSwitchMode);
-      await user.type(screen.getByPlaceholderText("Issue title"), "Has a screenshot");
+      await user.type(screen.getByPlaceholderText("Task title"), "Has a screenshot");
 
       startPendingUpload();
 
@@ -2385,7 +2386,7 @@ describe("CreateIssueModal", () => {
     it("creates from the send chord in the title", async () => {
       const user = userEvent.setup();
       renderManual();
-      const title = screen.getByPlaceholderText("Issue title");
+      const title = screen.getByPlaceholderText("Task title");
       await user.type(title, "Shortcut from title");
 
       fireEvent.keyDown(title, { key: "Enter", metaKey: true });
@@ -2399,7 +2400,7 @@ describe("CreateIssueModal", () => {
     it("creates from the send chord in the description", async () => {
       const user = userEvent.setup();
       renderManual();
-      await user.type(screen.getByPlaceholderText("Issue title"), "Shortcut from body");
+      await user.type(screen.getByPlaceholderText("Task title"), "Shortcut from body");
       const description = screen.getByPlaceholderText("Add description...");
       await user.type(description, "Body text");
 
@@ -2417,7 +2418,7 @@ describe("CreateIssueModal", () => {
     it("leaves plain Enter in the description as a newline, not a create", async () => {
       const user = userEvent.setup();
       renderManual();
-      await user.type(screen.getByPlaceholderText("Issue title"), "Still typing");
+      await user.type(screen.getByPlaceholderText("Task title"), "Still typing");
 
       fireEvent.keyDown(screen.getByPlaceholderText("Add description..."), { key: "Enter" });
       await Promise.resolve();
@@ -2436,7 +2437,7 @@ describe("CreateIssueModal", () => {
       expect(mockCreateIssue).not.toHaveBeenCalled();
       // The shortcut path can't rely on the button's tooltip, so it has to say
       // where the problem is some other way.
-      expect(screen.getByPlaceholderText("Issue title")).toHaveFocus();
+      expect(screen.getByPlaceholderText("Task title")).toHaveFocus();
     });
 
     it("creates once when the chord is pressed twice in the same tick", async () => {
@@ -2447,7 +2448,7 @@ describe("CreateIssueModal", () => {
         () => new Promise((resolve) => { release = resolve; }),
       );
       renderManual();
-      const title = screen.getByPlaceholderText("Issue title");
+      const title = screen.getByPlaceholderText("Task title");
       await user.type(title, "Double tap");
 
       // Both presses are dispatched inside ONE act, so React cannot re-render
@@ -2474,18 +2475,18 @@ describe("CreateIssueModal", () => {
       renderManual();
 
       // Accessible name must stay the label alone — the keycaps are decorative.
-      expect(screen.getByRole("button", { name: "Create issue" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Create task" })).toBeInTheDocument();
       expect(document.querySelector("[data-slot='shortcut-keycaps']")).toBeInTheDocument();
 
       // And the affordance survives the empty → filled transition.
-      await user.type(screen.getByPlaceholderText("Issue title"), "Now valid");
-      expect(screen.getByRole("button", { name: "Create issue" })).toBeInTheDocument();
+      await user.type(screen.getByPlaceholderText("Task title"), "Now valid");
+      expect(screen.getByRole("button", { name: "Create task" })).toBeInTheDocument();
       expect(document.querySelector("[data-slot='shortcut-keycaps']")).toBeInTheDocument();
     });
 
     it("keeps Create focusable via aria-disabled while the title is empty", () => {
       renderManual();
-      const createButton = screen.getByRole("button", { name: "Create issue" });
+      const createButton = screen.getByRole("button", { name: "Create task" });
 
       // Native `disabled` would drop it out of the tab order, hiding the
       // "Enter a title to create" tooltip from keyboard and SR users.
@@ -2504,7 +2505,7 @@ describe("CreateIssueModal", () => {
       renderModal(<CreateIssueModal onClose={vi.fn()} />);
 
       const switchToAgent = screen.getByRole("button", { name: /Switch to Agent/i });
-      const create = screen.getByRole("button", { name: "Create issue" });
+      const create = screen.getByRole("button", { name: "Create task" });
 
       // Grid placement only sees direct children — re-wrapping either control
       // collapses the 2x2 phone footer back to one jammed row.

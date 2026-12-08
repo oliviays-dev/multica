@@ -47,6 +47,11 @@
 //   - Project memory distillation —
 //     server/internal/handler/project_memory.go. Sends project timeline events,
 //     decisions, and the distiller's bounded output contract.
+//   - Supply-planning Brief enhancement — server/internal/supplybrief.
+//     Sends one bounded fact pack per accessible project: candidate titles,
+//     summaries, priorities, and evidence selected by deterministic rules.
+//     The prompt marks fact text as untrusted and validates returned numbers
+//     and candidate IDs before storing any rewrite.
 //
 // Request shape beyond the prompts is deployment-controlled and lives in
 // Config: MaxRetries (transport budget) and DisableThinking, which appends

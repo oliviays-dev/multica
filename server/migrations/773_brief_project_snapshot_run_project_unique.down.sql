@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS uq_brief_project_snapshot_run_project;

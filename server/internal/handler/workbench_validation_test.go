@@ -48,3 +48,37 @@ func TestValidateWorkbenchScope(t *testing.T) {
 		t.Fatal("default all-accessible scope rejected")
 	}
 }
+
+func TestResolveWorkbenchPagesSupportsInlineAndFileReferences(t *testing.T) {
+	pages, issues := resolveWorkbenchPages(
+		[]json.RawMessage{
+			json.RawMessage(`{"id":"overview","layout":{}}`),
+			json.RawMessage(`"pages/detail.json"`),
+		},
+		map[string][]byte{
+			"pages/detail.json": []byte(`{"id":"detail","layout":{}}`),
+		},
+	)
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	if len(pages) != 2 {
+		t.Fatalf("pages = %d, want 2", len(pages))
+	}
+}
+
+func TestResolveWorkbenchPagesRejectsMissingAndUnsafeReferences(t *testing.T) {
+	for _, reference := range []string{"pages/missing.json", "../secret.json", "/pages/detail.json"} {
+		raw, _ := json.Marshal(reference)
+		_, issues := resolveWorkbenchPages(
+			[]json.RawMessage{raw},
+			map[string][]byte{"pages/detail.json": []byte(`{"id":"detail","layout":{}}`)},
+		)
+		if len(issues) != 1 {
+			t.Fatalf("%q: issues = %+v, want one path error", reference, issues)
+		}
+		if issues[0].Path != "manifest.pages[0]" {
+			t.Fatalf("%q: path = %q", reference, issues[0].Path)
+		}
+	}
+}

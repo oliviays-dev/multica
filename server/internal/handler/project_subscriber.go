@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+	"github.com/multica-ai/multica/server/pkg/protocol"
 )
 
 type ProjectSubscriptionResponse struct {
@@ -65,6 +66,12 @@ func (h *Handler) SubscribeToProject(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to subscribe to project")
 		return
 	}
+	h.publish(protocol.EventProjectSubscriptionChanged, uuidToString(project.WorkspaceID), "member", userID, map[string]any{
+		"workspace_id": uuidToString(project.WorkspaceID),
+		"user_id":      userID,
+		"project_id":   uuidToString(project.ID),
+		"subscribed":   true,
+	})
 	h.writeProjectSubscription(w, r, project, userID)
 }
 
@@ -82,5 +89,11 @@ func (h *Handler) UnsubscribeFromProject(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusInternalServerError, "failed to unsubscribe from project")
 		return
 	}
+	h.publish(protocol.EventProjectSubscriptionChanged, uuidToString(project.WorkspaceID), "member", userID, map[string]any{
+		"workspace_id": uuidToString(project.WorkspaceID),
+		"user_id":      userID,
+		"project_id":   uuidToString(project.ID),
+		"subscribed":   false,
+	})
 	writeJSON(w, http.StatusOK, ProjectSubscriptionResponse{Subscribed: false})
 }

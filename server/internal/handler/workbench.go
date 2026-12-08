@@ -3,7 +3,6 @@ package handler
 import (
 	"archive/zip"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,6 +16,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/logger"
 	"github.com/multica-ai/multica/server/internal/util"
+	"github.com/multica-ai/multica/server/internal/workbenchdef"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -25,17 +25,6 @@ const (
 	workbenchMaxBundleFiles = 200
 	workbenchMaxAssetBytes  = 2 << 20
 )
-
-var workbenchComponents = map[string]bool{
-	"MetricGrid": true, "IssueTable": true, "IssueBoard": true,
-	"ProjectList": true, "ProjectProgress": true, "AgentActivity": true,
-	"Chart": true, "Markdown": true, "Image": true, "Tabs": true,
-	"Container": true,
-}
-
-var workbenchDataSources = map[string]bool{
-	"issues": true, "projects": true, "agentRuns": true, "metrics": true,
-}
 
 var workbenchAssetExtensions = map[string]bool{
 	".json": true, ".md": true, ".css": true, ".svg": true,
@@ -74,6 +63,20 @@ type UpdateWorkbenchRequest struct {
 	ActiveScope json.RawMessage `json:"active_scope,omitempty"`
 }
 
+type WorkbenchIssueResponse struct {
+	IssueResponse
+	Unread             bool    `json:"unread"`
+	Subscribed         bool    `json:"subscribed"`
+	SubscriptionReason *string `json:"subscription_reason"`
+	AssignedToMe       bool    `json:"assigned_to_me"`
+	AssigneeName       string  `json:"assignee_name"`
+}
+
+type WorkbenchProjectResponse struct {
+	ProjectResponse
+	Subscribed bool `json:"subscribed"`
+}
+
 func workbenchToResponse(w db.Workbench) WorkbenchResponse {
 	templateID := uuidToPtr(w.TemplateID)
 	templateVersion := textToPtr(w.TemplateVersion)
@@ -101,25 +104,36 @@ func workbenchText(ptr *string) pgtype.Text {
 	return pgtype.Text{String: *ptr, Valid: true}
 }
 
-func workbenchIssueToResponse(i db.ListWorkbenchIssuesRow, issuePrefix string) IssueResponse {
+func workbenchIssueToResponse(i db.ListWorkbenchIssuesRow, issuePrefix string) WorkbenchIssueResponse {
 	statusCategory := ""
 	if issuestatus.IsBuiltIn(i.Status) {
 		statusCategory = i.Status
 	}
-	return IssueResponse{
-		ID: uuidToString(i.ID), WorkspaceID: uuidToString(i.WorkspaceID),
-		Number: i.Number, Identifier: issuePrefix + "-" + strconv.Itoa(int(i.Number)),
-		Title: i.Title, Description: textToPtr(i.Description),
-		Status: i.Status, StatusCategory: statusCategory, Priority: i.Priority,
-		AssigneeType: textToPtr(i.AssigneeType), AssigneeID: uuidToPtr(i.AssigneeID),
-		CreatorType: i.CreatorType, CreatorID: uuidToString(i.CreatorID),
-		RequesterID: uuidToPtr(i.RequesterUserID), ParentIssueID: uuidToPtr(i.ParentIssueID),
-		BlockedBy: []IssueBlockerResponse{}, duplicateOfIssueID: duplicateOfPointer(i.Status, i.DuplicateOfIssueID),
-		ProjectID: uuidToPtr(i.ProjectID), Position: i.Position, Stage: int4ToPtr(i.Stage),
-		StartDate: dateToPtr(i.StartDate), DueDate: dateToPtr(i.DueDate),
-		CreatedAt: timestampToString(i.CreatedAt), UpdatedAt: timestampToString(i.UpdatedAt),
-		Revision: i.Revision, LastActivityAt: timestampToNanoPtr(i.LastActivityAt),
-		Metadata: parseIssueMetadata(i.Metadata), Properties: parseIssueProperties(i.Properties),
+	var reason *string
+	if i.SubscriptionReason != "" {
+		reason = &i.SubscriptionReason
+	}
+	return WorkbenchIssueResponse{
+		IssueResponse: IssueResponse{
+			ID: uuidToString(i.ID), WorkspaceID: uuidToString(i.WorkspaceID),
+			Number: i.Number, Identifier: issuePrefix + "-" + strconv.Itoa(int(i.Number)),
+			Title: i.Title, Description: textToPtr(i.Description),
+			Status: i.Status, StatusCategory: statusCategory, Priority: i.Priority,
+			AssigneeType: textToPtr(i.AssigneeType), AssigneeID: uuidToPtr(i.AssigneeID),
+			CreatorType: i.CreatorType, CreatorID: uuidToString(i.CreatorID),
+			RequesterID: uuidToPtr(i.RequesterUserID), ParentIssueID: uuidToPtr(i.ParentIssueID),
+			BlockedBy: []IssueBlockerResponse{}, duplicateOfIssueID: duplicateOfPointer(i.Status, i.DuplicateOfIssueID),
+			ProjectID: uuidToPtr(i.ProjectID), Position: i.Position, Stage: int4ToPtr(i.Stage),
+			StartDate: dateToPtr(i.StartDate), DueDate: dateToPtr(i.DueDate),
+			CreatedAt: timestampToString(i.CreatedAt), UpdatedAt: timestampToString(i.UpdatedAt),
+			Revision: i.Revision, LastActivityAt: timestampToNanoPtr(i.LastActivityAt),
+			Metadata: parseIssueMetadata(i.Metadata), Properties: parseIssueProperties(i.Properties),
+		},
+		Unread:             i.Unread,
+		Subscribed:         i.Subscribed.Bool,
+		SubscriptionReason: reason,
+		AssignedToMe:       i.AssignedToMe.Bool,
+		AssigneeName:       i.AssigneeName,
 	}
 }
 
@@ -133,15 +147,19 @@ func defaultWorkbenchDefinition() []byte {
 			"layout": {
 				"type": "grid", "columns": 12, "gap": 16,
 				"children": [
-					{"id": "metrics", "component": "MetricGrid", "area": {"column": "1 / 13", "row": "1"}},
-					{"id": "projects", "component": "ProjectList", "area": {"column": "1 / 7", "row": "2"}, "dataSource": "scopedProjects"},
-					{"id": "issues", "component": "IssueTable", "area": {"column": "7 / 13", "row": "2"}, "dataSource": "scopedIssues"}
+					{"id": "metrics", "component": "MetricGrid", "area": {"column": "1 / 13", "row": "1"}, "dataSource": "scopedMetrics"},
+					{"id": "brief", "component": "SupplyBrief", "area": {"column": "1 / 10", "row": "2"}, "dataSource": "supplyBriefs"},
+					{"id": "watchlist", "component": "Watchlist", "area": {"column": "10 / 13", "row": "2"}, "dataSource": "supplyBriefs", "props": {"limit": 12}},
+					{"id": "todos", "component": "IssueTable", "area": {"column": "1 / 7", "row": "3"}, "dataSource": "scopedIssues", "props": {"variant": "todo"}},
+					{"id": "exceptions", "component": "SupplyExceptionList", "area": {"column": "7 / 13", "row": "3"}, "dataSource": "supplyBriefs"}
 				]
 			}
 		}],
 		"dataSources": [
 			{"id": "scopedIssues", "type": "issues", "scope": "activeScope"},
-			{"id": "scopedProjects", "type": "projects", "scope": "activeScope"}
+			{"id": "scopedProjects", "type": "projects", "scope": "activeScope"},
+			{"id": "scopedMetrics", "type": "metrics", "scope": "activeScope"},
+			{"id": "supplyBriefs", "type": "briefs", "scope": "activeScope"}
 		]
 	}`)
 }
@@ -215,111 +233,21 @@ func validateWorkbenchScope(raw json.RawMessage) ([]byte, bool) {
 	return compact, true
 }
 
-func walkWorkbenchLayout(value any) error {
-	item, ok := value.(map[string]any)
-	if !ok {
-		return fmt.Errorf("layout child must be an object")
-	}
-	if component, _ := item["component"].(string); component != "" && !workbenchComponents[component] {
-		return fmt.Errorf("unknown component %q", component)
-	}
-	if source, _ := item["dataSource"].(string); source != "" {
-		// The source registry is checked after page collection below.
-		_ = source
-	}
-	if children, ok := item["children"].([]any); ok {
-		for _, child := range children {
-			if err := walkWorkbenchLayout(child); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+func validateWorkbenchDefinition(raw json.RawMessage) ([]byte, bool) {
+	compact, errs := validateWorkbenchDefinitionDetailed(raw)
+	return compact, len(errs) == 0
 }
 
-func validateWorkbenchDefinition(raw json.RawMessage) ([]byte, bool) {
+func validateWorkbenchDefinitionDetailed(raw json.RawMessage) ([]byte, []workbenchdef.FieldError) {
 	compact := compactJSON(raw, nil)
 	if compact == nil {
-		return nil, false
+		return nil, []workbenchdef.FieldError{{Path: "$", Message: "must be valid JSON"}}
 	}
-	var def struct {
-		Version     int              `json:"version"`
-		EntryPageID string           `json:"entryPageId"`
-		Pages       []map[string]any `json:"pages"`
-		DataSources []map[string]any `json:"dataSources"`
+	def, err := workbenchdef.Parse(compact)
+	if err != nil {
+		return nil, []workbenchdef.FieldError{{Path: "$", Message: "has an invalid shape"}}
 	}
-	if err := json.Unmarshal(compact, &def); err != nil || len(def.Pages) == 0 || len(def.Pages) > 20 {
-		return nil, false
-	}
-	if def.Version == 0 {
-		def.Version = 1
-	}
-	if def.Version != 1 {
-		return nil, false
-	}
-	pageIDs := map[string]bool{}
-	for _, page := range def.Pages {
-		id, _ := page["id"].(string)
-		if id == "" || pageIDs[id] {
-			return nil, false
-		}
-		pageIDs[id] = true
-		layout, ok := page["layout"].(map[string]any)
-		if !ok {
-			return nil, false
-		}
-		if children, _ := layout["children"].([]any); len(children) > 100 {
-			return nil, false
-		}
-		for _, child := range childrenOrDefault(layout) {
-			if err := walkWorkbenchLayout(child); err != nil {
-				return nil, false
-			}
-		}
-	}
-	if def.EntryPageID == "" || !pageIDs[def.EntryPageID] {
-		return nil, false
-	}
-	if len(def.DataSources) > 50 {
-		return nil, false
-	}
-	sourceIDs := map[string]bool{}
-	for _, source := range def.DataSources {
-		id, _ := source["id"].(string)
-		typ, _ := source["type"].(string)
-		scope, _ := source["scope"].(string)
-		if id == "" || sourceIDs[id] || !workbenchDataSources[typ] || scope != "activeScope" {
-			return nil, false
-		}
-		sourceIDs[id] = true
-	}
-	usedSources := map[string]bool{}
-	var collectSources func(value any)
-	collectSources = func(value any) {
-		if item, ok := value.(map[string]any); ok {
-			if source, _ := item["dataSource"].(string); source != "" {
-				usedSources[source] = true
-			}
-			if children, ok := item["children"].([]any); ok {
-				for _, child := range children {
-					collectSources(child)
-				}
-			}
-		}
-	}
-	for _, page := range def.Pages {
-		if layout, ok := page["layout"].(map[string]any); ok {
-			for _, child := range childrenOrDefault(layout) {
-				collectSources(child)
-			}
-		}
-	}
-	for id := range usedSources {
-		if !sourceIDs[id] {
-			return nil, false
-		}
-	}
-	return compact, true
+	return compact, workbenchdef.Validate(def)
 }
 
 func childrenOrDefault(layout map[string]any) []any {
@@ -350,6 +278,10 @@ func (h *Handler) ListWorkbenches(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"workbenches": resp, "total": len(resp)})
 }
 
+func (h *Handler) ListWorkbenchComponents(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, workbenchdef.Components())
+}
+
 func (h *Handler) CreateWorkbench(w http.ResponseWriter, r *http.Request) {
 	userID, ok := parseUUIDOrBadRequest(w, requestUserID(r), "user id")
 	if !ok {
@@ -371,9 +303,12 @@ func (h *Handler) CreateWorkbench(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "title is required")
 		return
 	}
-	definition, ok := validateWorkbenchDefinition(req.Definition)
-	if !ok && len(req.Definition) != 0 {
-		writeError(w, http.StatusBadRequest, "invalid workbench definition")
+	definition, issues := validateWorkbenchDefinitionDetailed(req.Definition)
+	if len(issues) != 0 && len(req.Definition) != 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":  "invalid workbench definition",
+			"issues": issues,
+		})
 		return
 	}
 	if definition == nil {
@@ -444,9 +379,13 @@ func (h *Handler) UpdateWorkbench(w http.ResponseWriter, r *http.Request) {
 	}
 	var definition []byte
 	if len(req.Definition) != 0 {
-		definition, ok = validateWorkbenchDefinition(req.Definition)
-		if !ok {
-			writeError(w, http.StatusBadRequest, "invalid workbench definition")
+		var issues []workbenchdef.FieldError
+		definition, issues = validateWorkbenchDefinitionDetailed(req.Definition)
+		if len(issues) != 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{
+				"error":  "invalid workbench definition",
+				"issues": issues,
+			})
 			return
 		}
 	}
@@ -477,9 +416,24 @@ func (h *Handler) DeleteWorkbench(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.Queries.DeleteWorkbench(r.Context(), db.DeleteWorkbenchParams{
+	tx, err := h.TxStarter.Begin(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete workbench")
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := h.Queries.WithTx(tx)
+	if err := q.DeleteBriefDataByWorkbench(r.Context(), row.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete workbench Brief")
+		return
+	}
+	if err := q.DeleteWorkbench(r.Context(), db.DeleteWorkbenchParams{
 		ID: row.ID, WorkspaceID: row.WorkspaceID, UserID: userID,
 	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete workbench")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete workbench")
 		return
 	}
@@ -542,6 +496,7 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 	root := workbenchBundleRoot(reader.File[0].Name)
 	var manifestBytes []byte
 	pages := map[string][]byte{}
+	seenEntries := map[string]bool{}
 	totalBytes := int64(0)
 	for _, entry := range reader.File {
 		name := path.Clean(strings.TrimPrefix(entry.Name, "/"))
@@ -553,6 +508,11 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "zip entries must share one root")
 			return
 		}
+		if seenEntries[name] {
+			writeError(w, http.StatusBadRequest, "duplicate zip entry path")
+			return
+		}
+		seenEntries[name] = true
 		if entry.FileInfo().Mode()&os.ModeSymlink != 0 {
 			writeError(w, http.StatusBadRequest, "zip symlinks are not allowed")
 			return
@@ -588,7 +548,11 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 		if path.Base(name) == "manifest.json" {
 			manifestBytes = data
 		} else {
-			pages[name] = data
+			bundlePath := name
+			if root != "." {
+				bundlePath = strings.TrimPrefix(name, root+"/")
+			}
+			pages[bundlePath] = data
 		}
 	}
 	if len(manifestBytes) == 0 || len(pages) == 0 {
@@ -596,11 +560,11 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var manifest struct {
-		ManifestVersion int              `json:"manifestVersion"`
-		Type            string           `json:"type"`
-		Entry           string           `json:"entry"`
-		Pages           []map[string]any `json:"pages"`
-		DataSources     []map[string]any `json:"dataSources"`
+		ManifestVersion int               `json:"manifestVersion"`
+		Type            string            `json:"type"`
+		Entry           string            `json:"entry"`
+		Pages           []json.RawMessage `json:"pages"`
+		DataSources     []map[string]any  `json:"dataSources"`
 	}
 	if err := json.Unmarshal(manifestBytes, &manifest); err != nil ||
 		manifest.ManifestVersion != 1 || manifest.Type != "workbench" ||
@@ -608,13 +572,25 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid workbench manifest")
 		return
 	}
+	resolvedPages, issues := resolveWorkbenchPages(manifest.Pages, pages)
+	if len(issues) != 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":  "invalid workbench definition",
+			"issues": issues,
+		})
+		return
+	}
 	defMap := map[string]any{
-		"version": 1, "entryPageId": manifest.Entry, "pages": manifest.Pages,
+		"version": 1, "entryPageId": manifest.Entry, "pages": resolvedPages,
 		"dataSources": manifest.DataSources,
 	}
-	definition, ok := validateWorkbenchDefinition(mustMarshal(defMap))
+	definition, validationIssues := validateWorkbenchDefinitionDetailed(mustMarshal(defMap))
+	ok = len(validationIssues) == 0
 	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid workbench definition")
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":  "invalid workbench definition",
+			"issues": validationIssues,
+		})
 		return
 	}
 	row, err := h.Queries.CreateWorkbench(r.Context(), db.CreateWorkbenchParams{
@@ -627,6 +603,59 @@ func (h *Handler) ImportWorkbench(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, workbenchToResponse(row))
+}
+
+func resolveWorkbenchPages(
+	rawPages []json.RawMessage,
+	files map[string][]byte,
+) ([]any, []workbenchdef.FieldError) {
+	resolved := make([]any, 0, len(rawPages))
+	for index, rawPage := range rawPages {
+		var page map[string]any
+		if err := json.Unmarshal(rawPage, &page); err == nil {
+			resolved = append(resolved, page)
+			continue
+		}
+		var reference string
+		if err := json.Unmarshal(rawPage, &reference); err != nil {
+			return nil, []workbenchdef.FieldError{{
+				Path:    "manifest.pages[" + strconv.Itoa(index) + "]",
+				Message: "must be a page object or pages/*.json reference",
+			}}
+		}
+		cleanReference := path.Clean(reference)
+		if strings.HasPrefix(reference, "/") ||
+			!strings.HasPrefix(cleanReference, "pages/") ||
+			cleanReference == "pages/" ||
+			strings.HasPrefix(cleanReference, "../") {
+			return nil, []workbenchdef.FieldError{{
+				Path:    "manifest.pages[" + strconv.Itoa(index) + "]",
+				Message: "page reference must stay under pages/",
+			}}
+		}
+		pageBytes, exists := files[cleanReference]
+		if !exists {
+			return nil, []workbenchdef.FieldError{{
+				Path:    "manifest.pages[" + strconv.Itoa(index) + "]",
+				Message: "references a missing page file",
+			}}
+		}
+		if err := json.Unmarshal(pageBytes, &page); err != nil {
+			return nil, []workbenchdef.FieldError{{
+				Path:    cleanReference,
+				Message: "must contain a JSON page object",
+			}}
+		}
+		resolved = append(resolved, page)
+	}
+	return resolved, nil
+}
+
+func stringsOrEmpty(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
 }
 
 func mustMarshal(v any) json.RawMessage {
@@ -692,6 +721,8 @@ func (h *Handler) GetWorkbenchData(w http.ResponseWriter, r *http.Request) {
 			WorkspaceID: wsID, IncludeArchived: false,
 		})
 		if err != nil {
+			slog.Error("failed to load workbench issues",
+				append(logger.RequestAttrs(r), "error", err, "workbench_id", uuidToString(row.ID))...)
 			writeError(w, http.StatusInternalServerError, "failed to load workbench data")
 			return
 		}
@@ -699,7 +730,7 @@ func (h *Handler) GetWorkbenchData(w http.ResponseWriter, r *http.Request) {
 		for _, id := range projectIDs {
 			selected[id.Bytes] = struct{}{}
 		}
-		resp := make([]ProjectResponse, 0)
+		resp := make([]WorkbenchProjectResponse, 0)
 		for _, project := range projects {
 			if _, want := selected[project.ID.Bytes]; scope.Mode == "selected" && !want {
 				continue
@@ -709,7 +740,14 @@ func (h *Handler) GetWorkbenchData(w http.ResponseWriter, r *http.Request) {
 			}
 			item := projectToResponse(project)
 			h.fillProjectIssueStats(r.Context(), &item, project)
-			resp = append(resp, item)
+			subscribed, err := h.Queries.IsProjectSubscriber(r.Context(), db.IsProjectSubscriberParams{
+				ProjectID: project.ID, WorkspaceID: wsID, UserID: userID,
+			})
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to load workbench data")
+				return
+			}
+			resp = append(resp, WorkbenchProjectResponse{ProjectResponse: item, Subscribed: subscribed})
 		}
 		sources["projects"] = map[string]any{"items": resp}
 	}
@@ -724,25 +762,57 @@ func (h *Handler) GetWorkbenchData(w http.ResponseWriter, r *http.Request) {
 		}
 		issues, err := h.Queries.ListWorkbenchIssues(r.Context(), db.ListWorkbenchIssuesParams{
 			WorkspaceID: wsID, ProjectIds: requestedProjectIDs, Statuses: statuses,
-			AssigneeUserID: assignee, HiddenProjectIds: hidden.Param(),
+			AssigneeUserID: assignee, HiddenProjectIds: hidden.Param(), ViewerUserID: userID,
 		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to load workbench data")
 			return
 		}
-		resp := make([]IssueResponse, len(issues))
+		resp := make([]WorkbenchIssueResponse, len(issues))
+		base := make([]IssueResponse, len(issues))
 		for i, issue := range issues {
-			resp[i] = workbenchIssueToResponse(issue, uuidToString(wsID)+"-")
+			resp[i] = workbenchIssueToResponse(issue, h.getIssuePrefix(r.Context(), wsID))
+			base[i] = resp[i].IssueResponse
+		}
+		h.fillStatusCategories(r.Context(), wsID, hidden, base)
+		for i := range resp {
+			resp[i].IssueResponse = base[i]
 		}
 		sources["issues"] = map[string]any{"items": resp}
+	}
+	if requested["briefs"] {
+		if h.SupplyBrief == nil {
+			writeError(w, http.StatusServiceUnavailable, "supply Brief service is unavailable")
+			return
+		}
+		brief, err := h.SupplyBrief.Ensure(r.Context(), row, false, false)
+		if err != nil {
+			slog.Error("failed to load workbench brief",
+				append(logger.RequestAttrs(r), "error", err, "workbench_id", uuidToString(row.ID))...)
+			writeError(w, http.StatusInternalServerError, "failed to load workbench Brief")
+			return
+		}
+		sources["briefs"] = brief
+	}
+	if requested["metrics"] {
+		if h.SupplyBrief == nil {
+			writeError(w, http.StatusServiceUnavailable, "supply metric service is unavailable")
+			return
+		}
+		metrics, err := h.SupplyBrief.Metrics(r.Context(), row)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load workbench metrics")
+			return
+		}
+		sources["metrics"] = metrics
 	}
 	inaccessible := len(scope.ProjectIDs) - len(projectIDs)
 	if inaccessible < 0 {
 		inaccessible = 0
 	}
 	response["scope"] = map[string]any{
-		"requestedProjectIds":      scope.ProjectIDs,
-		"accessibleProjectIds":     uuidsToStrings(projectIDs),
+		"requestedProjectIds":      stringsOrEmpty(scope.ProjectIDs),
+		"accessibleProjectIds":     stringsOrEmpty(uuidsToStrings(projectIDs)),
 		"inaccessibleProjectCount": inaccessible,
 	}
 	writeMeasuredJSON(w, http.StatusOK, response)

@@ -125,19 +125,81 @@ func (q *Queries) GetWorkbench(ctx context.Context, arg GetWorkbenchParams) (Wor
 const listWorkbenchIssues = `-- name: ListWorkbenchIssues :many
 SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
+       COALESCE(assignee_member.name, assignee_agent.name, '')::text AS assignee_name,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-       i.revision, i.duplicate_of_issue_id
+       i.revision, i.duplicate_of_issue_id,
+       (i.assignee_type = 'member' AND i.assignee_id = $1::uuid) AS assigned_to_me,
+       EXISTS (
+           SELECT 1 FROM issue_unread iu
+           WHERE iu.workspace_id = i.workspace_id
+             AND iu.user_id = $1::uuid
+             AND iu.issue_id = i.id
+       ) AS unread,
+       COALESCE((
+           SELECT s.reason FROM issue_subscriber s
+           WHERE s.issue_id = i.id
+             AND s.user_type = 'member'
+             AND s.user_id = $1::uuid
+             AND s.unsubscribed_at IS NULL
+           ORDER BY s.created_at DESC
+           LIMIT 1
+       ), CASE
+           WHEN i.project_id IS NOT NULL
+             AND EXISTS (
+                 SELECT 1 FROM project_subscriber ps
+                 WHERE ps.project_id = i.project_id
+                   AND ps.workspace_id = i.workspace_id
+                   AND ps.user_id = $1::uuid
+             )
+             AND NOT EXISTS (
+                 SELECT 1 FROM issue_subscriber s
+                 WHERE s.issue_id = i.id
+                   AND s.user_type = 'member'
+                   AND s.user_id = $1::uuid
+                   AND s.unsubscribed_at IS NOT NULL
+             )
+           THEN 'project'
+       END, '')::text AS subscription_reason,
+       (
+           EXISTS (
+               SELECT 1 FROM issue_subscriber s
+               WHERE s.issue_id = i.id
+                 AND s.user_type = 'member'
+                 AND s.user_id = $1::uuid
+                 AND s.unsubscribed_at IS NULL
+           ) OR (
+               i.project_id IS NOT NULL
+               AND EXISTS (
+                   SELECT 1 FROM project_subscriber ps
+                   WHERE ps.project_id = i.project_id
+                     AND ps.workspace_id = i.workspace_id
+                     AND ps.user_id = $1::uuid
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM issue_subscriber s
+                   WHERE s.issue_id = i.id
+                     AND s.user_type = 'member'
+                     AND s.user_id = $1::uuid
+                     AND s.unsubscribed_at IS NOT NULL
+               )
+           )
+       ) AS subscribed
 FROM issue i
-WHERE i.workspace_id = $1::uuid
-  AND (cardinality($2::uuid[]) = 0 OR i.project_id = ANY($2::uuid[]))
-  AND ($3::text[] IS NULL OR i.status = ANY($3::text[]))
-  AND ($4::uuid IS NULL OR (i.assignee_type = 'member' AND i.assignee_id = $4::uuid))
-  AND ($5::uuid[] IS NULL OR NOT (COALESCE(i.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = ANY($5::uuid[])))
+LEFT JOIN "user" assignee_member
+  ON i.assignee_type = 'member' AND assignee_member.id = i.assignee_id
+LEFT JOIN agent assignee_agent
+  ON i.assignee_type = 'agent' AND assignee_agent.id = i.assignee_id
+WHERE i.workspace_id = $2::uuid
+  AND ($3::uuid[] IS NULL OR cardinality($3::uuid[]) = 0 OR i.project_id = ANY($3::uuid[]))
+  AND ($4::text[] IS NULL OR i.status = ANY($4::text[]))
+  AND ($5::uuid IS NULL OR (i.assignee_type = 'member' AND i.assignee_id = $5::uuid))
+  AND ($6::uuid[] IS NULL OR NOT (COALESCE(i.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = ANY($6::uuid[])))
 ORDER BY i.updated_at DESC
 LIMIT 100
 `
 
 type ListWorkbenchIssuesParams struct {
+	ViewerUserID     pgtype.UUID   `json:"viewer_user_id"`
 	WorkspaceID      pgtype.UUID   `json:"workspace_id"`
 	ProjectIds       []pgtype.UUID `json:"project_ids"`
 	Statuses         []string      `json:"statuses"`
@@ -157,6 +219,7 @@ type ListWorkbenchIssuesRow struct {
 	CreatorType        string             `json:"creator_type"`
 	CreatorID          pgtype.UUID        `json:"creator_id"`
 	RequesterUserID    pgtype.UUID        `json:"requester_user_id"`
+	AssigneeName       string             `json:"assignee_name"`
 	ParentIssueID      pgtype.UUID        `json:"parent_issue_id"`
 	Position           float64            `json:"position"`
 	StartDate          pgtype.Date        `json:"start_date"`
@@ -171,10 +234,15 @@ type ListWorkbenchIssuesRow struct {
 	Properties         []byte             `json:"properties"`
 	Revision           int64              `json:"revision"`
 	DuplicateOfIssueID pgtype.UUID        `json:"duplicate_of_issue_id"`
+	AssignedToMe       pgtype.Bool        `json:"assigned_to_me"`
+	Unread             bool               `json:"unread"`
+	SubscriptionReason string             `json:"subscription_reason"`
+	Subscribed         pgtype.Bool        `json:"subscribed"`
 }
 
 func (q *Queries) ListWorkbenchIssues(ctx context.Context, arg ListWorkbenchIssuesParams) ([]ListWorkbenchIssuesRow, error) {
 	rows, err := q.db.Query(ctx, listWorkbenchIssues,
+		arg.ViewerUserID,
 		arg.WorkspaceID,
 		arg.ProjectIds,
 		arg.Statuses,
@@ -200,6 +268,7 @@ func (q *Queries) ListWorkbenchIssues(ctx context.Context, arg ListWorkbenchIssu
 			&i.CreatorType,
 			&i.CreatorID,
 			&i.RequesterUserID,
+			&i.AssigneeName,
 			&i.ParentIssueID,
 			&i.Position,
 			&i.StartDate,
@@ -214,6 +283,10 @@ func (q *Queries) ListWorkbenchIssues(ctx context.Context, arg ListWorkbenchIssu
 			&i.Properties,
 			&i.Revision,
 			&i.DuplicateOfIssueID,
+			&i.AssignedToMe,
+			&i.Unread,
+			&i.SubscriptionReason,
+			&i.Subscribed,
 		); err != nil {
 			return nil, err
 		}

@@ -4,11 +4,44 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
 	openai "github.com/openai/openai-go/v3"
 )
+
+func TestSupplyBriefConsumerIsDocumentedAndUsesGenerateJSON(t *testing.T) {
+	clientSource, err := os.ReadFile("client.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(clientSource), "server/internal/supplybrief") {
+		t.Fatal("LLM consumer documentation does not mention the supply-planning Brief")
+	}
+	var found bool
+	err = filepath.WalkDir(filepath.Join("..", "..", "internal", "supplybrief"), func(path string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(source), ".GenerateJSON(") {
+			found = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !found {
+		t.Fatal("supply Brief no longer calls GenerateJSON; update the documented consumer contract")
+	}
+}
 
 // countingHTTPClient is an option.HTTPClient that records every request the SDK
 // hands it and refuses to perform any of them. It exists to assert an absence:
@@ -32,12 +65,12 @@ func (c *countingHTTPClient) Do(req *http.Request) (*http.Response, error) {
 // layer — agent runs reach a model by their own path, which no variable here
 // governs. See the package doc.)
 //
-// Both consumers of this package send private chat content upstream — the
-// first message of a chat session (auto-titling) and the tail of a conversation
-// (follow-up questions). "Leave the LLM variables empty" is the documented
-// answer for an operator whose policy forbids that (.env.example, the docs
-// environment-variables pages, and GitHub issue #7162), so the behaviour has to
-// be a tested guarantee rather than something that happens to be true today.
+// Consumers send private product content upstream: chat titles, follow-up
+// questions, project memory facts, and bounded supply-planning Brief fact
+// packs. "Leave the LLM variables empty" is the documented answer for an
+// operator whose policy forbids that (.env.example and the docs
+// environment-variables pages), so the behaviour has to be a tested guarantee
+// rather than something that happens to be true today.
 //
 // Every exported call path is exercised, because each one is a place a future
 // refactor could start building a request before consulting Enabled().

@@ -882,6 +882,11 @@ func main() {
 	if err := schedulerMgr.Register(scheduler.PluginHookScheduleDispatchJob(queries, h.PluginService)); err != nil {
 		slog.Warn("scheduler: failed to register plugin_hook_schedule_dispatch job", "error", err)
 	}
+	if h.SupplyBrief != nil {
+		if err := schedulerMgr.Register(scheduler.SupplyBriefRefreshJob(h.SupplyBrief)); err != nil {
+			slog.Warn("scheduler: failed to register supply_brief_refresh job", "error", err)
+		}
+	}
 	go func() {
 		_ = schedulerMgr.Run(sweepCtx)
 	}()

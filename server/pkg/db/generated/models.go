@@ -476,6 +476,81 @@ type AutopilotTrigger struct {
 	CreatedByID pgtype.UUID `json:"created_by_id"`
 }
 
+type BriefFeedback struct {
+	ID          pgtype.UUID        `json:"id"`
+	BriefItemID pgtype.UUID        `json:"brief_item_id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Rating      int16              `json:"rating"`
+	Note        pgtype.Text        `json:"note"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type BriefItem struct {
+	ID              pgtype.UUID        `json:"id"`
+	BriefRunID      pgtype.UUID        `json:"brief_run_id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	WorkbenchID     pgtype.UUID        `json:"workbench_id"`
+	ProjectID       pgtype.UUID        `json:"project_id"`
+	IssueID         pgtype.UUID        `json:"issue_id"`
+	Kind            string             `json:"kind"`
+	Priority        string             `json:"priority"`
+	RuleID          string             `json:"rule_id"`
+	SourceType      string             `json:"source_type"`
+	SourceID        string             `json:"source_id"`
+	Title           string             `json:"title"`
+	Summary         string             `json:"summary"`
+	Impact          pgtype.Text        `json:"impact"`
+	NextStep        pgtype.Text        `json:"next_step"`
+	Evidence        []byte             `json:"evidence"`
+	RuleScore       int32              `json:"rule_score"`
+	DedupeKey       string             `json:"dedupe_key"`
+	ContentHash     string             `json:"content_hash"`
+	ContentVersion  int32              `json:"content_version"`
+	SourceUpdatedAt pgtype.Timestamptz `json:"source_updated_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
+type BriefItemReadReceipt struct {
+	BriefItemID    pgtype.UUID        `json:"brief_item_id"`
+	WorkspaceID    pgtype.UUID        `json:"workspace_id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	ContentVersion int32              `json:"content_version"`
+	ReadAt         pgtype.Timestamptz `json:"read_at"`
+}
+
+type BriefProjectSnapshot struct {
+	ID            pgtype.UUID        `json:"id"`
+	BriefRunID    pgtype.UUID        `json:"brief_run_id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	ProjectID     pgtype.UUID        `json:"project_id"`
+	Title         string             `json:"title"`
+	Background    pgtype.Text        `json:"background"`
+	Members       []byte             `json:"members"`
+	Goal          pgtype.Text        `json:"goal"`
+	Achievement   pgtype.Text        `json:"achievement"`
+	ProjectStatus string             `json:"project_status"`
+	Evidence      []byte             `json:"evidence"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
+type BriefRun struct {
+	ID          pgtype.UUID        `json:"id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	WorkbenchID pgtype.UUID        `json:"workbench_id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	BriefDate   pgtype.Date        `json:"brief_date"`
+	Timezone    string             `json:"timezone"`
+	Status      string             `json:"status"`
+	GeneratedAt pgtype.Timestamptz `json:"generated_at"`
+	EnhancedAt  pgtype.Timestamptz `json:"enhanced_at"`
+	ErrorCode   pgtype.Text        `json:"error_code"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
 type ChannelBindingToken struct {
 	TokenHash      string             `json:"token_hash"`
 	WorkspaceID    pgtype.UUID        `json:"workspace_id"`

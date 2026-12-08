@@ -115,6 +115,24 @@ describe("ChatSessionHeader breadcrumb", () => {
     expect(onNewSession).toHaveBeenCalledTimes(1);
   });
 
+  it("starts a new chat directly from the header", () => {
+    const agent = { id: "agent-1", name: "Lambda" } as Agent;
+    const onNewSession = vi.fn();
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <ChatSessionHeader
+          session={session}
+          agent={agent}
+          sessions={[session]}
+          onNewSession={onNewSession}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+    expect(onNewSession).toHaveBeenCalledTimes(1);
+  });
+
   it("hides the session switcher when the caller does not wire it", () => {
     const agent = { id: "agent-1", name: "Lambda" } as Agent;
     render(

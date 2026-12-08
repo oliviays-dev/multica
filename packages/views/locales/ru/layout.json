@@ -14,7 +14,11 @@
     "apps": "Приложения",
     "settings": "Настройки",
     "views": "Представления",
-    "docs": "Документы"
+    "docs": "Документы",
+    "agent_templates": "Шаблоны агентов",
+    "members": "Участники",
+    "resources": "Ресурсы",
+    "mcp": "MCP"
   },
   "tab": {
     "issue": "Задача",
@@ -96,7 +100,8 @@
     "workspace_meta_few": "{{slug}} · {{count}} участника",
     "workspace_meta_many": "{{slug}} · {{count}} участников",
     "workspace_meta_other": "{{slug}} · {{count}} участника",
-    "docs": "Доки"
+    "docs": "Доки",
+    "governance": "Управление"
   },
   "bottom_bar": {
     "label": "Строка состояния",
@@ -184,11 +189,23 @@
       "running_tasks_other": "Выполняется {{count}} запуска",
       "all_agents": "Все агенты",
       "my_agents": "Мои агенты",
-      "squads_and_members": "Отряды и участники",
+      "squads_and_members": "Моя команда",
+      "badge_owner_me": "Owner : я",
+      "badge_owner": "Owner : {{name}}",
+      "badge_me": "я",
+      "generic_agents": "Универсальные агенты",
+      "generic_project_manager": "Руководитель проектов",
+      "generic_data_analyst": "Аналитик данных",
+      "generic_meeting_host": "Ведущий встреч",
+      "generic_needs_runtime": "Подключите runtime для включения",
+      "all_members": "Все участники",
+      "toggle_all_members": "Показать или скрыть всех участников",
+      "toggle_squad_members": "Показать или скрыть участников {{name}}",
       "members_one": "{{count}} участник",
       "members_other": "{{count}} участника",
       "resources": "Ресурсы",
       "invite_member": "Пригласить участника",
+      "new_squad": "Новый отряд",
       "stuck_few": "{{count}} запуска ожидают отключённую среду выполнения",
       "stuck_many": "{{count}} запусков ожидают отключённую среду выполнения",
       "running_tasks_few": "Выполняются {{count}} запуска",

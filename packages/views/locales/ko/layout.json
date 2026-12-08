@@ -14,7 +14,11 @@
     "apps": "앱",
     "settings": "설정",
     "views": "뷰",
-    "docs": "문서"
+    "docs": "문서",
+    "agent_templates": "에이전트(전문가 템플릿)",
+    "members": "멤버",
+    "resources": "리소스",
+    "mcp": "MCP"
   },
   "tab": {
     "issue": "태스크",
@@ -122,7 +126,8 @@
     "reset_order": "기본 순서로 재설정",
     "copy_workspace_link": "작업 공간 링크 복사",
     "workspace_meta_other": "{{slug}} · 멤버 {{count}}명",
-    "docs": "문서"
+    "docs": "문서",
+    "governance": "거버넌스"
   },
   "bottom_bar": {
     "label": "상태 표시줄",
@@ -204,11 +209,23 @@
       "running_tasks_other": "진행 중인 실행 {{count}}개",
       "all_agents": "전체 에이전트",
       "my_agents": "내 에이전트",
-      "squads_and_members": "스쿼드 및 멤버",
+      "squads_and_members": "내 팀",
+      "badge_owner_me": "Owner 나",
+      "badge_owner": "Owner {{name}}",
+      "badge_me": "나",
+      "generic_agents": "범용 에이전트",
+      "generic_project_manager": "프로젝트 매니저",
+      "generic_data_analyst": "데이터 분석가",
+      "generic_meeting_host": "회의 진행자",
+      "generic_needs_runtime": "런타임 연결 후 활성화",
+      "all_members": "전체 멤버",
+      "toggle_all_members": "전체 멤버 펼치기/접기",
+      "toggle_squad_members": "{{name}} 멤버 펼치기/접기",
       "members_other": "멤버 {{count}}명",
       "resources": "리소스",
       "runtimes_online_other": "{{count}}대 온라인",
       "invite_member": "멤버 초대",
+      "new_squad": "스쿼드 만들기",
       "open_issue": "{{identifier}} 열기"
     },
     "autopilots": {

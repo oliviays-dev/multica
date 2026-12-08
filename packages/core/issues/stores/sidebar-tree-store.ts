@@ -147,7 +147,7 @@ const INITIAL: PersistedSidebarTree = {
   viewsShowCount: false,
   inboxCollapsed: false,
   projectsCollapsed: false,
-  viewsCollapsed: false,
+  viewsCollapsed: true,
   pinnedCollapsed: false,
   workingCollapsed: false,
   needsAttentionCollapsed: false,
@@ -185,11 +185,18 @@ export const useSidebarTreeStore = create<SidebarTreeState>()(
       // 3: compact is on by default, for devices with nothing stored yet. A
       // stored copy belongs to someone who already used the Inbox section, so
       // it keeps its value, and one without a value keeps the two-line rows.
-      version: 3,
+      // 4: Views starts collapsed by default. A version-3-or-older copy holds
+      // the old expanded default rather than a choice, so collapse it once.
+      version: 4,
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<PersistedSidebarTree>;
         const compact = version === 1 ? false : (p.inboxSettings?.compact ?? false);
-        return { ...p, inboxSettings: { ...DEFAULT_SIDEBAR_INBOX_SETTINGS, ...p.inboxSettings, compact } };
+        const viewsCollapsed = version < 4 ? true : (p.viewsCollapsed ?? true);
+        return {
+          ...p,
+          inboxSettings: { ...DEFAULT_SIDEBAR_INBOX_SETTINGS, ...p.inboxSettings, compact },
+          viewsCollapsed,
+        };
       },
       partialize: (state): PersistedSidebarTree => ({
         expanded: state.expanded,

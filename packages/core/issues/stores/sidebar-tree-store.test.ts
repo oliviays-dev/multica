@@ -23,6 +23,32 @@ describe("useSidebarTreeStore", () => {
     expect(useSidebarTreeStore.getState().expanded).toEqual([]);
   });
 
+  it("starts Views collapsed for a workspace with no stored state", async () => {
+    setCurrentWorkspace("fresh-views", "ws-fresh-views");
+    await Promise.resolve();
+    expect(useSidebarTreeStore.getState().viewsCollapsed).toBe(true);
+  });
+
+  it("collapses the Views default once for older stored sidebar state", async () => {
+    localStorage.setItem("multica_sidebar_tree:views-v3", JSON.stringify({
+      state: { viewsCollapsed: false },
+      version: 3,
+    }));
+    setCurrentWorkspace("views-v3", "ws-views-v3");
+    await Promise.resolve();
+    expect(useSidebarTreeStore.getState().viewsCollapsed).toBe(true);
+  });
+
+  it("keeps a Views collapse choice made after the new default", async () => {
+    localStorage.setItem("multica_sidebar_tree:views-v4", JSON.stringify({
+      state: { viewsCollapsed: false },
+      version: 4,
+    }));
+    setCurrentWorkspace("views-v4", "ws-views-v4");
+    await Promise.resolve();
+    expect(useSidebarTreeStore.getState().viewsCollapsed).toBe(false);
+  });
+
   it("collapses each section on its own", () => {
     useSidebarTreeStore.setState({ viewsCollapsed: false, pinnedCollapsed: false, projectsCollapsed: false });
     useSidebarTreeStore.getState().setPinnedCollapsed(true);
@@ -117,7 +143,7 @@ describe("useSidebarTreeStore", () => {
     it("save the kept value with the copy, so a later default leaves it alone", async () => {
       await open("saved", { state: { expanded: [] }, version: 0 });
       const saved = JSON.parse(localStorage.getItem("multica_sidebar_tree:saved")!);
-      expect(saved.version).toBe(3);
+      expect(saved.version).toBe(4);
       expect(saved.state.inboxSettings.compact).toBe(false);
     });
   });

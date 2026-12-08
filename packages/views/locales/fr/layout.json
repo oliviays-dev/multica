@@ -14,7 +14,11 @@
     "apps": "Apps",
     "settings": "Paramètres",
     "views": "Vues",
-    "docs": "Documents"
+    "docs": "Documents",
+    "agent_templates": "Modèles d’agents",
+    "members": "Membres",
+    "resources": "Ressources",
+    "mcp": "MCP"
   },
   "tab": {
     "issue": "Tâche",
@@ -124,7 +128,8 @@
     "copy_workspace_link": "Copier le lien de l’espace de travail",
     "workspace_meta_one": "{{slug}} · {{count}} membre",
     "workspace_meta_other": "{{slug}} · {{count}} membres",
-    "docs": "Docs"
+    "docs": "Docs",
+    "governance": "Gouvernance"
   },
   "bottom_bar": {
     "label": "Barre d'état",
@@ -210,13 +215,25 @@
       "running_tasks_other": "{{count}} exécutions en cours",
       "all_agents": "Tous les agents",
       "my_agents": "Mes agents",
-      "squads_and_members": "Squads et membres",
+      "squads_and_members": "Mon équipe",
+      "badge_owner_me": "Owner : moi",
+      "badge_owner": "Owner : {{name}}",
+      "badge_me": "moi",
+      "generic_agents": "Agents génériques",
+      "generic_project_manager": "Chef de projet",
+      "generic_data_analyst": "Analyste de données",
+      "generic_meeting_host": "Animateur de réunion",
+      "generic_needs_runtime": "Connectez un runtime pour activer",
+      "all_members": "Tous les membres",
+      "toggle_all_members": "Afficher ou masquer tous les membres",
+      "toggle_squad_members": "Afficher ou masquer les membres de {{name}}",
       "members_one": "{{count}} membre",
       "members_other": "{{count}} membres",
       "resources": "Ressources",
       "runtimes_online_one": "{{count}} en ligne",
       "runtimes_online_other": "{{count}} en ligne",
       "invite_member": "Inviter un membre",
+      "new_squad": "Nouveau squad",
       "open_issue": "Ouvrir {{identifier}}"
     },
     "autopilots": {

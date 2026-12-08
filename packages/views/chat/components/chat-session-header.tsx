@@ -276,6 +276,16 @@ export function ChatSessionHeader({
         leaf={leaf}
         actions={
           <div className="flex items-center gap-0.5">
+            {onNewSession && (
+              <IconButton
+                label={t(($) => $.window.new_chat_tooltip)}
+                tooltipSide="bottom"
+                className="text-muted-foreground"
+                onClick={onNewSession}
+              >
+                <Plus className="size-4" />
+              </IconButton>
+            )}
           {showSessionSwitcher && (
             <DropdownMenu>
               <DropdownMenuTrigger

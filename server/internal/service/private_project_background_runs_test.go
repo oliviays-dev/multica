@@ -43,6 +43,15 @@ func newPrivateRunFixture(t *testing.T, inProject bool) privateRunFixture {
 		}, "project_id = $1 AND user_id = $2", project, member)
 	}
 	agent := f.privateAgentOwnedBy(t, member, "pp-run")
+	if inProject {
+		f.InsertNoID(t, "project_agent_member", testutil.Cols{
+			"workspace_id":  f.WorkspaceID,
+			"project_id":    project,
+			"agent_id":      agent,
+			"added_by_type": "member",
+			"added_by_id":   member,
+		}, "project_id = $1 AND agent_id = $2", project, agent)
+	}
 	issue := f.Issue(t, "pp-run secret issue", testutil.Cols{"project_id": project, "creator_id": member})
 	f.Cleanup(t, "DELETE FROM issue_wakeup WHERE issue_id=$1", issue)
 	f.Cleanup(t, "DELETE FROM issue_wakeup_receipt WHERE wakeup_id IN (SELECT id FROM issue_wakeup WHERE issue_id=$1)", issue)
@@ -161,6 +170,15 @@ func TestIssueWakeupPrivateProjectWorkspaceOwner(t *testing.T) {
 			}
 			s := &IssueWakeupService{Tasks: f.svc.TaskSvc}
 			ownerAgent := f.privateAgentOwnedBy(t, f.UserID, "pp-run-owner")
+			if tc.inList {
+				f.InsertNoID(t, "project_agent_member", testutil.Cols{
+					"workspace_id":  f.WorkspaceID,
+					"project_id":    f.project,
+					"agent_id":      ownerAgent,
+					"added_by_type": "member",
+					"added_by_id":   f.UserID,
+				}, "project_id = $1 AND agent_id = $2", f.project, ownerAgent)
+			}
 			w, err := s.Create(ctx, f.issue, parseTestUUID(t, f.UserID), pgtype.UUID{}, WakeupInput{
 				AgentID: ownerAgent, Kind: "event", EventTypes: []string{"comment.created"}, Instruction: "Review",
 			})
@@ -280,6 +298,13 @@ func TestDelegatedFailureRecoveryPrivateProjectNeedsTheHuman(t *testing.T) {
 	fx.InsertNoID(t, "project_member", testutil.Cols{
 		"workspace_id": f.workspaceID, "project_id": project, "user_id": f.userID,
 	}, "project_id = $1 AND user_id = $2", project, f.userID)
+	fx.InsertNoID(t, "project_agent_member", testutil.Cols{
+		"workspace_id":  f.workspaceID,
+		"project_id":    project,
+		"agent_id":      f.coordinator,
+		"added_by_type": "member",
+		"added_by_id":   f.userID,
+	}, "project_id = $1 AND agent_id = $2", project, f.coordinator)
 	sweepDelegatedFailureRecoveries(t, svc)
 	if n := f.recoveryTasks(t, failedID); n != 1 {
 		t.Fatalf("recovery runs once back in the project = %d, want 1", n)

@@ -47,6 +47,13 @@ func TestAutopilotDispatch_PrivateProjectNeedsTheRunsHuman(t *testing.T) {
 				"project_id":   projectID,
 				"user_id":      triggerOwnerB,
 			}, "project_id = $1 AND user_id = $2", projectID, triggerOwnerB)
+			fx.InsertNoID(t, "project_agent_member", testutil.Cols{
+				"workspace_id":  fx.WorkspaceID,
+				"project_id":    projectID,
+				"agent_id":      agentID,
+				"added_by_type": "member",
+				"added_by_id":   triggerOwnerB,
+			}, "project_id = $1 AND agent_id = $2", projectID, agentID)
 			fx.Cleanup(t, `DELETE FROM issue WHERE project_id = $1`, projectID)
 			fx.Cleanup(t, `DELETE FROM agent_task_queue WHERE agent_id = $1`, agentID)
 			run = fx.dispatch(t, autopilotID, triggerID)

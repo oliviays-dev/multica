@@ -78,7 +78,7 @@ export function WorkbenchesPage() {
           <p className="text-caption text-muted-foreground">{t(($) => $.loading)}</p>
         ) : workbenches.length === 0 ? (
           <div className="rounded-lg border border-dashed p-8 text-center">
-            <h2 className="text-heading-sm font-medium">{t(($) => $.empty_title)}</h2>
+            <h2 className="text-title-sm font-medium">{t(($) => $.empty_title)}</h2>
             <p className="mt-1 text-caption text-muted-foreground">{t(($) => $.empty_description)}</p>
           </div>
         ) : (
@@ -136,7 +136,7 @@ export function WorkbenchesPage() {
             <input
               type="file"
               accept=".zip"
-              className="text-body-sm"
+              className="text-body"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
           </label>

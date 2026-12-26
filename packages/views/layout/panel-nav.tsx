@@ -349,6 +349,8 @@ interface PanelLinkProps {
   /** Rendered beside the link, inside the row's list item: a right-click menu,
    *  which must not nest inside the anchor. */
   menu?: React.ReactNode;
+  /** Icon actions rendered over the trailing edge, outside the link. */
+  actions?: React.ReactNode;
   className?: string;
 }
 
@@ -362,10 +364,11 @@ export function PanelLink({
   onNavigate,
   onContextMenu,
   menu,
+  actions,
   className,
 }: PanelLinkProps) {
   return (
-    <li>
+    <li className="group/panel-row relative">
       <AppLink
         href={href}
         newTabTitle={label}
@@ -377,6 +380,7 @@ export function PanelLink({
           PANEL_ROW_CLASS,
           panelRowStateClass(active),
           "[&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+          actions && "pr-18",
           className,
         )}
       >
@@ -393,6 +397,18 @@ export function PanelLink({
         )}
         {trailing}
       </AppLink>
+      {actions && (
+        <div
+          className={cn(
+            "absolute inset-y-0 right-1 flex items-center gap-0.5 transition-opacity",
+            active
+              ? "opacity-100"
+              : "pointer-events-none opacity-0 group-focus-within/panel-row:pointer-events-auto group-focus-within/panel-row:opacity-100 group-hover/panel-row:pointer-events-auto group-hover/panel-row:opacity-100",
+          )}
+        >
+          {actions}
+        </div>
+      )}
       {menu}
     </li>
   );

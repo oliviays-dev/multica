@@ -186,10 +186,9 @@ day's projections; it never creates a second run.
 One snapshot per project and run:
 
 - project identity and title;
-- background;
+- background, preferring the project’s current description over a stale Brief snapshot;
 - visible project member names;
 - goal, or `null` with an explicit "goal not configured" presentation;
-- achievement summary derived from issue progress;
 - project status and evidence refs.
 
 The goal may be extracted from Project Memory or project description. An absent
@@ -356,7 +355,10 @@ availability.
 
 The default production provider returns `available=false`. It emits no sample
 OTIF, inventory, supplier, or risk numbers. A fixture provider lives in test or
-local demo wiring only and is never selected by production configuration.
+local demo wiring only and is never selected by production configuration. The
+renderer keeps the default metric dimensions visible with empty values so the
+provider state is understandable, but it never substitutes sample metrics or
+records for missing workbench data.
 
 ## 9. API, Schemas, and Access
 
@@ -429,15 +431,28 @@ The workbench remains inside the existing Dashboard Shell.
 
 `WorkbenchRenderer` maps registry keys to compiled components:
 
-- `SupplyBrief`: project rails, project summaries, progress/exception/todo
-  tabs, project stars, task stars, item detail drawer, and read actions;
+- `SupplyBrief`: vertical project lanes with a project overview,
+  current-progress column and exception/todo column, title-row item-type
+  filters and unread/all switch, project stars, task stars, item detail
+  drawer, and read actions;
 - `IssueTable`: `default` and `todo` variants with description, priority,
   source task, assignee, due date, unread/all filter, task star, and read
   toggle;
 - `Watchlist`: followed projects and followed tasks, prioritizing unresolved
   and unread items;
-- `SupplyExceptionList`: Brief exceptions without an independent star;
+- `SupplyExceptionList`: Brief exceptions without an independent star, while
+  linked task items retain the task-level star;
 - `MetricGrid`: value, target, trend, freshness, and unavailable state.
+
+Every component renders inside one shared frame with a consistent title,
+settings, and refresh action. Settings persist width, height, and validated
+component props in the page definition. Refresh is scoped to the component;
+Daily Brief calls its explicit refresh endpoint while other components refetch
+the workbench data query. The page definition stores a maximum component
+height; components shrink to fit short content and their body scrolls
+independently only when content exceeds that maximum. Todo, Watchlist, and
+Daily Brief put their unread/all switch before the title-bar actions.
+Components without data show the real empty or unavailable state.
 
 Project and task mutations invalidate workbench data so the same star state is
 consistent across every component. Task reads use the existing global unread
@@ -521,8 +536,10 @@ Component and E2E coverage:
 - import and render all five supply components;
 - project and task stars stay synchronized;
 - task unread state matches the existing issue unread source;
-- non-task read/unread and empty states;
-- switch scope, filter unread/all, and refresh Brief.
+- non-task read/unread and real empty/unavailable states;
+- switch scope, filter unread/all, change per-component settings, and refresh a
+  single component;
+- component headers expose settings and refresh but never follow controls.
 
 Rollout order:
 

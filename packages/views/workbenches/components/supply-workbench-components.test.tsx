@@ -6,7 +6,7 @@ import type {
   WorkbenchDataResponse,
 } from "@multica/core/api/schemas";
 import { renderWithI18n } from "../../test/i18n";
-import { SupplyBrief } from "./supply-workbench-components";
+import { SupplyBrief, Watchlist } from "./supply-workbench-components";
 
 const apiMocks = vi.hoisted(() => ({
   listIssueUnread: vi.fn(),
@@ -177,7 +177,7 @@ function renderBrief() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderWithI18n(
     <QueryClientProvider client={queryClient}>
-      <SupplyBrief brief={brief} projects={[project]} issues={[issue]} />
+      <SupplyBrief brief={brief} projects={[project]} issues={[issue]} workbenchId="wb-1" />
     </QueryClientProvider>,
   );
 }
@@ -223,5 +223,49 @@ describe("supply workbench components", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("The plan is at risk.");
     expect(within(dialog).getAllByText("SUP-1").length).toBeGreaterThan(0);
+  });
+
+  it("shows followed tasks after they are completed", () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithI18n(
+      <QueryClientProvider client={queryClient}>
+        <Watchlist
+          brief={brief}
+          projects={[project]}
+          issues={[{ ...issue, status: "done", subscribed: true, unread: false }]}
+          workbenchId="wb-1"
+          readFilter="all"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getAllByText("Secure capacity").length).toBeGreaterThan(0);
+    expect(screen.getByText("Done")).toBeInTheDocument();
+    expect(screen.getByText("Capacity is blocked.")).toBeInTheDocument();
+    expect(screen.getByText(/Priority urgent/)).toBeInTheDocument();
+    expect(screen.getByText("SUP-1").parentElement).toHaveTextContent(
+      "SUP-1Assignee ViewerPriority urgentDue 2026-12-08",
+    );
+  });
+
+  it("uses the current project description as background and omits achievement", () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithI18n(
+      <QueryClientProvider client={queryClient}>
+        <SupplyBrief
+          brief={{
+            ...brief,
+            projects: [{ ...brief.projects[0]!, background: null }],
+          }}
+          projects={[{ ...project, description: "Current project description" }]}
+          issues={[issue]}
+          workbenchId="wb-1"
+          readFilter="all"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("Current project description")).toBeInTheDocument();
+    expect(screen.queryByText("0 of 1 tasks complete.")).not.toBeInTheDocument();
   });
 });

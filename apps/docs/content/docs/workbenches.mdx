@@ -15,12 +15,20 @@ Select **Workbench** at the top of the app rail, then **New workbench**. A new w
 
 ## Choose the data range
 
-The data range is view state, not a permanent project binding. Switch between:
+The current data range and its switcher are at the bottom of the Workbench list. The data range is view state, not a permanent project binding. Switch between:
 
 - **All visible projects**
 - **Selected projects**
 
+An all-project scope displays **All projects**. A selected scope lists the covered projects one per row, shows the first three by default, and expands to the full list on demand. The Workbench list can be collapsed from the header.
+
 When you select projects, only projects you can currently access are returned. If a selected project later becomes inaccessible, it is excluded and the workbench tells you how many projects were skipped.
+
+## Manage components
+
+Select **Settings** to enable or disable component types on the current page. Edit and delete actions live on each Workbench list row: the pencil renames the workbench and the trash button deletes it after confirmation. The Workbench list can be collapsed from its header.
+
+Each component has its own settings and refresh controls. Settings can change its width and maximum height plus component-specific options such as metric selection, task fields, item limits, and whether Brief counts are shown. Components shrink to fit short content and scroll inside the card only when content exceeds the configured maximum height. Todo, Watchlist, and Daily Brief place their unread/all switch in the component title bar.
 
 ## Import a bundle
 
@@ -30,11 +38,15 @@ The manifest can contain page objects directly or reference `pages/*.json` files
 
 ## Daily Brief
 
-Select **Refresh** to rebuild the current local-day Brief. Each project has its own summary and progress, exception, and todo items. A failed or unavailable AI enhancement does not remove the rule-based Brief.
+Select **Refresh** on the Daily Brief component to rebuild the current local-day Brief. Projects are shown as vertical lanes with a project overview, current progress, and exception/pending columns. The item-type filters and unread/all switch sit in the module title bar. A failed or unavailable AI enhancement does not remove the rule-based Brief.
 
-Use the star beside a project or task to follow or unfollow it. The same follow state appears in the project page, task page, and every workbench component. Use the unread and all views in **Todo**, then mark tasks or other Brief items read or unread as you work through them.
+The project background uses the project's current description, so a newly edited description is not hidden by an older Brief snapshot.
 
-When no metric provider is configured, metric cards say that data is unavailable. The workbench does not substitute sample OTIF, inventory, or supplier numbers.
+Use the star beside a project lane or a task item to follow or unfollow that project or task. Follow state is never attached to a component. The same state appears in the project page, task page, and every workbench component. Use the unread and all views in **Todo**, then mark tasks or other Brief items read or unread as you work through them.
+
+Watchlist keeps followed tasks visible after they are completed. The unread view narrows the list to unread items, while the all view shows every followed project and task.
+
+When a component has no data, it shows its real empty or unavailable state instead of substituting sample records. When no metric provider is configured, the metric cards keep the default metric dimensions but show `—` for values and explain that the provider is unavailable.
 
 ## Workbench bundles and templates
 

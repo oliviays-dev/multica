@@ -12,7 +12,9 @@ import type {
   BriefItem,
   BriefProjectSnapshot,
   WorkbenchDataResponse,
+  WorkbenchMetric,
 } from "@multica/core/api/schemas";
+import type { IssueStatusCategory } from "@multica/core/types";
 import { workbenchKeys } from "@multica/core/workbenches";
 import { useSetBriefItemRead } from "@multica/core/workbenches";
 import { Button } from "@multica/ui/components/ui/button";
@@ -27,19 +29,23 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Clock,
-  RefreshCw,
   Star,
 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
-import { SegmentedToggle } from "../../common/segmented-toggle";
 import { AppLink } from "../../navigation";
 import { useT } from "../../i18n";
+import { StatusIcon } from "../../issues/components/status-icon";
+import { useStatusLabel } from "../../issues/utils/status-label";
+import { WORKBENCH_METRIC_DEFINITIONS } from "./workbench-metric-definitions";
 
 type WorkbenchIssue = NonNullable<WorkbenchDataResponse["sources"]["issues"]>["items"][number];
 type WorkbenchProject = NonNullable<WorkbenchDataResponse["sources"]["projects"]>["items"][number];
 type BriefPayload = NonNullable<WorkbenchDataResponse["sources"]["briefs"]>;
+export type BriefKind = BriefItem["kind"];
+export type WorkbenchReadFilter = "unread" | "all";
 
-const CARD_CLASS = "rounded-lg border bg-background p-4";
+const ALL_KINDS: BriefKind[] = ["progress", "exception", "todo"];
+const CLOSED_STATUSES = new Set(["done", "cancelled"]);
 
 function booleanProp(props: Record<string, unknown> | undefined, key: string, fallback: boolean) {
   return typeof props?.[key] === "boolean" ? props[key] : fallback;
@@ -56,8 +62,8 @@ function stringProp(props: Record<string, unknown> | undefined, key: string, fal
 function LabelValue({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-body-sm">{value}</dd>
+      <dt className="text-micro font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-caption leading-relaxed text-foreground">{value}</dd>
     </div>
   );
 }
@@ -78,7 +84,7 @@ function ItemEvidence({ evidence }: { evidence: BriefEvidence[] }) {
   );
 }
 
-function TaskFollowButton({
+export function TaskFollowButton({
   issue,
   workbenchId,
 }: {
@@ -114,13 +120,13 @@ function TaskFollowButton({
     >
       <Star
         aria-hidden="true"
-        className={cn(issue.subscribed && "fill-current text-foreground [&_.icon-body]:fill-current")}
+        className={cn(issue.subscribed && "fill-current text-amber-500 [&_.icon-body]:fill-current")}
       />
     </Button>
   );
 }
 
-function ProjectFollowButton({
+export function ProjectFollowButton({
   projectId,
   subscribed,
   workbenchId,
@@ -151,7 +157,10 @@ function ProjectFollowButton({
       aria-label={subscribed ? t(($) => $.unsubscribe_project) : t(($) => $.subscribe_project)}
       onClick={() => toggle.mutate(!subscribed)}
     >
-      <Star aria-hidden="true" className={cn(subscribed && "fill-current text-foreground [&_.icon-body]:fill-current")} />
+      <Star
+        aria-hidden="true"
+        className={cn(subscribed && "fill-current text-amber-500 [&_.icon-body]:fill-current")}
+      />
     </Button>
   );
 }
@@ -174,19 +183,6 @@ function useTaskRead(issueId: string, unread: boolean, workbenchId: string) {
   };
 }
 
-function BriefReadButton({
-  item,
-  workbenchId,
-}: {
-  item: BriefItem;
-  workbenchId: string;
-}) {
-  if (item.issue_id) {
-    return <TaskReadButton issueId={item.issue_id} unread={item.unread} workbenchId={workbenchId} />;
-  }
-  return <NonTaskReadButton item={item} workbenchId={workbenchId} />;
-}
-
 function NonTaskReadButton({
   item,
   workbenchId,
@@ -199,7 +195,7 @@ function NonTaskReadButton({
   const setRead = useSetBriefItemRead(wsId, workbenchId);
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="xs"
       disabled={setRead.isPending}
       onClick={() => setRead.mutate({ itemId: item.id, read: item.unread })}
@@ -209,9 +205,40 @@ function NonTaskReadButton({
   );
 }
 
+function BriefReadButton({
+  item,
+  workbenchId,
+}: {
+  item: BriefItem;
+  workbenchId: string;
+}) {
+  if (item.issue_id) {
+    return (
+      <TaskReadButton
+        issueId={item.issue_id}
+        unread={item.unread}
+        workbenchId={workbenchId}
+      />
+    );
+  }
+  return <NonTaskReadButton item={item} workbenchId={workbenchId} />;
+}
+
 function issueForItem(item: BriefItem, issues: WorkbenchIssue[]) {
   return item.issue_id ? issues.find((issue) => issue.id === item.issue_id) : undefined;
 }
+
+function kindLabel(t: ReturnType<typeof useT<"workbench">>["t"], kind: BriefKind) {
+  if (kind === "progress") return t(($) => $.project_progress);
+  if (kind === "exception") return t(($) => $.exception_alert);
+  return t(($) => $.todo);
+}
+
+const KIND_CLASS: Record<BriefKind, string> = {
+  progress: "bg-emerald-50 text-emerald-700",
+  exception: "bg-red-50 text-red-700",
+  todo: "bg-amber-50 text-amber-700",
+};
 
 function ItemRow({
   item,
@@ -232,40 +259,32 @@ function ItemRow({
   return (
     <article
       className={cn(
-        "min-w-0 rounded-md border px-3 py-2.5 transition-colors",
-        item.unread ? "border-surface-border bg-background" : "border-transparent bg-muted/35",
+        "min-w-0 rounded-lg border p-2.5 transition-colors",
+        item.unread ? "border-surface-border bg-background" : "border-transparent bg-muted/30 opacity-75",
       )}
     >
       <div className="flex min-w-0 items-start gap-2">
-        <span
-          className={cn(
-            "mt-1 size-1.5 shrink-0 rounded-full",
-            item.priority === "P0"
-              ? "bg-destructive"
-              : item.priority === "P1"
-                ? "bg-amber-500"
-                : "bg-muted-foreground/45",
-          )}
-          aria-hidden="true"
-        />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex min-w-0 items-start gap-1">
             {issue ? (
               <AppLink
                 href={p.issueDetail(issueRouteRef(issue))}
-                className="min-w-0 flex-1 text-body-sm font-medium hover:underline"
+                className="min-w-0 flex-1 text-body font-semibold hover:underline"
               >
                 {item.title}
               </AppLink>
             ) : (
-              <p className="min-w-0 flex-1 text-body-sm font-medium">{item.title}</p>
+              <p className="min-w-0 flex-1 text-body font-semibold">{item.title}</p>
             )}
             {showFollow && issue && (
               <TaskFollowButton issue={issue} workbenchId={workbenchId} />
             )}
           </div>
-          <p className="line-clamp-2 text-caption text-muted-foreground">{item.summary}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+          <p className="line-clamp-3 text-caption leading-relaxed text-muted-foreground">{item.summary}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-muted-foreground">
+            <span className={cn("rounded px-1.5 py-0.5 font-medium", KIND_CLASS[item.kind])}>
+              {kindLabel(t, item.kind)}
+            </span>
             <span>{item.priority}</span>
             {item.source_updated_at && (
               <span className="inline-flex items-center gap-1">
@@ -276,7 +295,7 @@ function ItemRow({
             <BriefReadButton item={item} workbenchId={workbenchId} />
             <button
               type="button"
-              className="font-medium text-foreground hover:underline"
+              className="ml-auto font-medium text-foreground hover:underline"
               onClick={() => onOpen(item)}
             >
               {t(($) => $.details)}
@@ -346,13 +365,13 @@ function BriefItemSheet({
               {item.impact && (
                 <section className="space-y-1">
                   <h3 className="text-caption font-medium text-muted-foreground">{t(($) => $.impact)}</h3>
-                  <p className="text-body-sm">{item.impact}</p>
+                  <p className="text-body">{item.impact}</p>
                 </section>
               )}
               {item.next_step && (
                 <section className="space-y-1">
                   <h3 className="text-caption font-medium text-muted-foreground">{t(($) => $.next_step)}</h3>
-                  <p className="text-body-sm">{item.next_step}</p>
+                  <p className="text-body">{item.next_step}</p>
                 </section>
               )}
               <section className="space-y-2">
@@ -371,10 +390,7 @@ function BriefItemSheet({
   );
 }
 
-function useBriefDetail(
-  brief: BriefPayload,
-  issues: WorkbenchIssue[],
-) {
+function useBriefDetail(brief: BriefPayload, issues: WorkbenchIssue[]) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const selected = selectedId
@@ -405,142 +421,216 @@ function useBriefDetail(
   };
 }
 
-const KIND_OPTIONS = ["all", "progress", "exception", "todo"] as const;
-type KindOption = (typeof KIND_OPTIONS)[number];
+export function BriefHeaderFilters({
+  counts,
+  kinds,
+  onToggle,
+  showCounts = true,
+}: {
+  counts: BriefPayload["counts"];
+  kinds: ReadonlySet<BriefKind>;
+  onToggle: (kind: BriefKind) => void;
+  showCounts?: boolean;
+}) {
+  const { t } = useT("workbench");
+  return (
+    <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+      {ALL_KINDS.map((kind) => {
+        const active = kinds.has(kind);
+        const count = kind === "exception" ? counts.exception : counts[kind];
+        return (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={active}
+            className={cn(
+              "inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-caption transition-colors",
+              active ? "bg-background text-foreground" : "bg-muted/40 text-muted-foreground opacity-65",
+            )}
+            onClick={() => onToggle(kind)}
+          >
+            <span>{kindLabel(t, kind)}</span>
+            {showCounts && (
+              <span className={cn("rounded-full px-1.5 py-0.5 text-micro font-semibold", KIND_CLASS[kind])}>
+                {count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function projectState(project: BriefProjectSnapshot) {
+  return project.project_status || project.achievement || "—";
+}
 
 export function SupplyBrief({
-  brief,
+  brief: inputBrief,
   projects,
   issues,
-  props,
+  workbenchId,
+  visibleKinds,
+  readFilter = "all",
 }: {
   brief?: BriefPayload;
   projects: WorkbenchProject[];
   issues: WorkbenchIssue[];
-  props?: Record<string, unknown>;
+  workbenchId: string;
+  visibleKinds?: ReadonlySet<BriefKind>;
+  readFilter?: WorkbenchReadFilter;
 }) {
   const { t } = useT("workbench");
   const p = useWorkspacePaths();
-  const defaultKind = stringProp(props, "defaultKind", "all");
-  const [kind, setKind] = useState<KindOption>(
-    KIND_OPTIONS.includes(defaultKind as KindOption) ? (defaultKind as KindOption) : "all",
+  const brief = inputBrief ?? emptyBrief();
+  const kinds = visibleKinds ?? new Set(ALL_KINDS);
+  const detail = useBriefDetail(brief, issues);
+
+  const filteredItems = brief.items.filter(
+    (item) =>
+      kinds.has(item.kind) &&
+      (readFilter === "all" || item.unread),
   );
-  const showCounts = booleanProp(props, "showCounts", true);
-  const detail = useBriefDetail(brief ?? emptyBrief(), issues);
-  if (!brief) {
-    return <div className={CARD_CLASS}>{t(($) => $.brief_unavailable)}</div>;
-  }
-  const filtered = kind === "all" ? brief.items : brief.items.filter((item) => item.kind === kind);
   const projectSubscription = new Map(projects.map((project) => [project.id, project.subscribed]));
-  const projectRails = brief.projects;
-  const globalItems = filtered.filter((item) => !item.project_id);
+  const visibleProjects = brief.projects;
+  const globalItems = filteredItems.filter((item) => !item.project_id);
+
   return (
-    <section className={cn(CARD_CLASS, "space-y-4")}>
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-heading-sm font-medium">{t(($) => $.brief)}</h2>
-          {brief.run.generated_at && (
-            <p className="mt-1 text-caption text-muted-foreground">
-              {t(($) => $.brief_generated, { time: formatDate(brief.run.generated_at) })}
-            </p>
-          )}
-        </div>
-        {showCounts && (
-          <div className="flex flex-wrap gap-2 text-caption text-muted-foreground">
-            <span>{t(($) => $.progress)} {brief.counts.progress}</span>
-            <span>{t(($) => $.exceptions)} {brief.counts.exception}</span>
-            <span>{t(($) => $.todo)} {brief.counts.todo}</span>
-            <span>{t(($) => $.unread)} {brief.counts.unread}</span>
-          </div>
-        )}
-      </div>
-      <SegmentedToggle
-        value={kind}
-        options={[
-          ["all", t(($) => $.all)],
-          ["progress", t(($) => $.progress)],
-          ["exception", t(($) => $.exceptions)],
-          ["todo", t(($) => $.todo)],
-        ]}
-        onChange={setKind}
-      />
-      {projectRails.length === 0 && globalItems.length === 0 && (
-        <p className="rounded-md bg-muted/40 p-4 text-caption text-muted-foreground">
-          {t(($) => $.brief_empty)}
+    <div className="space-y-3">
+      {!inputBrief && (
+        <p className="rounded-md border border-dashed p-4 text-caption text-muted-foreground">
+          {t(($) => $.brief_unavailable)}
         </p>
       )}
       <div className="space-y-3">
-        {projectRails.map((project) => {
-          const projectItems = filtered.filter((item) => item.project_id === project.project_id);
+        {visibleProjects.map((project) => {
+          const currentProject = projects.find(
+            (entry) => entry.id === project.project_id,
+          );
+          const background = currentProject?.description || project.background;
+          const progress = filteredItems.filter(
+            (item) => item.project_id === project.project_id && item.kind === "progress",
+          );
+          const exceptions = filteredItems.filter(
+            (item) => item.project_id === project.project_id && item.kind === "exception",
+          );
+          const todo = filteredItems.filter(
+            (item) => item.project_id === project.project_id && item.kind === "todo",
+          );
           return (
-            <article key={project.id} className="overflow-hidden rounded-md border">
-              <header className="flex items-center gap-2 border-b px-3 py-2">
-                <AppLink href={p.projectDetail(project.project_id)} className="min-w-0 flex-1 truncate text-body-sm font-medium hover:underline">
+            <article key={project.id} className="overflow-hidden rounded-xl border bg-background">
+              <header className="flex flex-wrap items-center gap-2 border-b bg-muted/20 px-3 py-2.5">
+                <AppLink
+                  href={p.projectDetail(project.project_id)}
+                  className="min-w-0 flex-1 truncate text-body font-semibold hover:underline"
+                >
                   {project.title}
                 </AppLink>
+                <span className="text-caption text-muted-foreground">{projectState(project)}</span>
                 <ProjectFollowButton
                   projectId={project.project_id}
                   subscribed={projectSubscription.get(project.project_id) ?? false}
-                  workbenchId={brief.run.workbench_id}
+                  workbenchId={workbenchId}
                 />
               </header>
-              <div className="grid gap-px bg-border md:grid-cols-2 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
-                <div className="space-y-3 bg-background p-3">
-                  <dl className="grid grid-cols-2 gap-3">
+              <div className="grid gap-px bg-border xl:grid-cols-[minmax(220px,300px)_minmax(0,1fr)_minmax(260px,340px)]">
+                <section className="space-y-2 bg-background p-3">
+                  <p className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                    {t(($) => $.project_overview)}
+                  </p>
+                  <dl className="space-y-2">
                     <LabelValue
                       label={t(($) => $.background)}
-                      value={project.background || t(($) => $.background_not_configured)}
+                      value={(
+                        <span className="whitespace-pre-line">
+                          {background || t(($) => $.background_not_configured)}
+                        </span>
+                      )}
                     />
-                    <LabelValue
-                      label={t(($) => $.goal)}
-                      value={project.goal || t(($) => $.goal_not_configured)}
-                    />
-                    <LabelValue
-                      label={t(($) => $.members)}
-                      value={project.members.length ? project.members.join(", ") : "—"}
-                    />
-                    <LabelValue
-                      label={t(($) => $.achievement)}
-                      value={project.achievement || "—"}
-                    />
+                    <LabelValue label={t(($) => $.members)} value={project.members.length ? project.members.join(" · ") : "—"} />
+                    <LabelValue label={t(($) => $.goal)} value={project.goal || t(($) => $.goal_not_configured)} />
                   </dl>
-                </div>
-                <div className="space-y-2 bg-background p-3">
-                  {projectItems.length ? (
-                    projectItems.map((item) => (
+                </section>
+                <section className="space-y-2 bg-background p-3">
+                  <p className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                    {t(($) => $.current_progress_brief)}
+                  </p>
+                  {progress.length ? (
+                    progress.map((item) => (
                       <ItemRow
                         key={item.id}
                         item={item}
                         issues={issues}
-                        workbenchId={brief.run.workbench_id}
+                        workbenchId={workbenchId}
                         onOpen={detail.openItem}
                       />
                     ))
                   ) : (
-                    <p className="text-caption text-muted-foreground">{t(($) => $.no_items)}</p>
+                    <p className="text-caption text-muted-foreground">{t(($) => $.no_progress_items)}</p>
                   )}
-                </div>
+                </section>
+                <section className="space-y-3 bg-background p-3">
+                  <div className="space-y-2">
+                    <p className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                      {t(($) => $.exceptions)}
+                    </p>
+                    {exceptions.length ? exceptions.map((item) => (
+                      <ItemRow
+                        key={item.id}
+                        item={item}
+                        issues={issues}
+                        workbenchId={workbenchId}
+                        onOpen={detail.openItem}
+                      />
+                    )) : <p className="text-caption text-muted-foreground">{t(($) => $.no_exceptions)}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                      {t(($) => $.todo)}
+                    </p>
+                    {todo.length ? todo.map((item) => (
+                      <ItemRow
+                        key={item.id}
+                        item={item}
+                        issues={issues}
+                        workbenchId={workbenchId}
+                        onOpen={detail.openItem}
+                      />
+                    )) : <p className="text-caption text-muted-foreground">{t(($) => $.no_todo_items)}</p>}
+                  </div>
+                </section>
               </div>
             </article>
           );
         })}
       </div>
+
       {globalItems.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-caption font-medium text-muted-foreground">{t(($) => $.source)}</h3>
-          {globalItems.map((item) => (
-            <ItemRow
-              key={item.id}
-              item={item}
-              issues={issues}
-              workbenchId={brief.run.workbench_id}
-              onOpen={detail.openItem}
-            />
-          ))}
-        </div>
+        <article className="overflow-hidden rounded-xl border bg-background">
+          <header className="border-b bg-muted/20 px-3 py-2.5">
+            <p className="text-body font-semibold">{t(($) => $.no_project_items)}</p>
+          </header>
+          <div className="grid gap-2 p-3 md:grid-cols-2">
+            {globalItems.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                issues={issues}
+                workbenchId={workbenchId}
+                onOpen={detail.openItem}
+              />
+            ))}
+          </div>
+        </article>
+      )}
+      {!visibleProjects.length && !globalItems.length && (
+        <p className="rounded-lg border border-dashed p-5 text-center text-caption text-muted-foreground">
+          {t(($) => $.brief_empty)}
+        </p>
       )}
       {detail.sheet}
-    </section>
+    </div>
   );
 }
 
@@ -548,16 +638,20 @@ export function IssueTable({
   issues,
   workbenchId,
   props,
+  readFilter = "all",
 }: {
   issues: WorkbenchIssue[];
   workbenchId: string;
   props?: Record<string, unknown>;
+  readFilter?: WorkbenchReadFilter;
 }) {
   const { t } = useT("workbench");
   const p = useWorkspacePaths();
   const wsId = useCurrentWorkspace()?.id ?? "";
   const variant = stringProp(props, "variant", "default");
-  const [filter, setFilter] = useState<"all" | "unread">(variant === "todo" ? "unread" : "all");
+  const taskCandidates = variant === "todo"
+    ? issues.filter((issue) => !CLOSED_STATUSES.has(issue.status))
+    : issues;
   const { data: unreadIds } = useIssueUnreadIds(wsId);
   const unreadSet = useMemo(() => new Set(unreadIds ?? []), [unreadIds]);
   const showDescription = booleanProp(props, "showDescription", variant === "todo");
@@ -565,45 +659,35 @@ export function IssueTable({
   const showSourceTask = booleanProp(props, "showSourceTask", false);
   const showAssignee = booleanProp(props, "showAssignee", true);
   const showDueDate = booleanProp(props, "showDueDate", true);
-  const rows = issues
-    .filter((issue) => variant !== "todo" || issue.assigned_to_me || issue.status === "in_review")
-    .filter((issue) => filter === "all" || unreadSet.has(issue.id) || (!unreadIds && issue.unread))
+  const rows = taskCandidates
+    .filter((issue) => {
+      if (readFilter === "all") return true;
+      return unreadIds ? unreadSet.has(issue.id) : issue.unread;
+    })
     .slice(0, 50);
+
   return (
-    <section className={cn(CARD_CLASS, "space-y-3")}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="min-w-0 flex-1 text-caption font-medium text-muted-foreground">
-          {variant === "todo" ? t(($) => $.todo) : t(($) => $.tasks)}
-        </h3>
-        <div className="w-48">
-          <SegmentedToggle
-            value={filter}
-            options={[
-              ["unread", t(($) => $.unread)],
-              ["all", t(($) => $.all)],
-            ]}
-            onChange={setFilter}
-          />
-        </div>
-      </div>
+    <div className="space-y-3">
       <ul className="divide-y">
         {rows.map((issue) => {
           const unread = unreadIds ? unreadSet.has(issue.id) : issue.unread;
           return (
-            <li key={issue.id} className={cn("py-2.5", !unread && "opacity-70")}>
+            <li key={issue.id} className={cn("py-2.5", !unread && "opacity-65")}>
               <div className="flex min-w-0 items-start gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="shrink-0 text-caption text-muted-foreground">{issue.identifier}</span>
                     <AppLink
                       href={p.issueDetail(issueRouteRef(issue))}
-                      className="min-w-0 flex-1 truncate text-body-sm font-medium hover:underline"
+                      className="min-w-0 flex-1 truncate text-body font-semibold hover:underline"
                     >
                       {issue.title}
                     </AppLink>
                   </div>
                   {showDescription && issue.description && (
-                    <p className="line-clamp-2 text-caption text-muted-foreground">{issue.description}</p>
+                    <p className="line-clamp-2 text-caption leading-relaxed text-muted-foreground">
+                      {issue.description}
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted-foreground">
                     {showPriority && <span>{t(($) => $.priority)} {issue.priority}</span>}
@@ -617,14 +701,17 @@ export function IssueTable({
                   </div>
                 </div>
                 <TaskReadButton issueId={issue.id} unread={unread} workbenchId={workbenchId} />
-                <TaskFollowButton issue={{ id: issue.id, subscribed: issue.subscribed }} workbenchId={workbenchId} />
+                <TaskFollowButton
+                  issue={{ id: issue.id, subscribed: issue.subscribed }}
+                  workbenchId={workbenchId}
+                />
               </div>
             </li>
           );
         })}
-        {!rows.length && <li className="py-3 text-caption text-muted-foreground">{t(($) => $.no_tasks)}</li>}
+        {!rows.length && <li className="py-4 text-caption text-muted-foreground">{t(($) => $.no_tasks)}</li>}
       </ul>
-    </section>
+    </div>
   );
 }
 
@@ -652,104 +739,187 @@ function TaskReadButton({
 }
 
 export function Watchlist({
-  brief,
+  brief: inputBrief,
   projects,
   issues,
+  workbenchId,
   props,
+  readFilter = "all",
 }: {
   brief?: BriefPayload;
   projects: WorkbenchProject[];
   issues: WorkbenchIssue[];
+  workbenchId: string;
   props?: Record<string, unknown>;
+  readFilter?: WorkbenchReadFilter;
 }) {
   const { t } = useT("workbench");
+  const p = useWorkspacePaths();
+  const statusLabel = useStatusLabel(useCurrentWorkspace()?.id ?? "");
   const limit = numberProp(props, "limit", 20);
-  const detail = useBriefDetail(brief ?? emptyBrief(), issues);
-  if (!brief) return <div className={CARD_CLASS}>{t(($) => $.brief_unavailable)}</div>;
-  const followedProjects = new Set(projects.filter((project) => project.subscribed).map((project) => project.id));
-  const tasks = issues.filter((issue) => issue.subscribed && !["done", "cancelled"].includes(issue.status));
-  const briefItems = brief.items.filter((item) =>
-    item.unread ||
-    item.content_version > 1 ||
-    item.subscribed ||
-    (item.project_id ? followedProjects.has(item.project_id) : false),
-  );
-  const total = tasks.length + briefItems.length;
+  const brief = inputBrief ?? emptyBrief();
+  const detail = useBriefDetail(brief, issues);
+  const followedProjects = projects.filter((project) => project.subscribed);
+  const followedProjectIds = new Set(followedProjects.map((project) => project.id));
+  const tasks = issues
+    .filter(
+      (issue) =>
+        issue.subscribed &&
+        (readFilter === "all" || issue.unread),
+    )
+    .sort((a, b) => {
+      return Number(CLOSED_STATUSES.has(a.status)) - Number(CLOSED_STATUSES.has(b.status));
+    });
+  const briefItems = brief.items
+    .filter((item) =>
+      item.unread ||
+      item.content_version > 1 ||
+      item.subscribed ||
+      (item.project_id ? followedProjectIds.has(item.project_id) : false),
+    )
+    .filter((item) => readFilter === "all" || item.unread);
+
   return (
-    <section className={cn(CARD_CLASS, "space-y-3")}>
-      <h3 className="text-caption font-medium text-muted-foreground">{t(($) => $.watchlist)}</h3>
-      {!total && (
-        <p className="text-caption text-muted-foreground">{t(($) => $.watchlist_empty)}</p>
-      )}
-      <div className="space-y-2">
-        {tasks.slice(0, limit).map((issue) => (
-          <div key={issue.id} className="rounded-md border px-3 py-2">
-            <div className="flex min-w-0 items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body-sm font-medium">{issue.title}</p>
-                <p className="mt-0.5 text-caption text-muted-foreground">{issue.identifier}</p>
+    <div className="space-y-3">
+      {followedProjects.slice(0, limit).map((project) => (
+        <div key={project.id} className="rounded-lg border p-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <AppLink href={p.projectDetail(project.id)} className="min-w-0 flex-1 truncate text-body font-semibold hover:underline">
+              {project.title}
+            </AppLink>
+            <ProjectFollowButton
+              projectId={project.id}
+              subscribed={project.subscribed}
+              workbenchId={workbenchId}
+            />
+          </div>
+          <p className="mt-1 text-caption text-muted-foreground">
+            {project.description || project.status}
+          </p>
+        </div>
+      ))}
+      {tasks.slice(0, Math.max(0, limit - followedProjects.length)).map((issue) => (
+        <div key={issue.id} className="rounded-lg border p-2.5">
+          <div className="flex min-w-0 items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <AppLink href={p.issueDetail(issueRouteRef(issue))} className="block truncate text-body font-semibold hover:underline">
+                {issue.title}
+              </AppLink>
+              {issue.description && (
+                <p className="mt-1 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
+                  {issue.description}
+                </p>
+              )}
+              <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-caption text-muted-foreground">
+                <span className="shrink-0">{issue.identifier}</span>
+                <span className="min-w-0 truncate">
+                  {t(($) => $.assignee)} {issue.assignee_name || issue.assignee_id?.slice(0, 8) || "—"}
+                </span>
+                <span className="shrink-0">{t(($) => $.priority)} {issue.priority}</span>
+                <span className="shrink-0">{t(($) => $.due)} {issue.due_date || "—"}</span>
               </div>
-              <TaskFollowButton issue={issue} workbenchId={brief.run.workbench_id} />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
+                <StatusIcon
+                  status={issue.status}
+                  category={issue.status_category as IssueStatusCategory | undefined}
+                  className="size-3.5"
+                />
+                {statusLabel(issue.status)}
+              </span>
+              <TaskFollowButton issue={issue} workbenchId={workbenchId} />
             </div>
           </div>
-        ))}
-        {briefItems.slice(0, Math.max(0, limit - tasks.length)).map((item) => (
+        </div>
+      ))}
+      {briefItems
+        .slice(0, Math.max(0, limit - followedProjects.length - tasks.length))
+        .map((item) => (
           <ItemRow
             key={item.id}
             item={item}
             issues={issues}
-            workbenchId={brief.run.workbench_id}
+            workbenchId={workbenchId}
             onOpen={detail.openItem}
-            showFollow={false}
           />
         ))}
-      </div>
+      {!followedProjects.length && !tasks.length && !briefItems.length && (
+        <p className="text-caption text-muted-foreground">{t(($) => $.watchlist_empty)}</p>
+      )}
       {detail.sheet}
-    </section>
+    </div>
   );
 }
 
 export function SupplyExceptionList({
-  brief,
+  brief: inputBrief,
   issues,
+  workbenchId,
   props,
 }: {
   brief?: BriefPayload;
   issues: WorkbenchIssue[];
+  workbenchId: string;
   props?: Record<string, unknown>;
 }) {
   const { t } = useT("workbench");
   const limit = numberProp(props, "limit", 20);
-  const detail = useBriefDetail(brief ?? emptyBrief(), issues);
-  if (!brief) return <div className={CARD_CLASS}>{t(($) => $.brief_unavailable)}</div>;
+  const brief = inputBrief ?? emptyBrief();
+  const detail = useBriefDetail(brief, issues);
   const items = brief.items.filter((item) => item.kind === "exception").slice(0, limit);
   return (
-    <section className={cn(CARD_CLASS, "space-y-3")}>
-      <div className="flex items-center gap-2">
-        <AlertTriangle aria-hidden="true" className="size-4 text-muted-foreground" />
-        <h3 className="text-caption font-medium text-muted-foreground">{t(($) => $.supply_exceptions)}</h3>
-        <span className="ml-auto text-caption text-muted-foreground">{items.length}</span>
-      </div>
-      <div className="space-y-2">
-        {items.map((item) => (
+    <div className="space-y-3">
+      {items.map((item) => (
+        <div key={item.id} className="space-y-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle aria-hidden="true" className="size-4 text-warning" />
+            <span className="text-caption text-muted-foreground">{item.priority}</span>
+          </div>
           <ItemRow
-            key={item.id}
             item={item}
             issues={issues}
-            workbenchId={brief.run.workbench_id}
+            workbenchId={workbenchId}
             onOpen={detail.openItem}
-            showFollow={false}
           />
-        ))}
-        {!items.length && <p className="text-caption text-muted-foreground">{t(($) => $.no_exceptions)}</p>}
-      </div>
+        </div>
+      ))}
+      {!items.length && <p className="text-caption text-muted-foreground">{t(($) => $.no_exceptions)}</p>}
       {detail.sheet}
+    </div>
+  );
+}
+
+function MetricCard({ metric }: { metric: WorkbenchMetric }) {
+  const { t } = useT("workbench");
+  const positive = metric.rule_state !== "warning";
+  return (
+    <section className="rounded-lg border bg-background p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-caption text-muted-foreground">{metric.label}</p>
+          <p className="mt-1 text-title-lg font-semibold">
+            {metric.value ?? "—"}
+            <span className="ml-1 text-caption font-medium text-muted-foreground">{metric.unit}</span>
+          </p>
+        </div>
+        {metric.trend && (
+          <span className={cn("text-caption font-medium", positive ? "text-success" : "text-destructive")}>
+            {metric.trend}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-caption text-muted-foreground">{metric.description}</p>
+      <div className="mt-2 space-y-0.5 text-micro text-muted-foreground">
+        {metric.target != null && <p>{t(($) => $.target)} {metric.target}{metric.unit}</p>}
+        <p>{t(($) => $.metric_freshness)} {metric.freshness || "—"}</p>
+      </div>
     </section>
   );
 }
 
 export function MetricGrid({
-  metrics,
+  metrics: inputMetrics,
   props,
 }: {
   metrics?: NonNullable<WorkbenchDataResponse["sources"]["metrics"]>;
@@ -759,47 +929,24 @@ export function MetricGrid({
   const selectedKeys = Array.isArray(props?.metricKeys)
     ? props.metricKeys.filter((key): key is string => typeof key === "string")
     : [];
-  if (!metrics?.available || !metrics.items.length) {
-    return (
-      <section className={cn(CARD_CLASS, "flex items-center gap-3")}>
-        <RefreshCw aria-hidden="true" className="size-4 text-muted-foreground" />
-        <div>
-          <h3 className="text-body-sm font-medium">{t(($) => $.metric_unavailable)}</h3>
-          {metrics?.message && <p className="mt-1 text-caption text-muted-foreground">{metrics.message}</p>}
-        </div>
-      </section>
-    );
-  }
+  const available = Boolean(inputMetrics?.available && inputMetrics.items.length);
+  const items = available ? inputMetrics!.items : WORKBENCH_METRIC_DEFINITIONS;
+  const visible = selectedKeys.length ? items.filter((metric) => selectedKeys.includes(metric.key)) : items;
   return (
-    <div className="grid auto-rows-min grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
-      {metrics.items
-        .filter((metric) => !selectedKeys.length || selectedKeys.includes(metric.key))
-        .map((metric) => (
-          <section key={metric.key} className={CARD_CLASS}>
-            <p className="text-caption text-muted-foreground">{metric.label}</p>
-            <p className="mt-1 text-heading-lg font-semibold">
-              {metric.value ?? "—"}{metric.unit}
-            </p>
-            <div className="mt-2 space-y-0.5 text-caption text-muted-foreground">
-              {metric.target != null && <p>{t(($) => $.target)} {metric.target}{metric.unit}</p>}
-              {metric.trend && <p>{metric.trend}</p>}
-              <p>{t(($) => $.metric_freshness)} {metric.freshness || "—"}</p>
-            </div>
-          </section>
+    <div className="space-y-3">
+      {!available && (
+        <div className="rounded-md border bg-muted/30 px-3 py-2 text-caption text-muted-foreground">
+          <span className="font-medium text-foreground">{t(($) => $.metric_unavailable)}</span>
+          {inputMetrics?.message ? ` ${inputMetrics.message}` : ""}
+        </div>
+      )}
+      <div className="grid auto-rows-min grid-cols-[repeat(auto-fit,minmax(155px,1fr))] gap-3">
+        {visible.map((metric) => (
+          <MetricCard key={metric.key} metric={metric} />
         ))}
+      </div>
     </div>
   );
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function emptyBrief(): BriefPayload {
@@ -818,4 +965,15 @@ function emptyBrief(): BriefPayload {
     items: [],
     counts: { progress: 0, exception: 0, todo: 0, unread: 0 },
   };
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }

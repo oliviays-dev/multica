@@ -1101,6 +1101,8 @@
     }
   },
   "card": {
+    "follow": "Follow task",
+    "unfollow": "Unfollow task",
     "update_failed": "Failed to update task",
     "updated_ago": "Updated {{time}}"
   },

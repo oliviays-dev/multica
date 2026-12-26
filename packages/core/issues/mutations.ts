@@ -38,7 +38,10 @@ import {
   pruneDeletedIssueFromParentChildrenCaches,
 } from "./delete-cache";
 import { useWorkspaceId } from "../hooks";
-import { refreshSubscribedIssues } from "./subscribed";
+import {
+  refreshSubscribedIssues,
+  subscribedIssueKeys,
+} from "./subscribed";
 import { getCurrentWsId } from "../platform/workspace-storage";
 import { useRecentContextStore } from "../chat/recent-context-store";
 import { useRecentIssuesStore } from "./stores";
@@ -1214,6 +1217,14 @@ export function useToggleIssueSubscriber(issueId: string) {
       const prev = qc.getQueryData<IssueSubscriber[]>(
         issueKeys.subscribers(issueId),
       );
+      const subscribedWsId = getCurrentWsId();
+      const subscribedKey = subscribedWsId
+        ? subscribedIssueKeys.all(subscribedWsId)
+        : null;
+      if (subscribedKey) await qc.cancelQueries({ queryKey: subscribedKey });
+      const subscribedPrev = subscribedKey
+        ? qc.getQueryData<string[]>(subscribedKey)
+        : undefined;
 
       if (subscribed) {
         qc.setQueryData<IssueSubscriber[]>(
@@ -1251,11 +1262,24 @@ export function useToggleIssueSubscriber(issueId: string) {
           },
         );
       }
-      return { prev };
+      if (subscribedKey && subscribedPrev !== undefined) {
+        qc.setQueryData<string[]>(
+          subscribedKey,
+          subscribed
+            ? subscribedPrev.filter((id) => id !== issueId)
+            : subscribedPrev.includes(issueId)
+              ? subscribedPrev
+              : [...subscribedPrev, issueId],
+        );
+      }
+      return { prev, subscribedKey, subscribedPrev };
     },
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev)
         qc.setQueryData(issueKeys.subscribers(issueId), ctx.prev);
+      if (ctx?.subscribedKey && ctx.subscribedPrev !== undefined) {
+        qc.setQueryData(ctx.subscribedKey, ctx.subscribedPrev);
+      }
     },
     onSettled: (_data, _err, { userType }) => {
       qc.invalidateQueries({ queryKey: issueKeys.subscribers(issueId) });

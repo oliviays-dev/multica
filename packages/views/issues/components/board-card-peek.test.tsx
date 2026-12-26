@@ -15,11 +15,24 @@ import { DraggableBoardCard } from "./board-card";
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useQuery: () => ({ data: [] }),
+  useQuery: () => ({ data: [], isSuccess: true }),
 }));
 
 vi.mock("@multica/core/hooks", () => ({
   useWorkspaceId: () => "ws-1",
+}));
+
+vi.mock("@multica/core/auth", () => ({
+  useAuthStore: (selector: (state: { user: { id: string } }) => unknown) =>
+    selector({ user: { id: "viewer-1" } }),
+}));
+
+vi.mock("@multica/core/issues/mutations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/issues/mutations")>()),
+  useToggleIssueSubscriber: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 vi.mock("@multica/core/properties", () => ({

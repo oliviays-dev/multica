@@ -10,11 +10,13 @@ import {
 import { BoardCardContent } from "./board-card";
 
 const queryData = vi.hoisted(() => new Map<string, unknown[]>());
+const toggleIssueSubscriber = vi.hoisted(() => vi.fn());
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: ({ queryKey }: { queryKey: readonly unknown[] }) => ({
     data: queryData.get(queryKey.join("/")) ?? [],
+    isSuccess: true,
   }),
 }));
 
@@ -29,6 +31,14 @@ vi.mock("@multica/core/properties", () => ({
 vi.mock("@multica/core/auth", () => ({
   useAuthStore: (selector: (state: { user: { id: string } }) => unknown) =>
     selector({ user: { id: "viewer-1" } }),
+}));
+
+vi.mock("@multica/core/issues/mutations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/issues/mutations")>()),
+  useToggleIssueSubscriber: () => ({
+    mutate: toggleIssueSubscriber,
+    isPending: false,
+  }),
 }));
 
 vi.mock("@multica/core/agents", () => ({
@@ -218,9 +228,41 @@ describe("BoardCardContent assignee picker", () => {
       </NavigationProvider>,
     );
 
-    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector('[data-mc="priority-icon"]')).toBeNull();
+    expect(container.querySelector(".icon-calendar-clock")).toBeNull();
+    expect(container.querySelector(".icon-calendar-days")).toBeNull();
     expect(screen.queryByText("Translated")).not.toBeInTheDocument();
     viewState.cardProperties.priority = false;
+  });
+
+  it.each([
+    ["followed", true],
+    ["not followed", false],
+  ] as const)("toggles an issue that is %s without opening the card", (_label, subscribed) => {
+    const issue = makeIssue("member");
+    queryData.set(
+      "issue-subscribed/ws-1",
+      subscribed ? [issue.id] : [],
+    );
+    render(
+      <NavigationProvider value={navigation}>
+        <IssueSurfaceActionsProvider actions={actions}>
+          <AppLink href={`/acme/issues/${issue.id}`}>
+            <BoardCardContent issue={issue} editable />
+          </AppLink>
+        </IssueSurfaceActionsProvider>
+      </NavigationProvider>,
+    );
+
+    const follow = screen.getByRole("button", { pressed: subscribed });
+    fireEvent.click(follow);
+
+    expect(toggleIssueSubscriber).toHaveBeenCalledWith(
+      { userId: "viewer-1", userType: "member", subscribed },
+      expect.any(Object),
+    );
+    expect(navigation.push).not.toHaveBeenCalled();
+    queryData.delete("issue-subscribed/ws-1");
   });
 });
 

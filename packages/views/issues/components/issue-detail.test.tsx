@@ -343,6 +343,7 @@ const mockApiObj = vi.hoisted(() => ({
   deleteIssue: vi.fn(),
   updateIssue: vi.fn(),
   listIssueSubscribers: vi.fn().mockResolvedValue([]),
+  listSubscribedIssueIds: vi.fn().mockResolvedValue([]),
   subscribeToIssue: vi.fn().mockResolvedValue(undefined),
   unsubscribeFromIssue: vi.fn().mockResolvedValue(undefined),
   unsubscribeFromIssueSubtree: vi.fn().mockResolvedValue(undefined),
@@ -1627,6 +1628,25 @@ describe("IssueDetail (shared)", () => {
       await screen.findByRole("button", { name: enCommon.more_actions });
       expect(screen.queryByRole("button", { name: enIssues.detail.open_issue_page })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: enInbox.context_menu.archive })).not.toBeInTheDocument();
+    });
+
+    it("follows the issue from the page header", async () => {
+      mockApiObj.listSubscribedIssueIds.mockResolvedValueOnce(["issue-1"]);
+      renderIssueDetail();
+
+      const follow = await screen.findByRole("button", {
+        name: enIssues.card.unfollow,
+        pressed: true,
+      });
+      fireEvent.click(follow);
+
+      await waitFor(() => {
+        expect(mockApiObj.unsubscribeFromIssue).toHaveBeenCalledWith(
+          "issue-1",
+          "user-1",
+          "member",
+        );
+      });
     });
 
     it("moves status and assignee into the page header while the properties sidebar is closed", async () => {

@@ -1043,6 +1043,8 @@
     }
   },
   "card": {
+    "follow": "关注任务",
+    "unfollow": "取消关注任务",
     "update_failed": "更新任务失败",
     "updated_ago": "更新于 {{time}}"
   },

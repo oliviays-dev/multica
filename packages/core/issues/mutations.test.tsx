@@ -18,6 +18,7 @@ import {
   useDeleteComment,
   useDeleteIssue,
   useResolveComment,
+  useToggleIssueSubscriber,
   useUpdateComment,
   useUpdateIssue,
 } from "./mutations";
@@ -26,6 +27,8 @@ import {
   type IssueSortParam,
 } from "./queries";
 import { onIssueUpdated, onIssueAuxiliaryRevision } from "./ws-updaters";
+import { subscribedIssueKeys } from "./subscribed";
+import { setCurrentWorkspace } from "../platform/workspace-storage";
 import { useStarPromptStore } from "../star-prompt";
 import { inboxKeys, inboxListOptions } from "../inbox/queries";
 import {
@@ -1692,5 +1695,52 @@ describe("useUpdateIssue — star prompt moment", () => {
       makeIssue(2, { status: "done", assignee_type: "agent", assignee_id: "agent-1" }),
     );
     expect(useStarPromptStore.getState().moment).toBeNull();
+  });
+});
+
+describe("useToggleIssueSubscriber — subscribed issue ids", () => {
+  let qc: QueryClient;
+
+  beforeEach(() => {
+    qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    setCurrentWorkspace("acme", WS_ID);
+  });
+
+  afterEach(() => {
+    qc.clear();
+    setCurrentWorkspace(null, null);
+  });
+
+  it("updates the shared id list before settling and restores it on failure", async () => {
+    const key = subscribedIssueKeys.all(WS_ID);
+    qc.setQueryData(key, ["issue-1", "issue-2"]);
+    let rejectUnsubscribe!: (reason: Error) => void;
+    const pending = new Promise<void>((_resolve, reject) => {
+      rejectUnsubscribe = reject;
+    });
+    setApiInstance({
+      unsubscribeFromIssue: vi.fn(() => pending),
+    } as unknown as ApiClient);
+
+    const { result } = renderHook(() => useToggleIssueSubscriber("issue-1"), {
+      wrapper: createWrapper(qc),
+    });
+    let mutation!: Promise<void>;
+    act(() => {
+      mutation = result.current.mutateAsync({
+        userId: "user-1",
+        userType: "member",
+        subscribed: true,
+      });
+    });
+
+    await waitFor(() => {
+      expect(qc.getQueryData<string[]>(key)).toEqual(["issue-2"]);
+    });
+    await act(async () => {
+      rejectUnsubscribe(new Error("offline"));
+      await expect(mutation).rejects.toThrow("offline");
+    });
+    expect(qc.getQueryData<string[]>(key)).toEqual(["issue-1", "issue-2"]);
   });
 });

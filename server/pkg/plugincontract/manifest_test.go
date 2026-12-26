@@ -77,6 +77,24 @@ func TestParseManifestAcceptsReferenceDocument(t *testing.T) {
 	}
 }
 
+func TestWorkspacePageSurfaceIsAvailableToHosts(t *testing.T) {
+	raw := mutate(t, func(doc map[string]any) {
+		contributes := doc["contributes"].(map[string]any)
+		surfaces := contributes["surfaces"].([]any)
+		surfaces[0].(map[string]any)["type"] = SurfaceWorkspacePage
+	})
+	manifest, _, err := ParseManifest(raw)
+	if err != nil {
+		t.Fatalf("ParseManifest: %v", err)
+	}
+	if manifest.Contributes.Surfaces[0].Type != SurfaceWorkspacePage {
+		t.Fatalf("surface type = %q", manifest.Contributes.Surfaces[0].Type)
+	}
+	if err := manifest.CheckCapabilities(HostCapabilities()); err != nil {
+		t.Fatalf("workspace_page must be runnable by the host: %v", err)
+	}
+}
+
 func TestParseManifestAcceptsScheduledHook(t *testing.T) {
 	raw := mutate(t, func(doc map[string]any) {
 		contributes := doc["contributes"].(map[string]any)
@@ -494,7 +512,7 @@ func TestCheckCapabilitiesReportsEveryUnavailableContribution(t *testing.T) {
 	}
 
 	full := Capabilities{
-		SurfaceTypes:  map[string]bool{SurfaceIssuePanel: true, SurfaceSidebarPanel: true, SurfaceModal: true},
+		SurfaceTypes:  map[string]bool{SurfaceIssuePanel: true, SurfaceSidebarPanel: true, SurfaceModal: true, SurfaceWorkspacePage: true},
 		HookTriggers:  map[string]bool{TriggerUI: true, TriggerManual: true, TriggerAgent: true, TriggerEvent: true, TriggerSchedule: true},
 		HookTransport: map[string]bool{TransportHTTP: true, TransportMCP: true},
 		ResourceTypes: map[string]bool{ResourceSkill: true},

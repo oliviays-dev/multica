@@ -1,4 +1,5 @@
 import { api } from "@multica/core/api";
+import type { KnowledgePageContext } from "@multica/core/chat";
 
 /**
  * The host half of the bridge.
@@ -19,7 +20,20 @@ type BridgeMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 type BridgeRequest =
   | { id: string; kind: "action"; method: BridgeMethod; path: string; body?: unknown }
-  | { id: string; kind: "ui.resize"; height: number };
+  | { id: string; kind: "ui.resize"; height: number }
+  | { id: string; kind: "ui.openExternal"; url: string }
+  | {
+      id: string;
+      kind: "ui.webPreview";
+      url: string;
+      bounds: { x: number; y: number; width: number; height: number };
+    }
+  | { id: string; kind: "ui.closeWebPreview" }
+  | {
+      id: string;
+      kind: "ui.pageContext";
+      context: KnowledgePageContext | null;
+    };
 
 /** Paths a surface may name. Anything else is refused before it reaches fetch. */
 const ALLOWED_PATHS: RegExp[] = [
@@ -48,6 +62,26 @@ function isBridgeRequest(value: unknown): value is BridgeRequest {
   const candidate = value as Record<string, unknown>;
   if (typeof candidate.id !== "string") return false;
   if (candidate.kind === "ui.resize") return typeof candidate.height === "number";
+  if (candidate.kind === "ui.openExternal") {
+    return typeof candidate.url === "string" && candidate.url.length <= 4096;
+  }
+  if (candidate.kind === "ui.closeWebPreview") return true;
+  if (candidate.kind === "ui.pageContext") {
+    const context = candidate.context as Record<string, unknown> | null;
+    if (context === null) return true;
+    return typeof context === "object"
+      && context.type === "knowledge"
+      && typeof context.id === "string" && context.id.length > 0 && context.id.length <= 200
+      && typeof context.label === "string" && context.label.length > 0 && context.label.length <= 300
+      && (context.description === undefined
+        || (typeof context.description === "string" && context.description.length <= 500));
+  }
+  if (candidate.kind === "ui.webPreview") {
+    const bounds = candidate.bounds as Record<string, unknown> | null;
+    return typeof candidate.url === "string" && candidate.url.length <= 4096 &&
+      typeof bounds === "object" && bounds !== null &&
+      ["x", "y", "width", "height"].every((key) => typeof bounds[key] === "number" && Number.isFinite(bounds[key]));
+  }
   return (
     candidate.kind === "action" &&
     typeof candidate.path === "string" &&
@@ -64,6 +98,12 @@ export interface SurfaceBridgeOptions {
   /** Mounted-on issue, forwarded to /context so the surface knows where it is. */
   issueId?: string;
   onResize?: (height: number) => void;
+  onWebPreview?: (
+    url: string,
+    bounds: { x: number; y: number; width: number; height: number },
+  ) => Promise<{ native: boolean }>;
+  onCloseWebPreview?: () => Promise<void>;
+  onPageContext?: (context: KnowledgePageContext | null) => void;
 }
 
 export interface SurfaceBridge {
@@ -76,6 +116,8 @@ export interface SurfaceBridge {
   connect(frame: HTMLIFrameElement, theme: Record<string, string> | (() => Record<string, string>)): void;
   /** Pushes a theme change to an already-connected frame. */
   pushTheme(theme: Record<string, string>): void;
+  /** Ask the surface to open a semantic document reference from chat history. */
+  pushOpenDocument(id: string): void;
   close(): void;
 }
 
@@ -83,13 +125,54 @@ export function createSurfaceBridge(options: SurfaceBridgeOptions): SurfaceBridg
   let port: MessagePort | null = null;
   let closed = false;
   let connected = false;
+  let pendingOpenDocumentId: string | null = null;
   const connectListeners: Array<(event: MessageEvent) => void> = [];
+
+  const errorText = (error: unknown) => error instanceof Error ? error.message : "host UI request failed";
 
   const handle = async (request: BridgeRequest, port: MessagePort) => {
     if (request.kind === "ui.resize") {
       // Clamped: a surface asking for a 10-million-pixel frame is a bug or an
       // attempt to push the rest of the page out of view.
       options.onResize?.(Math.min(Math.max(0, request.height), MAX_RESIZE_PX));
+      return;
+    }
+    if (request.kind === "ui.openExternal") {
+      try {
+        const target = new URL(request.url);
+        if ((target.protocol !== "https:" && target.protocol !== "http:") || target.username || target.password) {
+          return;
+        }
+        // This is an explicit user action relayed over the private bridge. The
+        // sandbox stays opaque; the trusted host owns the new top-level tab.
+        window.open(target.toString(), "_blank", "noopener,noreferrer");
+      } catch {
+        return;
+      }
+      return;
+    }
+    if (request.kind === "ui.webPreview") {
+      try {
+        const native = await options.onWebPreview?.(request.url, request.bounds) ?? { native: false };
+        port.postMessage({ id: request.id, ok: true, status: 200, data: native });
+      } catch (error) {
+        // Always answer a UI request. Leaving the port silent turns one host
+        // failure into a delayed unhandled rejection inside the plugin.
+        port.postMessage({ id: request.id, ok: false, status: 500, error: errorText(error) });
+      }
+      return;
+    }
+    if (request.kind === "ui.closeWebPreview") {
+      try {
+        await options.onCloseWebPreview?.();
+        port.postMessage({ id: request.id, ok: true, status: 200, data: { closed: true } });
+      } catch (error) {
+        port.postMessage({ id: request.id, ok: false, status: 500, error: errorText(error) });
+      }
+      return;
+    }
+    if (request.kind === "ui.pageContext") {
+      options.onPageContext?.(request.context);
       return;
     }
 
@@ -133,10 +216,14 @@ export function createSurfaceBridge(options: SurfaceBridgeOptions): SurfaceBridg
         port = guestPort;
         port.onmessage = (portEvent) => {
           if (!isBridgeRequest(portEvent.data)) return;
-          void handle(portEvent.data, guestPort);
+          void handle(portEvent.data, guestPort).catch(() => undefined);
         };
         port.start();
         port.postMessage({ kind: "theme", theme: typeof theme === "function" ? theme() : theme });
+        if (pendingOpenDocumentId) {
+          port.postMessage({ kind: "ui.openDocument", id: pendingOpenDocumentId });
+          pendingOpenDocumentId = null;
+        }
       };
       connectListeners.push(onConnect);
       window.addEventListener("message", onConnect);
@@ -144,8 +231,13 @@ export function createSurfaceBridge(options: SurfaceBridgeOptions): SurfaceBridg
     pushTheme(theme) {
       port?.postMessage({ kind: "theme", theme });
     },
+    pushOpenDocument(id) {
+      pendingOpenDocumentId = id;
+      port?.postMessage({ kind: "ui.openDocument", id });
+    },
     close() {
       closed = true;
+      pendingOpenDocumentId = null;
       for (const listener of connectListeners.splice(0)) window.removeEventListener("message", listener);
       port?.close();
       port = null;

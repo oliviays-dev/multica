@@ -1,5 +1,11 @@
 export { PluginPanelSection } from "./plugin-panel-section";
 export { PluginSurfaceFrame } from "./plugin-surface-frame";
+export { PluginWorkspaceIndex, PluginWorkspacePage } from "./plugin-workspace-page";
+export {
+  collectWorkspacePageSurfaces,
+  useWorkspacePageSurfaces,
+} from "./workspace-page-surfaces";
+export type { WorkspacePageSurface } from "./workspace-page-surfaces";
 export { buildSurfaceFrameDocument } from "./surface-document";
 export {
   PluginHookMenuItems,

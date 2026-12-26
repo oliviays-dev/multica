@@ -283,6 +283,43 @@ func TestHookCarriesAnInvocationScopedCallbackToken(t *testing.T) {
 	}
 }
 
+func TestAgentHookSeparatesAgentActorFromDelegatedHuman(t *testing.T) {
+	harness := newHookTestServer(t)
+	service := hookTestService(t, harness)
+	host := hookTestHost(harness)
+	installation := hookTestInstallation(t, harness.server.URL+"/hooks/summarize", host, []string{plugincontract.TriggerAgent})
+	hook, err := FindHook(installation, "summarize")
+	if err != nil {
+		t.Fatalf("find hook: %v", err)
+	}
+	agentID := testInstallationID(t)
+	humanID := testInstallationID(t)
+	body, err := service.buildHookBody(context.Background(), HookInvocation{
+		Installation: installation,
+		Hook:         hook,
+		Trigger:      plugincontract.TriggerAgent,
+		Actor:        HookActor{Type: "agent", ID: agentID},
+		OnBehalfOf:   humanID,
+	})
+	if err != nil {
+		t.Fatalf("build hook body: %v", err)
+	}
+	if body.Actor.Type != "agent" || body.Actor.ID != uuidString(agentID) {
+		t.Fatalf("actor = %+v, want agent", body.Actor)
+	}
+	if body.OnBehalfOf == nil || body.OnBehalfOf.Type != "member" || body.OnBehalfOf.ID != uuidString(humanID) {
+		t.Fatalf("on_behalf_of = %+v, want the task originator", body.OnBehalfOf)
+	}
+	grant, err := service.Callbacks.Resolve(body.CallbackToken)
+	if err != nil {
+		t.Fatalf("resolve callback token: %v", err)
+	}
+	if grant.Actor.Type != "member" || uuidString(grant.Actor.ID) != uuidString(humanID) {
+		t.Fatalf("callback actor = %+v, want the delegated human for live membership checks", grant.Actor)
+	}
+	service.Callbacks.Revoke(body.CallbackToken)
+}
+
 // The host resolved and permission-checked the issue, so it says which one this
 // call is about. Without it a handler has to read a client-supplied field —
 // unvalidated for ui/manual, and absent entirely for event, where no client was

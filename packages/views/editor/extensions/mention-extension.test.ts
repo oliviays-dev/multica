@@ -102,6 +102,19 @@ describe("mention tokenizer", () => {
     expect(token!.attributes.type).toBe("issue");
   });
 
+  it("round-trips a knowledge document business link without @ prefix", () => {
+    const md = renderMarkdown({
+      attrs: { id: "source-1", label: "客户方案", type: "knowledge" },
+    });
+    expect(md).toBe("[客户方案](mention://knowledge/source-1)");
+    const token = tokenize(md);
+    expect(token?.attributes).toEqual({
+      label: "客户方案",
+      type: "knowledge",
+      id: "source-1",
+    });
+  });
+
   it("finds an issue mention nested inside task list Markdown", () => {
     const token = tokenize("- [ ] [MUL-123](mention://issue/aaa-bbb)");
     expect(token).toBeDefined();

@@ -80,9 +80,11 @@ import { stripMentionMarkdown } from "../../issues/utils/strip-mention-markdown"
 export interface MentionItem {
   id: string;
   label: string;
-  type: "member" | "agent" | "squad" | "issue" | "project" | "doc" | "all";
+  type: "member" | "agent" | "squad" | "issue" | "project" | "doc" | "knowledge" | "all";
   /** Optional grouping hint for injected context items. */
   group?: "current" | "recent" | "search";
+  /** Page context attached automatically whenever the composer becomes visible. */
+  autoAttach?: boolean;
   /** Secondary text shown beside the label (e.g. issue title) */
   description?: string;
   /** Issue status for StatusIcon rendering */
@@ -678,7 +680,7 @@ function MentionRow({
     );
   }
 
-  if (item.type === "doc") {
+  if (item.type === "doc" || item.type === "knowledge") {
     return (
       <button
         type="button"
@@ -691,8 +693,11 @@ function MentionRow({
         <span className="flex h-7 w-7 shrink-0 items-center justify-center">
           <FileText className="h-3.5 w-3.5 text-muted-foreground" />
         </span>
-        <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-          {item.label}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-foreground">{item.label}</span>
+          {item.description && (
+            <span className="block truncate text-muted-foreground">{item.description}</span>
+          )}
         </span>
       </button>
     );

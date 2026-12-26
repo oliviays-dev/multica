@@ -906,6 +906,69 @@ describe("ChatInput page context", () => {
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
     expect(onSend.mock.calls[0]![0]).toBe("A new question");
   });
+
+  it("auto-attaches a knowledge document and serializes it as a semantic mention", async () => {
+    const knowledge = {
+      ...page,
+      id: "source-1",
+      label: "客户方案",
+      description: "个人知识库 · 客户项目",
+      type: "knowledge" as const,
+      autoAttach: true,
+    };
+    const onSend = vi.fn<ChatInputOnSend>((_content, _ids, commitInput) => {
+      commitInput();
+      return true;
+    });
+    renderInput({ onSend, pageContext: knowledge });
+    await waitFor(() => expect(pageChip()).toHaveTextContent("客户方案个人知识库 · 客户项目"));
+
+    fireEvent.change(screen.getByTestId("editor"), { target: { value: "这份方案的预算是什么？" } });
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0])
+      .toBe("[客户方案](mention://knowledge/source-1)\n\n这份方案的预算是什么？");
+  });
+
+  it("lets the user remove the auto-attached knowledge document before sending", async () => {
+    const knowledge = {
+      ...page,
+      id: "source-1",
+      label: "客户方案",
+      type: "knowledge" as const,
+      autoAttach: true,
+    };
+    const onSend = vi.fn<ChatInputOnSend>((_content, _ids, commitInput) => {
+      commitInput();
+      return true;
+    });
+    renderInput({ onSend, pageContext: knowledge });
+    await waitFor(() => expect(pageChip()).toHaveTextContent("客户方案"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove page context" }));
+    expect(pageChip()).toBeNull();
+    fireEvent.change(screen.getByTestId("editor"), { target: { value: "这份方案的预算是什么？" } });
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]![0]).toBe("这份方案的预算是什么？");
+  });
+
+  it("re-attaches the current knowledge document when the floating dialog is opened again", async () => {
+    const knowledge = {
+      ...page,
+      id: "source-1",
+      label: "客户方案",
+      type: "knowledge" as const,
+      autoAttach: true,
+    };
+    const { rerender } = renderInput({ pageContext: knowledge, hidden: false });
+    await waitFor(() => expect(pageChip()).toHaveTextContent("客户方案"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove page context" }));
+    expect(pageChip()).toBeNull();
+
+    rerender(element({ pageContext: knowledge, hidden: true }));
+    rerender(element({ pageContext: knowledge, hidden: false }));
+    await waitFor(() => expect(pageChip()).toHaveTextContent("客户方案"));
+  });
 });
 
 describe("ChatInput project context", () => {

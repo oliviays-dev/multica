@@ -15,11 +15,12 @@ export type AppSpaceId =
   | "chat"
   | "autopilots"
   | "resources"
+  | "plugins"
   | "governance"
   | "settings";
 
-/** Settings lives in the rail footer rather than the space list. */
-export type RailSpaceId = Exclude<AppSpaceId, "settings">;
+/** Settings lives in the rail footer. Plugin pages use dynamic rail entries. */
+export type RailSpaceId = Exclude<AppSpaceId, "settings" | "plugins">;
 
 /** Spaces in rail order. */
 export const RAIL_SPACES: readonly RailSpaceId[] = [
@@ -49,6 +50,7 @@ const SPACE_BY_SEGMENT: Record<string, AppSpaceId> = {
   mcp: "resources",
   docs: "docs",
   apps: "team",
+  plugins: "plugins",
   runtimes: "agentCenter",
   "agent-templates": "agentCenter",
   usage: "governance",

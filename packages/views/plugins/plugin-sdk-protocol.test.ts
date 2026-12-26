@@ -12,9 +12,24 @@ describe("bridge message guards", () => {
   it("accepts the shapes both sides agreed on", () => {
     expect(isBridgeRequest({ id: "r1", kind: "action", method: "GET", path: "/context" })).toBe(true);
     expect(isBridgeRequest({ id: "r1", kind: "ui.resize", height: 200 })).toBe(true);
+    expect(isBridgeRequest({ id: "r1", kind: "ui.openExternal", url: "https://example.com/file.pdf" })).toBe(true);
+    expect(isBridgeRequest({
+      id: "r1",
+      kind: "ui.webPreview",
+      url: "https://example.com/article",
+      bounds: { x: 10, y: 20, width: 600, height: 500 },
+    })).toBe(true);
+    expect(isBridgeRequest({ id: "r1", kind: "ui.closeWebPreview" })).toBe(true);
+    expect(isBridgeRequest({
+      id: "r1",
+      kind: "ui.pageContext",
+      context: { type: "knowledge", id: "source-1", label: "客户方案", description: "个人知识库 · 根目录" },
+    })).toBe(true);
+    expect(isBridgeRequest({ id: "r1", kind: "ui.pageContext", context: null })).toBe(true);
     expect(isBridgeResponse({ id: "r1", ok: true, status: 200, data: {} })).toBe(true);
     expect(isBridgeResponse({ id: "r1", ok: false, status: 403, error: "nope" })).toBe(true);
     expect(isBridgeEvent({ kind: "theme", theme: {} })).toBe(true);
+    expect(isBridgeEvent({ kind: "ui.openDocument", id: "source-1" })).toBe(true);
   });
 
   it("rejects anything that only looks close enough", () => {
@@ -29,6 +44,11 @@ describe("bridge message guards", () => {
       { id: "r1", kind: "action", method: "GET" }, // no path
       { id: "r1", kind: "ui.resize" }, // no height
       { id: "r1", kind: "ui.resize", height: "200" }, // height must be a number
+      { id: "r1", kind: "ui.openExternal" }, // no url
+      { id: "r1", kind: "ui.openExternal", url: 7 }, // url must be a string
+      { id: "r1", kind: "ui.webPreview", url: "https://example.com", bounds: { x: 0, y: 0, width: 0 } },
+      { id: "r1", kind: "ui.pageContext", context: { type: "doc", id: "source-1", label: "x" } },
+      { id: "r1", kind: "ui.pageContext", context: { type: "knowledge", id: "", label: "x" } },
       { id: "r1", kind: "navigate", url: "https://evil.test" }, // unknown kind
     ]) {
       expect(isBridgeRequest(value)).toBe(false);
@@ -39,6 +59,7 @@ describe("bridge message guards", () => {
     // Both travel on the same port, so a mix-up would either resolve a call
     // with a theme payload or apply a response as design tokens.
     expect(isBridgeEvent({ id: "r1", ok: true, status: 200, data: {} })).toBe(false);
+    expect(isBridgeEvent({ kind: "ui.openDocument", id: "" })).toBe(false);
     expect(isBridgeResponse({ kind: "theme", theme: {} })).toBe(false);
   });
 

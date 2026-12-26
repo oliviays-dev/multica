@@ -3,7 +3,13 @@
 import { issueStatusCategory } from "@multica/core/issues";
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { selectRecentContexts, useRecentContextStore, type RecentContextEntry } from "@multica/core/chat";
+import {
+  selectPageContext,
+  selectRecentContexts,
+  usePageContextStore,
+  useRecentContextStore,
+  type RecentContextEntry,
+} from "@multica/core/chat";
 import { issueDetailOptions } from "@multica/core/issues/queries";
 import { projectDetailOptions } from "@multica/core/projects/queries";
 import type { Issue, Project } from "@multica/core/types";
@@ -83,6 +89,7 @@ export function parseCurrentContextRoute(pathname: string, searchParams: URLSear
 export function useChatContextItems(wsId: string): MentionItem[] {
   const { pathname, searchParams } = useNavigation();
   const currentRoute = parseCurrentContextRoute(pathname, searchParams);
+  const pageContext = usePageContextStore(selectPageContext(wsId));
   const recentEntries = useRecentContextStore(selectRecentContexts(wsId));
   const visibleRecentEntries = useMemo(
     () => recentEntries.slice(0, MAX_RECENT_MENTION_ITEMS),
@@ -110,6 +117,16 @@ export function useChatContextItems(wsId: string): MentionItem[] {
 
   return useMemo(() => {
     const currentItems: MentionItem[] = [];
+    if (pageContext) {
+      currentItems.push({
+        id: pageContext.id,
+        label: pageContext.label,
+        type: "knowledge",
+        description: pageContext.description,
+        group: "current",
+        autoAttach: true,
+      });
+    }
     if (currentIssue) currentItems.push(issueToMentionItem(currentIssue, "current"));
     if (currentProject) currentItems.push(projectToMentionItem(currentProject, "current"));
 
@@ -120,6 +137,6 @@ export function useChatContextItems(wsId: string): MentionItem[] {
       .slice(0, MAX_RECENT_MENTION_ITEMS);
 
     return [...currentItems, ...recentItems];
-  }, [currentIssue, currentProject, recentQueries, visibleRecentEntries]);
+  }, [currentIssue, currentProject, pageContext, recentQueries, visibleRecentEntries]);
 }
 

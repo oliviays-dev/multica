@@ -289,6 +289,10 @@ export function ChatInput({
   const attachedPage = pageContext && attachedPageKey === pageContextKey ? pageContext : null;
   const togglePageContext = () =>
     setAttachedPageKey((current) => (current === pageContextKey ? null : pageContextKey));
+  useEffect(() => {
+    if (hidden || !pageContextKey || !pageContext?.autoAttach) return;
+    setAttachedPageKey((current) => (current === pageContextKey ? current : pageContextKey));
+  }, [hidden, pageContext?.autoAttach, pageContextKey]);
 
   // The draft whose document the editor instance is currently HOLDING.
   //
@@ -820,7 +824,7 @@ export function ChatInput({
             >
               <Scan aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="shrink-0 font-medium text-foreground">{attachedPage.label}</span>
-              {attachedPage.type === "issue" && attachedPage.description && (
+              {(attachedPage.type === "issue" || attachedPage.type === "knowledge") && attachedPage.description && (
                 <span className="min-w-0 truncate text-muted-foreground">{attachedPage.description}</span>
               )}
               <button

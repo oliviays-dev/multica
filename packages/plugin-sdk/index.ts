@@ -18,10 +18,12 @@ import {
   isBridgeResponse,
   type BridgeMethod,
   type BridgeRequest,
+  type PageContextPayload,
   type ThemeTokens,
+  type WebPreviewBounds,
 } from "./protocol";
 
-export type { ThemeTokens } from "./protocol";
+export type { PageContextPayload, ThemeTokens, WebPreviewBounds } from "./protocol";
 
 export interface PluginContext {
   workspace: { id: string; name: string; slug: string };
@@ -96,6 +98,7 @@ class Bridge {
   private sequence = 0;
   private theme: ThemeTokens = {};
   private readonly themeListeners = new Set<(theme: ThemeTokens) => void>();
+  private readonly openDocumentListeners = new Set<(id: string) => void>();
 
   constructor() {
     this.ready = new Promise((resolve) => {
@@ -118,7 +121,8 @@ class Bridge {
   private onPortMessage = (event: MessageEvent) => {
     const message = event.data;
     if (isBridgeEvent(message)) {
-      this.applyTheme(message.theme);
+      if (message.kind === "theme") this.applyTheme(message.theme);
+      else for (const listener of this.openDocumentListeners) listener(message.id);
       return;
     }
     if (!isBridgeResponse(message)) return;
@@ -151,6 +155,11 @@ class Bridge {
     return () => this.themeListeners.delete(listener);
   }
 
+  onOpenDocument(listener: (id: string) => void): () => void {
+    this.openDocumentListeners.add(listener);
+    return () => this.openDocumentListeners.delete(listener);
+  }
+
   /** Fire-and-forget: the host never answers these. */
   notify(request: BridgeRequest) {
     if (this.port) this.port.postMessage(request);
@@ -165,6 +174,20 @@ class Bridge {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new MulticaPluginError(408, `Multica did not answer ${method} ${path} in time`));
+      }, DEFAULT_TIMEOUT_MS);
+      this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
+      this.port?.postMessage(request);
+    });
+  }
+
+  async uiRequest<T>(kind: "ui.webPreview" | "ui.closeWebPreview", payload: Record<string, unknown> = {}): Promise<T> {
+    await this.ready;
+    const id = `r${++this.sequence}`;
+    const request = { id, kind, ...payload } as BridgeRequest;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new MulticaPluginError(408, `Multica did not answer ${kind} in time`));
       }, DEFAULT_TIMEOUT_MS);
       this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
       this.port?.postMessage(request);
@@ -267,6 +290,25 @@ export const multica = {
     /** Ask the host for a different frame height, in CSS pixels. */
     resize(height: number) {
       bridge.notify({ id: `resize${Date.now()}`, kind: "ui.resize", height: Math.max(0, Math.round(height)) });
+    },
+    /** Open a source or original file through the trusted host page. */
+    openExternal(url: string) {
+      bridge.notify({ id: `open${Date.now()}`, kind: "ui.openExternal", url });
+    },
+    /** Ask the trusted host to host a real isolated browser view when available. */
+    async openWebPreview(url: string, bounds: WebPreviewBounds): Promise<{ native: boolean }> {
+      return bridge.uiRequest<{ native: boolean }>("ui.webPreview", { url, bounds });
+    },
+    async closeWebPreview(): Promise<void> {
+      await bridge.uiRequest<{ closed: boolean }>("ui.closeWebPreview");
+    },
+    /** Publish the document currently open in a workspace page for chat context. */
+    setPageContext(context: PageContextPayload | null) {
+      bridge.notify({ id: `page-context${Date.now()}`, kind: "ui.pageContext", context });
+    },
+    /** Receive an explicit document-open request from a semantic chat link. */
+    onOpenDocument(listener: (id: string) => void): () => void {
+      return bridge.onOpenDocument(listener);
     },
     /** Current design tokens, and a subscription for theme switches. */
     onThemeChange(listener: (theme: ThemeTokens) => void): () => void {

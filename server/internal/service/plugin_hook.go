@@ -98,6 +98,10 @@ type HookInvocation struct {
 	// EventType is set only for the event trigger, and names what happened.
 	EventType string
 	Actor     HookActor
+	// OnBehalfOf is the human whose authority an agent-triggered read uses.
+	// It is separate from Actor: the agent chose the tool, while only a real
+	// task originator can delegate access to that person's private data.
+	OnBehalfOf pgtype.UUID
 	// IssueID is the issue this call is about, when there is one. It narrows the
 	// callback token so a handler answering about one issue cannot use the same
 	// grant to reach across the workspace.
@@ -128,9 +132,10 @@ type hookRequestBody struct {
 	// by the host. Sent because the alternative is every handler reading it out
 	// of client-supplied `input` — unvalidated, and absent entirely for the event
 	// trigger, where no client was involved at all.
-	IssueID string           `json:"issue_id,omitempty"`
-	Actor   hookRequestActor `json:"actor"`
-	Input   json.RawMessage  `json:"input,omitempty"`
+	IssueID    string            `json:"issue_id,omitempty"`
+	Actor      hookRequestActor  `json:"actor"`
+	OnBehalfOf *hookRequestActor `json:"on_behalf_of,omitempty"`
+	Input      json.RawMessage   `json:"input,omitempty"`
 	// Config is the installation's non-secret configuration, the values an
 	// administrator typed into the host-rendered form. Sent because the handler
 	// has no other way to read them — the Action API deliberately has no config
@@ -404,6 +409,12 @@ func (s *PluginService) buildHookBody(ctx context.Context, invocation HookInvoca
 	if invocation.IssueID.Valid {
 		body.IssueID = uuidString(invocation.IssueID)
 	}
+	if invocation.OnBehalfOf.Valid {
+		body.OnBehalfOf = &hookRequestActor{
+			Type: "member",
+			ID:   uuidString(invocation.OnBehalfOf),
+		}
+	}
 	body.Config = nonSecretConfig(invocation.Installation)
 	if invocation.Input != nil {
 		encoded, err := json.Marshal(invocation.Input)
@@ -413,7 +424,13 @@ func (s *PluginService) buildHookBody(ctx context.Context, invocation HookInvoca
 		body.Input = encoded
 	}
 	if s.Callbacks != nil {
-		token, err := s.Callbacks.Issue(ctx, invocation)
+		callbackInvocation := invocation
+		if invocation.OnBehalfOf.Valid {
+			// A delegated read re-checks the human's live membership through
+			// /context. The write actor remains recorded separately above.
+			callbackInvocation.Actor = HookActor{Type: "member", ID: invocation.OnBehalfOf}
+		}
+		token, err := s.Callbacks.Issue(ctx, callbackInvocation)
 		if err != nil {
 			return hookRequestBody{}, err
 		}

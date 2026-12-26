@@ -56,6 +56,7 @@ const PAGE_KEYWORDS: Record<WorkspacePageKey, string[]> = {
   skills: ["skills", "library", "技能"],
   mcp: ["mcp", "model context protocol", "tools", "MCP", "工具"],
   apps: ["apps", "integrations", "connected", "accounts", "composio", "应用", "集成"],
+  plugins: ["plugins", "extensions", "插件", "扩展"],
   settings: ["settings", "config", "preferences", "设置", "配置"],
 };
 

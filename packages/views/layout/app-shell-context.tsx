@@ -3,7 +3,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { spaceForPath, type AppSpaceId } from "@multica/core/paths";
 import { useFeatureEnabled } from "@multica/core/config";
-import { DOCS_V1_FLAG } from "@multica/core/feature-flags";
+import { DOCS_V1_FLAG, PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { useSidebarSafe } from "@multica/ui/components/ui/sidebar";
 import { useNavigation } from "../navigation";
 
@@ -12,6 +12,7 @@ import { useNavigation } from "../navigation";
  * list-and-detail pages that already render their own list column in the
  * same card, so the shell adds no panel for them.
  */
+// A workspace_page owns the full page, including its own left navigation.
 export const PANEL_SPACES: ReadonlySet<AppSpaceId> = new Set(["workbench", "work", "team", "agentCenter", "autopilots", "docs", "resources", "governance"]);
 
 // Opening waits for the pointer to settle so sweeping across the rail does
@@ -76,7 +77,10 @@ export function AppShellProvider({
   // comment deep link is not replayed on every return to the space.
   const [spaceUrls, setSpaceUrls] = useState<Record<string, string>>({});
   const docsEnabled = useFeatureEnabled(DOCS_V1_FLAG, false);
-  const hasPanel = space !== null && PANEL_SPACES.has(space) && (space !== "docs" || docsEnabled);
+  const pluginsEnabled = useFeatureEnabled(PLUGINS_V1_FLAG, false);
+  const hasPanel = space !== null && PANEL_SPACES.has(space) &&
+    (space !== "docs" || docsEnabled) &&
+    (space !== "plugins" || pluginsEnabled);
   const [listCollapsed, setListCollapsed] = useState(false);
   const [peekSpace, setPeekSpace] = useState<AppSpaceId | null>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

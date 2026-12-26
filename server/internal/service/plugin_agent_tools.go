@@ -128,7 +128,10 @@ func (s *PluginService) AgentHookTools(ctx context.Context, workspaceID pgtype.U
 // agent's, exactly as they would be if the agent had written them directly.
 // author_type already has a value for that, which is why this trigger needs no
 // new one.
-func (s *PluginService) InvokeAgentHook(ctx context.Context, installationID, hookKey string, agentID pgtype.UUID, input json.RawMessage) (HookResult, error) {
+func (s *PluginService) InvokeAgentHook(ctx context.Context, installationID, hookKey string, agentID, onBehalfOf pgtype.UUID, input json.RawMessage) (HookResult, error) {
+	if !onBehalfOf.Valid {
+		return HookResult{}, pluginErrf(PluginErrorForbidden, "this agent run has no human originator to delegate")
+	}
 	caller, err := s.AuthorizePluginAction(ctx, installationID, pgtype.UUID{}, "")
 	if err != nil {
 		return HookResult{}, err
@@ -142,6 +145,7 @@ func (s *PluginService) InvokeAgentHook(ctx context.Context, installationID, hoo
 		Hook:         hook,
 		Trigger:      plugincontract.TriggerAgent,
 		Actor:        HookActor{Type: "agent", ID: agentID},
+		OnBehalfOf:   onBehalfOf,
 		Input:        rawInputOrNil(input),
 	}, 1)
 }

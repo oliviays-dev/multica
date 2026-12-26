@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { KnowledgePageContext } from "@multica/core/chat";
 import { pluginSurfaceLaunchOptions } from "@multica/core/plugins";
 import type { PluginInstallation, PluginSurface } from "@multica/core/types";
 import { cn } from "@multica/ui/lib/utils";
@@ -12,12 +13,30 @@ import { useThemeVersion } from "../editor/hooks/use-theme-version";
 
 const DEFAULT_HEIGHT = 220;
 
+type DesktopWebPreviewApi = {
+  showWebPreview: (request: {
+    url: string;
+    bounds: { x: number; y: number; width: number; height: number };
+  }) => Promise<{ native: boolean }>;
+  hideWebPreview: () => Promise<void>;
+};
+
+function desktopWebPreviewApi(): DesktopWebPreviewApi | undefined {
+  return (window as Window & { desktop?: DesktopWebPreviewApi }).desktop;
+}
+
 interface PluginSurfaceFrameProps {
   wsId: string;
   installation: PluginInstallation;
   surface: PluginSurface;
   issueId?: string;
   className?: string;
+  /** Fill a page-sized host instead of reporting the panel's content height. */
+  fill?: boolean;
+  /** Document requested through a semantic link in chat history. */
+  openDocumentId?: string | null;
+  /** Current document published by a workspace-page plugin for chat context. */
+  onPageContext?: (context: KnowledgePageContext | null) => void;
 }
 
 /**
@@ -27,9 +46,20 @@ interface PluginSurfaceFrameProps {
  * boundary and is always `sandbox="allow-scripts"` without
  * `allow-same-origin`; see buildSurfaceFrameDocument.
  */
-export function PluginSurfaceFrame({ wsId, installation, surface, issueId, className }: PluginSurfaceFrameProps) {
+export function PluginSurfaceFrame({
+  wsId,
+  installation,
+  surface,
+  issueId,
+  className,
+  fill = false,
+  openDocumentId,
+  onPageContext,
+}: PluginSurfaceFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
+  const onPageContextRef = useRef(onPageContext);
+  onPageContextRef.current = onPageContext;
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const launchInstance = useId();
 
@@ -67,6 +97,27 @@ export function PluginSurfaceFrame({ wsId, installation, surface, issueId, class
       bridgeToken: launch?.bridge_token ?? "",
       issueId,
       onResize: setHeight,
+      onWebPreview: async (url, bounds) => {
+        const desktop = desktopWebPreviewApi();
+        const frame = frameRef.current;
+        if (!desktop?.showWebPreview || !frame) return { native: false };
+        const outer = frame.getBoundingClientRect();
+        const scaleX = outer.width / Math.max(frame.clientWidth, 1);
+        const scaleY = outer.height / Math.max(frame.clientHeight, 1);
+        return desktop.showWebPreview({
+          url,
+          bounds: {
+            x: outer.left + bounds.x * scaleX,
+            y: outer.top + bounds.y * scaleY,
+            width: bounds.width * scaleX,
+            height: bounds.height * scaleY,
+          },
+        });
+      },
+      onCloseWebPreview: async () => {
+        await desktopWebPreviewApi()?.hideWebPreview();
+      },
+      onPageContext: (context) => onPageContextRef.current?.(context),
     }),
     [installation.id, launch?.bridge_token, issueId],
   );
@@ -95,6 +146,7 @@ export function PluginSurfaceFrame({ wsId, installation, surface, issueId, class
     return () => {
       window.removeEventListener("message", onMessage);
       bridge.close();
+      void desktopWebPreviewApi()?.hideWebPreview();
       frame.removeAttribute("srcdoc");
     };
   }, [bridge, surfaceDocument, surfaceInstance]);
@@ -102,6 +154,10 @@ export function PluginSurfaceFrame({ wsId, installation, surface, issueId, class
   useEffect(() => {
     if (navigated) bridge.close();
   }, [navigated, bridge]);
+
+  useEffect(() => {
+    if (openDocumentId) bridge.pushOpenDocument(openDocumentId);
+  }, [bridge, openDocumentId]);
 
   // A connected surface follows theme and mode switches live; before it
   // connects, connect() sends the theme current at that moment.
@@ -132,7 +188,7 @@ export function PluginSurfaceFrame({ wsId, installation, surface, issueId, class
   }
 
   return (
-    <div ref={anchorRef} className={cn("overflow-hidden rounded-lg border border-surface-border", className)}>
+    <div ref={anchorRef} className={cn("overflow-hidden rounded-lg border border-surface-border", fill && "h-full", className)}>
       {failed ? (
         <div className="px-4 py-3 text-caption text-muted-foreground">
           <PluginSurfaceNotice installation={installation} kind="failed" />
@@ -148,8 +204,8 @@ export function PluginSurfaceFrame({ wsId, installation, surface, issueId, class
         // This is the host-authored wrapper, so same-origin is intentional. Its
         // nested plugin iframe remains opaque and owns no app credential.
         sandbox="allow-scripts allow-same-origin"
-        className="w-full border-0 bg-transparent"
-        style={{ height }}
+        className={cn("w-full border-0 bg-transparent", fill && "h-full")}
+        style={fill ? { height: "100%" } : { height }}
       />
     </div>
   );

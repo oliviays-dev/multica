@@ -134,6 +134,32 @@ func TestRemoteMCPDaemonTokenForClaim(t *testing.T) {
 	}
 }
 
+func TestPluginHookToolDaemonTokenForClaim(t *testing.T) {
+	runtime := db.AgentRuntime{
+		WorkspaceID: parseUUID(testWorkspaceID),
+		DaemonID:    strToText("daemon-plugin-hooks"),
+	}
+	raw, params, err := remoteMCPDaemonTokenForClaim(AgentTaskResponse{
+		PluginHookTools: []service.PluginHookTool{{
+			InstallationID: "installation-1",
+			HookKey:        "knowledge_ask",
+			Name:           "hiknowledge__knowledge_ask",
+		}},
+	}, runtime)
+	if err != nil {
+		t.Fatalf("remoteMCPDaemonTokenForClaim: %v", err)
+	}
+	if !strings.HasPrefix(raw, "mdt_") {
+		t.Fatalf("raw token has unexpected prefix")
+	}
+	if len(params) != 1 || params[0].TokenHash != auth.HashToken(raw) {
+		t.Fatalf("daemon token params do not contain the generated token hash")
+	}
+	if params[0].WorkspaceID != runtime.WorkspaceID || params[0].DaemonID != "daemon-plugin-hooks" {
+		t.Fatalf("daemon token scope = (%v, %q)", params[0].WorkspaceID, params[0].DaemonID)
+	}
+}
+
 func TestListDaemonWorkspaces_UserScopedAndConditional(t *testing.T) {
 	w := testutil.Call(t, testHandler.ListDaemonWorkspaces, newRequest(http.MethodGet, "/api/daemon/workspaces", nil)).Want(http.StatusOK)
 

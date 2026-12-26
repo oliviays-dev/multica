@@ -323,14 +323,21 @@ func TestExamplePluginAgentHookRoundTripIsSigned(t *testing.T) {
 
 	sentinel := quietServer(t, func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {
-			HookKey string         `json:"hook_key"`
-			Trigger string         `json:"trigger"`
-			Config  map[string]any `json:"config"`
+			HookKey    string         `json:"hook_key"`
+			Trigger    string         `json:"trigger"`
+			Config     map[string]any `json:"config"`
+			OnBehalfOf *struct {
+				Type string `json:"type"`
+				ID   string `json:"id"`
+			} `json:"on_behalf_of"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
 		seenSignature = r.Header.Get("X-Multica-Signature")
 		seenTimestamp = r.Header.Get("X-Multica-Timestamp")
 		seenHook, seenTrigger, seenConfig = payload.HookKey, payload.Trigger, payload.Config
+		if payload.OnBehalfOf == nil || payload.OnBehalfOf.Type != "member" || payload.OnBehalfOf.ID != testUserID {
+			t.Errorf("agent hook did not carry the delegated task originator: %+v", payload.OnBehalfOf)
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = fmt.Fprintf(w, `{"deploy_count":1,"summary":"1 deploy to %vcheckout-api"}`, payload.Config["service_prefix"])
@@ -342,7 +349,7 @@ func TestExamplePluginAgentHookRoundTripIsSigned(t *testing.T) {
 
 	input := json.RawMessage(`{"service":"checkout-api","window_minutes":120}`)
 	result, err := testHandler.PluginService.InvokeAgentHook(
-		context.Background(), installationID, "correlate_deploys", parseUUID(testUserID), input)
+		context.Background(), installationID, "correlate_deploys", parseUUID(testUserID), parseUUID(testUserID), input)
 	if err != nil {
 		t.Fatalf("agent hook invocation: %v", err)
 	}

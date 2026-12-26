@@ -54,8 +54,12 @@ func (h *Handler) InvokeAgentPluginHook(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	onBehalfOf := task.OriginatorUserID
+	if !onBehalfOf.Valid {
+		onBehalfOf = task.InitiatorUserID
+	}
 	result, err := h.PluginService.InvokeAgentHook(
-		r.Context(), uuidToString(installation.ID), req.HookKey, task.AgentID, req.Input)
+		r.Context(), uuidToString(installation.ID), req.HookKey, task.AgentID, onBehalfOf, req.Input)
 	if err != nil {
 		// 200 with an error body, deliberately.
 		//

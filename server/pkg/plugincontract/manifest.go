@@ -42,9 +42,10 @@ const (
 
 // Surface types. A surface is an iframe the host mounts at a fixed location.
 const (
-	SurfaceIssuePanel   = "issue_panel"
-	SurfaceSidebarPanel = "sidebar_panel"
-	SurfaceModal        = "modal"
+	SurfaceIssuePanel    = "issue_panel"
+	SurfaceSidebarPanel  = "sidebar_panel"
+	SurfaceModal         = "modal"
+	SurfaceWorkspacePage = "workspace_page"
 )
 
 // Hook triggers. Declaring a trigger says who may invoke the hook, never what
@@ -565,7 +566,7 @@ func (m Manifest) validateContributions() error {
 		}
 		surfaceKeys[surface.Key] = true
 		switch surface.Type {
-		case SurfaceIssuePanel, SurfaceSidebarPanel, SurfaceModal:
+		case SurfaceIssuePanel, SurfaceSidebarPanel, SurfaceModal, SurfaceWorkspacePage:
 		default:
 			return fmt.Errorf("%s.type is unsupported: %q", field, surface.Type)
 		}

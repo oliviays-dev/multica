@@ -66,6 +66,7 @@ export type NavLabelKey =
   | "skills"
   | "mcp"
   | "apps"
+  | "plugins"
   | "settings";
 
 /** Stable identifier for each workspace navigation page. */
@@ -88,6 +89,7 @@ export type WorkspacePageKey =
   | "skills"
   | "mcp"
   | "apps"
+  | "plugins"
   | "settings";
 
 export interface WorkspacePage {
@@ -122,6 +124,7 @@ export const WORKSPACE_PAGES: Record<WorkspacePageKey, WorkspacePage> = {
   skills: { segment: "skills", icon: "BookOpenText", navKey: "skills" },
   mcp: { segment: "mcp", icon: "Server", navKey: "mcp" },
   apps: { segment: "apps", icon: "Plug", navKey: "apps" },
+  plugins: { segment: "plugins", icon: "Plug", navKey: "plugins" },
   settings: { segment: "settings", icon: "Settings", navKey: "settings" },
 };
 

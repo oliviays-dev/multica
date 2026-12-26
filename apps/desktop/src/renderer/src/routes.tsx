@@ -23,6 +23,7 @@ import { AutopilotsPage } from "@multica/views/autopilots/components";
 import { MyIssuesPage } from "@multica/views/my-issues";
 import { SkillsPage } from "@multica/views/skills";
 import { WorkbenchesPage, WorkbenchDetailPage } from "./pages/workbench-pages";
+import { PluginWorkspaceIndex, PluginWorkspacePage } from "./pages/plugin-workspace-page";
 import { McpPage } from "@multica/views/resources";
 import { AppsPage } from "@multica/views/apps";
 import { DesktopRuntimesPage } from "./components/desktop-runtimes-page";
@@ -142,6 +143,8 @@ export const appRoutes: RouteObject[] = [
           { index: true, element: null },
           { path: "workbenches", element: <WorkbenchesPage /> },
           { path: "workbenches/:workbenchId", element: <WorkbenchDetailPage /> },
+          { path: "plugins", element: <PluginWorkspaceIndex /> },
+          { path: "plugins/:installationId/:surfaceKey", element: <PluginWorkspacePage /> },
           {
             path: "issues",
             element: (

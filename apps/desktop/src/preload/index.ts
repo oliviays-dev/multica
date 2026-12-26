@@ -75,6 +75,13 @@ import type {
   SaveTextFileResult,
 } from "../shared/document-export";
 import {
+  WEB_PREVIEW_BOUNDS_CHANNEL,
+  WEB_PREVIEW_HIDE_CHANNEL,
+  WEB_PREVIEW_SHOW_CHANNEL,
+  type WebPreviewBounds,
+  type WebPreviewShowRequest,
+} from "../shared/web-preview";
+import {
   MAIN_RENDERER_CHANNEL_STATE_CHANNEL,
   NEW_WINDOW_SHORTCUT_CHANNEL,
   parseTabSelectionShortcutKey,
@@ -216,6 +223,12 @@ const desktopAPI = {
     subscribeToMainRendererChannel("issue:open", callback),
   /** Open a URL in the default browser */
   openExternal: (url: string) => ipcRenderer.invoke("shell:openExternal", url),
+  /** Host a real browser view inside this window for Desktop web materials. */
+  showWebPreview: (request: WebPreviewShowRequest) =>
+    ipcRenderer.invoke(WEB_PREVIEW_SHOW_CHANNEL, request) as Promise<{ native: boolean }>,
+  setWebPreviewBounds: (bounds: WebPreviewBounds) =>
+    ipcRenderer.invoke(WEB_PREVIEW_BOUNDS_CHANNEL, bounds) as Promise<boolean>,
+  hideWebPreview: () => ipcRenderer.invoke(WEB_PREVIEW_HIDE_CHANNEL),
   /** Download a file by URL through Electron's native download system.
    *  Shows a save dialog and saves to disk. Unlike openExternal, this
    *  avoids browser rendering of HTML files on Linux.

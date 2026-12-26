@@ -44,14 +44,50 @@ export type BridgeRequest =
       id: string;
       kind: "ui.resize";
       height: number;
+    }
+  | {
+      id: string;
+      kind: "ui.openExternal";
+      url: string;
+    }
+  | {
+      id: string;
+      kind: "ui.webPreview";
+      url: string;
+      bounds: WebPreviewBounds;
+    }
+  | {
+      id: string;
+      kind: "ui.closeWebPreview";
+    }
+  | {
+      id: string;
+      kind: "ui.pageContext";
+      context: PageContextPayload | null;
     };
+
+export interface WebPreviewBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface PageContextPayload {
+  type: "knowledge";
+  id: string;
+  label: string;
+  description?: string;
+}
 
 export type BridgeResponse =
   | { id: string; ok: true; status: number; data: unknown }
   | { id: string; ok: false; status: number; error: string };
 
-/** Host-initiated, unsolicited: theme changes while the surface is mounted. */
-export type BridgeEvent = { kind: "theme"; theme: ThemeTokens };
+/** Host-initiated, unsolicited events while the surface is mounted. */
+export type BridgeEvent =
+  | { kind: "theme"; theme: ThemeTokens }
+  | { kind: "ui.openDocument"; id: string };
 
 export type BridgeMessage = BridgeResponse | BridgeEvent;
 
@@ -63,7 +99,10 @@ export function isBridgeResponse(message: unknown): message is BridgeResponse {
 
 export function isBridgeEvent(message: unknown): message is BridgeEvent {
   if (typeof message !== "object" || message === null) return false;
-  return (message as Record<string, unknown>).kind === "theme";
+  const candidate = message as Record<string, unknown>;
+  return candidate.kind === "theme"
+    || (candidate.kind === "ui.openDocument"
+      && typeof candidate.id === "string" && candidate.id.length > 0 && candidate.id.length <= 200);
 }
 
 export function isBridgeRequest(message: unknown): message is BridgeRequest {
@@ -71,5 +110,25 @@ export function isBridgeRequest(message: unknown): message is BridgeRequest {
   const candidate = message as Record<string, unknown>;
   if (typeof candidate.id !== "string") return false;
   if (candidate.kind === "ui.resize") return typeof candidate.height === "number";
+  if (candidate.kind === "ui.openExternal") {
+    return typeof candidate.url === "string" && candidate.url.length <= 4096;
+  }
+  if (candidate.kind === "ui.closeWebPreview") return true;
+  if (candidate.kind === "ui.pageContext") {
+    const context = candidate.context as Record<string, unknown> | null;
+    if (context === null) return true;
+    return typeof context === "object"
+      && context.type === "knowledge"
+      && typeof context.id === "string" && context.id.length > 0 && context.id.length <= 200
+      && typeof context.label === "string" && context.label.length > 0 && context.label.length <= 300
+      && (context.description === undefined
+        || (typeof context.description === "string" && context.description.length <= 500));
+  }
+  if (candidate.kind === "ui.webPreview") {
+    const bounds = candidate.bounds as Record<string, unknown> | null;
+    return typeof candidate.url === "string" && candidate.url.length <= 4096 &&
+      typeof bounds === "object" && bounds !== null &&
+      ["x", "y", "width", "height"].every((key) => typeof bounds[key] === "number" && Number.isFinite(bounds[key]));
+  }
   return candidate.kind === "action" && typeof candidate.path === "string" && typeof candidate.method === "string";
 }

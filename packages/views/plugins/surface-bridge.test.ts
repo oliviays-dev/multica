@@ -101,6 +101,80 @@ describe("surface bridge", () => {
     expect(heights).toEqual([4000, 0]);
   });
 
+  it("opens only explicit HTTP(S) source URLs from the trusted host page", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    const { port, posted } = connectedBridge();
+    port.postMessage({ id: "open-1", kind: "ui.openExternal", url: "https://knowledge.example/file.pdf" });
+    port.postMessage({ id: "open-2", kind: "ui.openExternal", url: "javascript:alert(1)" });
+    await answered(port, posted);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledWith("https://knowledge.example/file.pdf", "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
+  it("delegates native web preview and closes it through explicit host callbacks", async () => {
+    const onWebPreview = vi.fn(async () => ({ native: true }));
+    const onCloseWebPreview = vi.fn(async () => undefined);
+    const { port, posted } = connectedBridge({
+      installationId: "installation-1",
+      bridgeToken: TOKEN,
+      onWebPreview,
+      onCloseWebPreview,
+    });
+    port.postMessage({
+      id: "preview",
+      kind: "ui.webPreview",
+      url: "https://gist.github.com/example",
+      bounds: { x: 1, y: 2, width: 300, height: 400 },
+    });
+    await vi.waitFor(() => expect(posted).toContainEqual(expect.objectContaining({
+      id: "preview",
+      ok: true,
+      data: { native: true },
+    })));
+    expect(onWebPreview).toHaveBeenCalledWith(
+      "https://gist.github.com/example",
+      { x: 1, y: 2, width: 300, height: 400 },
+    );
+    port.postMessage({ id: "close", kind: "ui.closeWebPreview" });
+    await vi.waitFor(() => expect(onCloseWebPreview).toHaveBeenCalledTimes(1));
+  });
+
+  it("answers a failed native web preview request instead of leaving the plugin waiting", async () => {
+    const { port, posted } = connectedBridge({
+      installationId: "installation-1",
+      bridgeToken: TOKEN,
+      onWebPreview: vi.fn(async () => { throw new Error("desktop preview unavailable"); }),
+    });
+    port.postMessage({
+      id: "preview-failed",
+      kind: "ui.webPreview",
+      url: "https://gist.github.com/example",
+      bounds: { x: 0, y: 0, width: 300, height: 400 },
+    });
+    await vi.waitFor(() => expect(posted).toContainEqual(expect.objectContaining({
+      id: "preview-failed",
+      ok: false,
+      status: 500,
+      error: "desktop preview unavailable",
+    })));
+  });
+
+  it("answers a failed native web preview close request", async () => {
+    const { port, posted } = connectedBridge({
+      installationId: "installation-1",
+      bridgeToken: TOKEN,
+      onCloseWebPreview: vi.fn(async () => { throw new Error("preview window already gone"); }),
+    });
+    port.postMessage({ id: "close-failed", kind: "ui.closeWebPreview" });
+    await vi.waitFor(() => expect(posted).toContainEqual(expect.objectContaining({
+      id: "close-failed",
+      ok: false,
+      status: 500,
+      error: "preview window already gone",
+    })));
+  });
+
   it("sends the theme current at connection, then each pushed change", async () => {
     const bridge = createSurfaceBridge({ installationId: "installation-1", bridgeToken: TOKEN });
     const frame = { contentWindow: {} } as unknown as HTMLIFrameElement;
@@ -150,6 +224,59 @@ describe("surface bridge", () => {
     expect(mockCall).toHaveBeenCalledWith("installation-1", expect.objectContaining({ path: "/context" }));
     expect(replayMessages).toHaveLength(0);
     expect(acceptedMessages).toContainEqual(expect.objectContaining({ kind: "theme" }));
+    bridge.close();
+  });
+
+  it("relays bounded knowledge page context for the chat composer", async () => {
+    const contexts: unknown[] = [];
+    const { port } = connectedBridge({
+      installationId: "installation-1",
+      bridgeToken: TOKEN,
+      onPageContext: (context) => contexts.push(context),
+    });
+    port.postMessage({
+      id: "context-1",
+      kind: "ui.pageContext",
+      context: {
+        type: "knowledge",
+        id: "source-1",
+        label: "客户方案",
+        description: "个人知识库 · 客户项目",
+      },
+    });
+    port.postMessage({ id: "context-2", kind: "ui.pageContext", context: null });
+    port.postMessage({
+      id: "context-bad",
+      kind: "ui.pageContext",
+      context: { type: "knowledge", id: "", label: "x" },
+    });
+    await vi.waitFor(() => expect(contexts).toHaveLength(2));
+    expect(contexts).toEqual([
+      {
+        type: "knowledge",
+        id: "source-1",
+        label: "客户方案",
+        description: "个人知识库 · 客户项目",
+      },
+      null,
+    ]);
+  });
+
+  it("delivers a linked document id after the guest connects", async () => {
+    const bridge = createSurfaceBridge({ installationId: "installation-1", bridgeToken: TOKEN });
+    const frame = { contentWindow: {} } as unknown as HTMLIFrameElement;
+    const commands: unknown[] = [];
+    const channel = new MessageChannel();
+    channel.port2.onmessage = (event) => {
+      if ((event.data as { kind?: string } | null)?.kind === "ui.openDocument") commands.push(event.data);
+    };
+    channel.port2.start();
+    bridge.pushOpenDocument("source-42");
+    bridge.connect(frame, {});
+    connectMessage(frame.contentWindow, channel.port1);
+    await vi.waitFor(() => expect(commands).toEqual([{ kind: "ui.openDocument", id: "source-42" }]));
+    bridge.pushOpenDocument("source-43");
+    await vi.waitFor(() => expect(commands).toHaveLength(2));
     bridge.close();
   });
 

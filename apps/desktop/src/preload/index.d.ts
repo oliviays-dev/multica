@@ -33,6 +33,10 @@ import type {
   SaveTextFileResult,
 } from "../shared/document-export";
 import type {
+  WebPreviewBounds,
+  WebPreviewShowRequest,
+} from "../shared/web-preview";
+import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
   VoiceHistorySaveRequest,
@@ -76,6 +80,10 @@ interface DesktopAPI {
   onIssueOpen: (callback: (url: string) => void) => () => void;
   /** Open a URL in the default browser. */
   openExternal: (url: string) => Promise<void>;
+  /** Host an isolated native browser view inside this Desktop window. */
+  showWebPreview: (request: WebPreviewShowRequest) => Promise<{ native: boolean }>;
+  setWebPreviewBounds: (bounds: WebPreviewBounds) => Promise<boolean>;
+  hideWebPreview: () => Promise<void>;
   /** Download a file by URL through Electron's native download system.
    *  Shows a native save dialog. On non-desktop platforms this is undefined. */
   downloadURL: (url: string) => Promise<void>;

@@ -123,6 +123,9 @@ function workspaceScoped(slug: string) {
     mcp: () => `${ws}/mcp`,
     apps: () => `${ws}/apps`,
     appDetail: (toolkitSlug: string) => `${ws}/apps/${encode(toolkitSlug)}`,
+    plugins: () => `${ws}/plugins`,
+    pluginSurface: (installationId: string, surfaceKey: string) =>
+      `${ws}/plugins/${encode(installationId)}/${encode(surfaceKey)}`,
     settings: () => `${ws}/settings`,
     attachmentPreview: (id: string) => `${ws}/attachments/${encode(id)}/preview`,
   };

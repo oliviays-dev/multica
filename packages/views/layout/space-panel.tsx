@@ -21,6 +21,7 @@ import { GovernancePanel } from "./panels/governance-panel";
 import { TeamPanel } from "./panels/team-panel";
 import { KeptRowsRelease, WorkPanel } from "./panels/work-panel";
 import { WorkbenchPanel } from "./panels/workbench-panel";
+import { PluginPanel } from "./panels/plugin-panel";
 
 function WorkbenchSpacePanel() {
   return <WorkbenchPanel />;
@@ -40,6 +41,7 @@ const PANELS: Partial<Record<AppSpaceId, () => React.ReactNode>> = {
   agentCenter: AgentCenterPanel,
   autopilots: AutopilotsPanel,
   resources: ResourcesPanel,
+  plugins: PluginPanel,
   governance: GovernancePanel,
 };
 

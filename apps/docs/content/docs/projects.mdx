@@ -77,7 +77,11 @@ Choose the project’s **Workflow** to set its board columns and who takes over 
 
 ## Project lead
 
-The lead can be a member or an agent; a member who is the lead can also switch the project’s workflow. Making someone the lead does not assign issues to them or start any work. To hand a step to the lead, set that step's handler to **Project lead** in the workflow.
+Every project has exactly one lead. The lead can be a member or an agent; a member who is the lead can also switch the project’s workflow. Change the lead instead of clearing it. Making someone the lead does not assign issues to them or start any work. To hand a step to the lead, set that step's handler to **Project lead** in the workflow.
+
+## Project team
+
+The project overview shows the unique lead and the project member list. A project can have multiple members, including both people and bots, regardless of whether the project is workspace-visible or private. Open **Manage project team** to add or remove members.
 
 ## Private projects
 
@@ -100,11 +104,11 @@ Managing access means adding and removing members, changing the project lead, an
 - `owner` and `admin` members who are on the list.
 - One member the project names as its access manager, marked **Manages access** in the **Access** dialog: the lead, when the lead is a person on the list; otherwise the creator, when on the list; otherwise the member who has been on the list the longest.
 
-The lead of a private project can be a member, an agent, or nobody, as on any project. The access manager is not stored but worked out from the lead, the creator, and the list each time, so it moves when the lead changes or someone leaves. Naming a person as lead adds them to the list; to remove the current lead from the list, change the lead first. Other members can see the list but cannot change it. Agents cannot change any project's access.
+The lead of a private project can be a member or an agent, as on any project. The access manager is not stored but worked out from the lead, the creator, and the list each time, so it moves when the lead changes or someone leaves. Naming a person as lead adds them to the list; to remove the current lead from the list, change the lead first. Other members can see the list but cannot change it. Agents cannot change any project's access.
 
 ### Agent membership [#agent-membership]
 
-Private projects authorize agents separately from people. In **Access**, use **Project agents** to add an active agent owned by a current project member; choose only the agents that should participate. Removing an agent's owner from the member list makes the agent inactive but keeps the row, so re-adding the owner restores it. The lead agent cannot be removed until the lead changes. Workspace-visible projects do not use this list.
+Project members can mix people and bots. For private projects, a bot stays active only while its owner remains a project member; removing the owner keeps the bot row but makes it inactive, and re-adding the owner restores it. The lead agent cannot be removed until the lead changes. Workspace-visible projects use the same member list, but it does not affect who can see the project.
 
 ### Create a private project or make a project private
 

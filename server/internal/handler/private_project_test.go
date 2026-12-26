@@ -318,10 +318,10 @@ func TestPrivateProjectVisibilityAndMembersAPI(t *testing.T) {
 	if project.Visibility != projectaccess.VisibilityPrivate {
 		t.Fatalf("visibility = %q", project.Visibility)
 	}
-	// No lead was named and none is invented. The creator manages access to
-	// the project they made, which is what lets a regular member run one.
-	if project.LeadType != nil || project.LeadID != nil {
-		t.Fatalf("lead = %v %v, want none", project.LeadType, project.LeadID)
+	// The creator becomes the lead so every new project has one responsible
+	// person or agent.
+	if project.LeadType == nil || *project.LeadType != "member" || project.LeadID == nil || *project.LeadID != f.insider {
+		t.Fatalf("lead = %v %v, want the creator", project.LeadType, project.LeadID)
 	}
 
 	members := func(userID string) *testutil.Response {
@@ -683,7 +683,11 @@ func TestPrivateProjectLeadChangeRequiresAccessManager(t *testing.T) {
 				delete(body, "lead_id")
 			}
 			req := withURLParam(asUser(newRequest(http.MethodPut, "/api/projects/"+f.projectID, body), f.insider), "id", f.projectID)
-			testutil.Call(t, testHandler.UpdateProject, req).Want(http.StatusForbidden)
+			want := http.StatusForbidden
+			if change == "clear" || change == "id_only" || change == "type_only" {
+				want = http.StatusBadRequest
+			}
+			testutil.Call(t, testHandler.UpdateProject, req).Want(want)
 			var title, storedLead string
 			if err := testPool.QueryRow(context.Background(), `SELECT title, lead_id::text FROM project WHERE id = $1`, f.projectID).Scan(&title, &storedLead); err != nil {
 				t.Fatal(err)

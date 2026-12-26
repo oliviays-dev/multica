@@ -74,7 +74,9 @@ func TestUpdateProjectConcurrentPartialUpdate(t *testing.T) {
 			}
 			if clear {
 				for field := range changes {
-					changes[field] = nil
+					if field != "lead_type" && field != "lead_id" {
+						changes[field] = nil
+					}
 				}
 			}
 			var competing ProjectResponse
@@ -104,7 +106,6 @@ func TestUpdateProjectConcurrentPartialUpdate(t *testing.T) {
 }
 
 func TestUpdateProjectNullableFieldPresence(t *testing.T) {
-	agentID := dbfx.Agent(t, "project lead", testRuntimeID)
 	initial := map[string]string{
 		"description": "original description", "icon": "original icon",
 		"lead_type": "member", "lead_id": testUserID,
@@ -112,7 +113,6 @@ func TestUpdateProjectNullableFieldPresence(t *testing.T) {
 	}
 	values := map[string]string{
 		"description": "new description", "icon": "new icon",
-		"lead_type": "agent", "lead_id": agentID,
 		"start_date": "2026-04-01", "due_date": "2026-04-30",
 	}
 	for field, value := range values {

@@ -136,6 +136,7 @@ func listProjectsForTest(t *testing.T, query string) (titles []string, total int
 }
 
 func TestListProjectsFiltersSortsAndPages(t *testing.T) {
+	otherLeadID := createPlainMember(t, "project-list-lead@multica.test")
 	create := func(body map[string]any) ProjectResponse {
 		t.Helper()
 		w := httptest.NewRecorder()
@@ -147,7 +148,7 @@ func TestListProjectsFiltersSortsAndPages(t *testing.T) {
 		return p
 	}
 	create(map[string]any{"title": "plist alpha", "status": "planned", "priority": "high", "due_date": "2026-03-01",
-		"lead_type": "member", "lead_id": testUserID})
+		"lead_type": "member", "lead_id": otherLeadID})
 	create(map[string]any{"title": "plist beta", "status": "in_progress", "priority": "low", "due_date": "2026-01-15"})
 	create(map[string]any{"title": "plist gamma", "status": "completed", "priority": "high"})
 	create(map[string]any{"title": "other project", "status": "planned", "priority": "high"})
@@ -162,12 +163,16 @@ func TestListProjectsFiltersSortsAndPages(t *testing.T) {
 		t.Fatalf("status + priority filter = %v", titles)
 	}
 
-	titles, _, _ = listProjectsForTest(t, "q=plist&lead=member:"+testUserID)
+	titles, _, _ = listProjectsForTest(t, "q=plist&lead=member:"+otherLeadID)
 	if !slices.Equal(titles, []string{"plist alpha"}) {
 		t.Fatalf("lead filter = %v", titles)
 	}
-	titles, _, _ = listProjectsForTest(t, "q=plist&lead=none&sort=name")
+	titles, _, _ = listProjectsForTest(t, "q=plist&lead=member:"+testUserID+"&sort=name")
 	if !slices.Equal(titles, []string{"plist beta", "plist gamma"}) {
+		t.Fatalf("default creator lead filter = %v", titles)
+	}
+	titles, _, _ = listProjectsForTest(t, "q=plist&lead=none&sort=name")
+	if len(titles) != 0 {
 		t.Fatalf("no-lead filter = %v", titles)
 	}
 

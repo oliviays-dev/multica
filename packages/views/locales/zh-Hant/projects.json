@@ -278,6 +278,8 @@
     "workspace": "整個工作區",
     "private": "僅專案成員",
     "members_count": "專案成員 · {{count}}",
+    "manage_members": "管理專案成員",
+    "loading": "正在載入專案成員...",
     "add": "新增工作區成員",
     "search": "搜尋姓名或電子郵件...",
     "no_members": "沒有相符的成員",
@@ -298,6 +300,7 @@
     "no_agents": "沒有相符的 AI 代理",
     "no_agent_selected": "尚無專案 AI 代理",
     "agent_owner": "擁有者：{{name}}",
+    "agent_badge": "Bot",
     "remove_agent": "移除{{name}}",
     "agent_owner_inactive": "擁有者不是成員",
     "agent_archived": "已封存"

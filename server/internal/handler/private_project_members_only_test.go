@@ -106,7 +106,7 @@ func addProjectMembersAs(t *testing.T, userID, projectID string, ids ...string) 
 	return testutil.Call(t, testHandler.AddProjectMembers, req)
 }
 
-func TestPrivateProjectLeadIsOptionalAndMayBeAnAgent(t *testing.T) {
+func TestPrivateProjectLeadDefaultsToTheCreatorAndMayBeAnAgent(t *testing.T) {
 	f := newPrivateProjectFixture(t)
 	agentID := dbfx.Agent(t, f.marker+" lead agent", testRuntimeID, testutil.Cols{"owner_id": f.insider})
 	agentLead := projectLead{"agent", agentID}
@@ -124,10 +124,10 @@ func TestPrivateProjectLeadIsOptionalAndMayBeAnAgent(t *testing.T) {
 		})
 		return project.ID
 	}
-	t.Run("created with no lead", func(t *testing.T) {
+	t.Run("created without a named lead", func(t *testing.T) {
 		projectID := create(t, map[string]any{})
-		if got := loadProjectLead(t, projectID); got != (projectLead{}) {
-			t.Fatalf("lead = %+v, want none", got)
+		if got := loadProjectLead(t, projectID); got != (projectLead{"member", f.insider}) {
+			t.Fatalf("lead = %+v, want the creator", got)
 		}
 		if members := projectMemberIDs(t, projectID); len(members) != 1 || !members[f.insider] {
 			t.Fatalf("members = %v, want only the creator", members)
@@ -152,15 +152,11 @@ func TestPrivateProjectLeadIsOptionalAndMayBeAnAgent(t *testing.T) {
 		}
 	})
 
-	t.Run("handed to an agent, then cleared", func(t *testing.T) {
+	t.Run("handed from a person to an agent", func(t *testing.T) {
 		dbfx.Exec(t, `UPDATE project SET lead_type = 'member', lead_id = $1 WHERE id = $2`, f.insider, f.projectID)
 		updateProjectAs(t, f.insider, f.projectID, map[string]any{"lead_type": "agent", "lead_id": agentID}).Want(http.StatusOK)
 		if got := loadProjectLead(t, f.projectID); got != agentLead {
 			t.Fatalf("lead = %+v, want the agent", got)
-		}
-		updateProjectAs(t, testUserID, f.projectID, map[string]any{"lead_type": nil, "lead_id": nil}).Want(http.StatusOK)
-		if got := loadProjectLead(t, f.projectID); got != (projectLead{}) {
-			t.Fatalf("lead = %+v, want none", got)
 		}
 		if members := projectMemberIDs(t, f.projectID); len(members) != 2 || !members[testUserID] || !members[f.insider] {
 			t.Fatalf("members = %v, want them unchanged", members)
@@ -190,7 +186,6 @@ func TestProjectTurningPrivateKeepsItsLead(t *testing.T) {
 		{"lead who left the workspace", projectLead{"member", departed}, nil, projectLead{"member", departed}, []string{testUserID}},
 		{"person named in the same request", projectLead{}, map[string]any{"lead_type": "member", "lead_id": human}, projectLead{"member", human}, []string{testUserID, human}},
 		{"agent named in the same request", projectLead{"member", human}, map[string]any{"lead_type": "agent", "lead_id": agentID}, projectLead{"agent", agentID}, []string{testUserID}},
-		{"lead cleared in the same request", projectLead{"member", human}, map[string]any{"lead_type": nil, "lead_id": nil}, projectLead{}, []string{testUserID}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cols := testutil.Cols{}

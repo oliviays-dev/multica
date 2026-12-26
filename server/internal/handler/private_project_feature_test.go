@@ -153,8 +153,7 @@ func TestPrivateProjectEnforcedKeepsExistingConfigAndAllowsReductions(t *testing
 	updateProjectAs(t, testUserID, f.projectID, map[string]any{"title": f.marker + " renamed"}).Want(http.StatusOK)
 	updateProjectAs(t, testUserID, f.projectID, map[string]any{"member_ids": []string{testUserID, f.insider}}).Want(http.StatusOK)
 	addProjectMembersAs(t, testUserID, f.projectID, f.insider).Want(http.StatusOK)
-	updateProjectAs(t, testUserID, f.projectID, map[string]any{"lead_type": "member", "lead_id": f.insider}).Want(http.StatusOK)
-	updateProjectAs(t, testUserID, f.projectID, map[string]any{"lead_type": nil, "lead_id": nil}).Want(http.StatusOK)
+	updateProjectAs(t, testUserID, f.projectID, map[string]any{"lead_type": "member", "lead_id": testUserID}).Want(http.StatusOK)
 	if got := privateProjectAttempts(t); got != (featureAttemptCounts{}) {
 		t.Fatalf("unchanged configuration recorded attempts: %+v", got)
 	}

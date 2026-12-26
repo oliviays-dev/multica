@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { UserMinus } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { memberListOptions, agentListOptions } from "@multica/core/workspace/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -55,14 +54,6 @@ export function ProjectLeadPicker({ project, handleUpdate, renderTrigger, align 
           />
         </div>
         <div className="p-1 max-h-48 overflow-y-auto">
-          <button
-            type="button"
-            onClick={() => { handleUpdate({ lead_type: null, lead_id: null }); setLeadOpen(false); }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent transition-colors"
-          >
-            <UserMinus className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-muted-foreground">{t(($) => $.lead.no_lead)}</span>
-          </button>
           {filteredMembers.length > 0 && (
             <>
               <div className="px-2 pt-2 pb-1 text-caption font-medium text-muted-foreground uppercase tracking-wider">{t(($) => $.lead.members_group)}</div>

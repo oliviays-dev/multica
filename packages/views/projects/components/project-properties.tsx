@@ -127,7 +127,7 @@ export function ProjectPropertiesPanel({
             />,
           )}
         </ObjectProperty>
-        {project.visibility === "private" && !readOnly && (
+        {!readOnly && (
           <ObjectProperty label={t(($) => $.access.members_label)}>
             {field(<ProjectMembersField project={project} />)}
           </ObjectProperty>

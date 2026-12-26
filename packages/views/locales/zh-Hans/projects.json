@@ -278,6 +278,8 @@
     "workspace": "整个工作区",
     "private": "仅项目成员",
     "members_count": "项目成员 · {{count}}",
+    "manage_members": "管理项目成员",
+    "loading": "正在加载项目成员...",
     "add": "添加工作区成员",
     "search": "搜索姓名或邮箱...",
     "no_members": "没有匹配的成员",
@@ -298,6 +300,7 @@
     "no_agents": "没有匹配的智能体",
     "no_agent_selected": "暂无项目智能体",
     "agent_owner": "所有者：{{name}}",
+    "agent_badge": "Bot",
     "remove_agent": "移除 {{name}}",
     "agent_owner_inactive": "所有者不是成员",
     "agent_archived": "已归档"

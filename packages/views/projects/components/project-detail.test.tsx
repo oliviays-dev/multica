@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   deleteProject: vi.fn(),
   getProject: vi.fn(),
   getProjectMembers: vi.fn(),
+  listProjectAgentMembers: vi.fn(),
   getProjectSubscription: vi.fn(),
   setProjectSubscription: vi.fn(),
   getShareableUrl: vi.fn((path: string) => `https://app.example${path}`),
@@ -317,12 +318,14 @@ beforeEach(() => {
   mocks.deleteProject.mockReset().mockReturnValue(pending.promise);
   mocks.getProject.mockReset().mockResolvedValue(PROJECT);
   mocks.getProjectMembers.mockReset().mockResolvedValue({ members: [], manager_id: null });
+  mocks.listProjectAgentMembers.mockReset().mockResolvedValue({ agents: [], total: 0, eligible_agents: [] });
   mocks.getProjectSubscription.mockReset().mockResolvedValue(false);
   mocks.setProjectSubscription.mockReset().mockImplementation(async (_id: string, subscribed: boolean) => subscribed);
   setApiInstance({
     deleteProject: mocks.deleteProject,
     getProject: mocks.getProject,
     getProjectMembers: mocks.getProjectMembers,
+    listProjectAgentMembers: mocks.listProjectAgentMembers,
     getProjectSubscription: mocks.getProjectSubscription,
     setProjectSubscription: mocks.setProjectSubscription,
   } as unknown as ApiClient);
@@ -368,6 +371,41 @@ describe("ProjectDetail tabs", () => {
       properties.compareDocumentPosition(within(sidebar).getByTestId("project-insights")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("shows the unique lead and the human and bot project members", async () => {
+    qc.setQueryData(projectKeys.detail("workspace-1", PROJECT.id), {
+      ...PROJECT,
+      lead_type: "agent",
+      lead_id: "agent-lead",
+    });
+    qc.setQueryData(projectKeys.members("workspace-1", PROJECT.id), {
+      members: [{ user_id: "user-2", name: "Human Member", email: "human@test", role: "member" }],
+      manager_id: null,
+    });
+    qc.setQueryData(projectKeys.agentMembers("workspace-1", PROJECT.id), {
+      agents: [{
+        project_id: PROJECT.id,
+        agent_id: "agent-member",
+        name: "Supply Bot",
+        avatar_url: null,
+        owner_id: "user-2",
+        owner_name: "Human Member",
+        owner_email: "human@test",
+        owner_is_project_member: true,
+        archived_at: null,
+        added_by: "user-1",
+        created_at: "2026-06-01T00:00:00Z",
+      }],
+      eligible_agents: [],
+    });
+
+    renderProjectDetail();
+
+    expect(await screen.findByText("Human Member")).toBeInTheDocument();
+    expect(screen.getByText("Supply Bot")).toBeInTheDocument();
+    expect(screen.getByText("Project members · 2")).toBeInTheDocument();
+    expect(screen.getByText("Manage project team")).toBeInTheDocument();
   });
 
   it("shows the activity feed for ?tab=activity", async () => {

@@ -75,8 +75,7 @@ function AccessFields({ visibility, onVisibilityChange, members, selected, leadI
         })}
       </fieldset>
       {notice}
-      {visibility === "private" ? (
-        <div className="space-y-3">
+      <div className="space-y-3">
           <p className="text-caption font-medium">{t(($) => $.access.members_count, { count: recipients.length })}</p>
           {canAdd ? (
             <Popover open={adding} onOpenChange={setAdding}>
@@ -123,10 +122,8 @@ function AccessFields({ visibility, onVisibilityChange, members, selected, leadI
             })}
             {recipients.length === 0 ? <p className="p-3 text-caption text-muted-foreground">{t(($) => $.access.no_selected)}</p> : null}
           </div>
-        </div>
-      ) : null}
-      {visibility === "private" ? (
-        <div className="space-y-3">
+      </div>
+      <div className="space-y-3">
           <p className="text-caption font-medium">{t(($) => $.access.agents_count, { count: projectAgents.length })}</p>
           {canEditAgents ? (
             <Popover open={addingAgent} onOpenChange={setAddingAgent}>
@@ -170,8 +167,7 @@ function AccessFields({ visibility, onVisibilityChange, members, selected, leadI
             })}
             {projectAgents.length === 0 ? <p className="p-3 text-caption text-muted-foreground">{t(($) => $.access.no_agent_selected)}</p> : null}
           </div>
-        </div>
-      ) : null}
+      </div>
       {visibility === "private" ? (
         <div className="space-y-2">
           <p className="flex items-start gap-2 text-caption text-muted-foreground"><Shield className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t(($) => $.access.members_only_notice)}</p>
@@ -211,7 +207,7 @@ function ProjectAccessEditor({ project, onClose, changeAccess, changeAgentAccess
   const workspaceMembers = useQuery(memberListOptions(wsId));
   const projectMembers = useQuery(projectMembersOptions(wsId, project.id));
   const [visibility, setVisibility] = useState<ProjectVisibility>(project.visibility ?? "workspace");
-  const projectAgentMembers = useQuery({ ...projectAgentMembersOptions(wsId, project.id), enabled: visibility === "private" });
+  const projectAgentMembers = useQuery(projectAgentMembersOptions(wsId, project.id));
   const [draftIds, setDraftIds] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [confirmPublic, setConfirmPublic] = useState(false);
@@ -231,10 +227,11 @@ function ProjectAccessEditor({ project, onClose, changeAccess, changeAgentAccess
   const managerId = isPrivate ? projectMembers.data?.manager_id : null;
   const canManage = canManageProjectAccess(project, userId, role, managerId);
   const currentIds = projectMembers.data?.members.map((member) => member.user_id) ?? EMPTY_IDS;
-  const selected = isPrivate ? currentIds : (draftIds ?? Array.from(new Set([...currentIds, ...(userId ? [userId] : []), ...(leadId ? [leadId] : [])])));
-  const wantsAgents = visibility === "private";
-  const loading = workspaceMembers.isPending || projectMembers.isPending || (wantsAgents && projectAgentMembers.isPending);
-  const loadFailed = workspaceMembers.isError || projectMembers.isError || (wantsAgents && projectAgentMembers.isError);
+  const selected = visibility === "private"
+    ? (draftIds ?? Array.from(new Set([...currentIds, ...(userId ? [userId] : []), ...(leadId ? [leadId] : [])])))
+    : currentIds;
+  const loading = workspaceMembers.isPending || projectMembers.isPending || projectAgentMembers.isPending;
+  const loadFailed = workspaceMembers.isError || projectMembers.isError || projectAgentMembers.isError;
   const dirty = visibility !== (project.visibility ?? "workspace");
   const pending = changeAccess.isPending || changeAgentAccess.isPending;
   const run = async (change: Parameters<typeof changeAccess.mutateAsync>[0]) => {
@@ -258,21 +255,35 @@ function ProjectAccessEditor({ project, onClose, changeAccess, changeAgentAccess
         ) : (
           <AccessFields visibility={visibility} onVisibilityChange={setVisibility} members={members} selected={selected} userId={userId} leadId={leadId} managerId={managerId}
             disabled={pending} canChangeScope={canManage} canUsePrivate={isPrivate || privateProjects.canAdd}
-            canAdd={canManage && privateProjects.canAdd}
+            canAdd={canManage && (!isPrivate || privateProjects.canAdd)}
             notice={privateProjects.state === "read_only" || privateProjects.state === "unavailable"
               ? <PaidFeatureNotice state={privateProjects.state} /> : null}
             canRemove={(id) => canManage && id !== leadId && (isPrivate || id !== userId)}
-            onAdd={async (id) => { if (isPrivate) return run({ type: "add", userId: id }); setDraftIds([...selected, id]); return true; }}
+            onAdd={async (id) => {
+              if (visibility === "private") {
+                await run({ type: "add", userId: id });
+                return;
+              }
+              if (isPrivate) {
+                setDraftIds([...selected, id]);
+                return;
+              }
+              await run({ type: "add", userId: id });
+            }}
             onRemove={async (id) => {
-              if (!isPrivate) { setDraftIds(selected.filter((value) => value !== id)); return; }
+              if (visibility === "private" && !isPrivate) { setDraftIds(selected.filter((value) => value !== id)); return; }
               await run({ type: "remove", userId: id });
             }}
             agentLeadId={agentLeadId}
             agentMembers={projectAgentMembers.data?.agents}
             eligibleAgents={projectAgentMembers.data?.eligible_agents}
-            canEditAgents={canManage && (isPrivate || privateProjects.canAdd)}
-            onAddAgent={async (id) => { if (isPrivate) return runAgent({ type: "add-agent", agentId: id }); return true; }}
-            onRemoveAgent={async (id) => { if (isPrivate) await runAgent({ type: "remove-agent", agentId: id }); }} />
+            canEditAgents={canManage && (!isPrivate || privateProjects.canAdd)}
+            onAddAgent={async (id) => {
+              await runAgent({ type: "add-agent", agentId: id });
+            }}
+            onRemoveAgent={async (id) => {
+              await runAgent({ type: "remove-agent", agentId: id });
+            }} />
         )}
         {error ? <p role="alert" className="mt-3 text-body text-destructive">{error}</p> : null}
       </div>
@@ -378,11 +389,10 @@ export function ProjectAccessDraftPicker({ visibility, memberIds, leadId, leadTy
 const MEMBERS_FIELD_MAX_HEIGHT_PX = 40;
 
 /**
- * Property-panel row content for a private project: every member's full name,
+ * Property-panel row content for a project: every member's full name,
  * wrapping to at most two lines; anything past that folds into a count
  * (“等 6 人” / “and 6 more”). Clicking opens the same access dialog as the
- * Access row. Rendered only while the project is private — a
- * workspace-visible project has no member list to summarize.
+ * Access row.
  */
 export function ProjectMembersField({ project }: { project: Project }) {
   const { t } = useT("projects");
@@ -393,16 +403,26 @@ export function ProjectMembersField({ project }: { project: Project }) {
   // A guest may be shared a private project but never sees its member list:
   // the field stays silent for them, like the server-side privacy contract.
   const role = workspaceMembers.data?.find((member) => member.user_id === userId)?.role;
-  const isPrivate = project.visibility === "private" && role !== "guest";
-  const projectMembers = useQuery({ ...projectMembersOptions(wsId, project.id), enabled: isPrivate });
-  const members = projectMembers.data?.members ?? [];
+  const canSeeMembers = !!role && role !== "guest";
+  const projectMembers = useQuery({ ...projectMembersOptions(wsId, project.id), enabled: canSeeMembers });
+  const projectAgents = useQuery({ ...projectAgentMembersOptions(wsId, project.id), enabled: canSeeMembers });
+  const members = [
+    ...(projectMembers.data?.members ?? []).map((member) => ({
+      id: `member:${member.user_id}`,
+      name: member.name,
+    })),
+    ...(projectAgents.data?.agents ?? []).map((agent) => ({
+      id: `agent:${agent.agent_id}`,
+      name: `${agent.name} (${t(($) => $.access.agent_badge)})`,
+    })),
+  ];
 
   // Start showing every name; if the block outgrows two lines, drop the last
   // name and re-measure (the fold label itself counts toward the height) until
   // the row fits. One state per render pass, so the loop converges quickly.
   const [limit, setLimit] = useState<number | null>(null);
   const boxRef = useRef<HTMLSpanElement>(null);
-  const memberIdsKey = members.map((member) => member.user_id).join(",");
+  const memberIdsKey = members.map((member) => member.id).join(",");
   useEffect(() => { setLimit(null); }, [memberIdsKey]);
 
   const effectiveLimit = limit ?? members.length;
@@ -424,7 +444,7 @@ export function ProjectMembersField({ project }: { project: Project }) {
     <ProjectAccessControl
       project={project}
       renderTrigger={() =>
-        projectMembers.isPending ? (
+        projectMembers.isPending || projectAgents.isPending ? (
           <span className="text-muted-foreground"><Spinner className="size-3.5" /></span>
         ) : members.length === 0 ? (
           <span className="text-muted-foreground">{t(($) => $.access.no_selected)}</span>

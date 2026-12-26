@@ -227,8 +227,7 @@ it("offers agents and no lead on a private project as on any other", async () =>
   await userEvent.click(await screen.findByRole("button", { name: "Build Agent" }));
   expect(update).toHaveBeenCalledWith({ lead_type: "agent", lead_id: "a1" });
   await userEvent.click(screen.getByRole("button", { name: "Change lead" }));
-  await userEvent.click(await screen.findByRole("button", { name: "No lead" }));
-  expect(update).toHaveBeenCalledWith({ lead_type: null, lead_id: null });
+  expect(screen.queryByRole("button", { name: "No lead" })).not.toBeInTheDocument();
 });
 
 it("marks who manages access, and lets them manage a project an agent leads", async () => {

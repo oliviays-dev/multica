@@ -136,10 +136,6 @@ func (h *Handler) AddProjectAgentMembers(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	if projectVisibilityOrDefault(project.Visibility) != projectaccess.VisibilityPrivate {
-		writeError(w, http.StatusBadRequest, "agent members apply only to a private project")
-		return
-	}
 	member, ok := h.requireProjectAgentAccessEditor(w, r, project)
 	if !ok {
 		return
@@ -156,6 +152,43 @@ func (h *Handler) AddProjectAgentMembers(w http.ResponseWriter, r *http.Request)
 	if len(ids) == 0 {
 		writeError(w, http.StatusBadRequest, "agent_ids is required")
 		return
+	}
+	if projectVisibilityOrDefault(project.Visibility) == projectaccess.VisibilityWorkspace {
+		agents, err := h.Queries.ListAgents(r.Context(), project.WorkspaceID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to list agents")
+			return
+		}
+		agentsByID := make(map[pgtype.UUID]db.Agent, len(agents))
+		for _, agent := range agents {
+			agentsByID[agent.ID] = agent
+		}
+		ownerIDs := make([]pgtype.UUID, 0, len(ids))
+		seenOwners := map[pgtype.UUID]struct{}{}
+		for _, id := range ids {
+			agent, exists := agentsByID[id]
+			if !exists || agent.ArchivedAt.Valid || !agent.OwnerID.Valid || agent.Kind != "user" {
+				writeError(w, http.StatusBadRequest, "agent "+uuidToString(id)+" is not an active user agent")
+				return
+			}
+			if _, seen := seenOwners[agent.OwnerID]; !seen {
+				seenOwners[agent.OwnerID] = struct{}{}
+				ownerIDs = append(ownerIDs, agent.OwnerID)
+			}
+		}
+		inserted, err := h.Queries.AddProjectMembers(r.Context(), db.AddProjectMembersParams{
+			ProjectID:   project.ID,
+			WorkspaceID: project.WorkspaceID,
+			UserIds:     ownerIDs,
+			AddedBy:     member.UserID,
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to add agent owners to project members")
+			return
+		}
+		if !h.allProjectMembersExist(w, r, h.Queries, project, ownerIDs, inserted) {
+			return
+		}
 	}
 	eligible, err := h.Queries.ListProjectEligibleAgents(r.Context(), db.ListProjectEligibleAgentsParams{
 		ProjectID:   project.ID,
@@ -194,10 +227,6 @@ func (h *Handler) AddProjectAgentMembers(w http.ResponseWriter, r *http.Request)
 func (h *Handler) RemoveProjectAgentMember(w http.ResponseWriter, r *http.Request) {
 	project, ok := h.loadVisibleProject(w, r)
 	if !ok {
-		return
-	}
-	if projectVisibilityOrDefault(project.Visibility) != projectaccess.VisibilityPrivate {
-		writeError(w, http.StatusBadRequest, "agent members apply only to a private project")
 		return
 	}
 	if _, ok := h.requireProjectAgentAccessEditor(w, r, project); !ok {

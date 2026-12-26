@@ -463,6 +463,23 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if leadType.Valid != leadID.Valid {
+		writeError(w, http.StatusBadRequest, "lead_type and lead_id must be provided together")
+		return
+	}
+	if !leadType.Valid {
+		actorType, actorID := h.resolveActor(r, userID, workspaceID)
+		if actorType != "member" && actorType != "agent" {
+			writeError(w, http.StatusBadRequest, "project lead must be a member or agent")
+			return
+		}
+		id, ok := parseUUIDOrBadRequest(w, actorID, "lead_id")
+		if !ok {
+			return
+		}
+		leadType = pgtype.Text{String: actorType, Valid: true}
+		leadID = id
+	}
 	var workflowID pgtype.UUID
 	if req.WorkflowID != nil && *req.WorkflowID != "" {
 		id, ok := parseUUIDOrBadRequest(w, *req.WorkflowID, "workflow_id")
@@ -799,6 +816,20 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 	_, params.IconSet = rawFields["icon"]
 	_, params.LeadTypeSet = rawFields["lead_type"]
 	_, params.LeadIDSet = rawFields["lead_id"]
+	if params.LeadTypeSet != params.LeadIDSet {
+		writeError(w, http.StatusBadRequest, "lead_type and lead_id must be provided together")
+		return
+	}
+	if params.LeadTypeSet {
+		if req.LeadType == nil || (*req.LeadType != "member" && *req.LeadType != "agent") {
+			writeError(w, http.StatusBadRequest, "lead_type must be member or agent")
+			return
+		}
+		if req.LeadID == nil {
+			writeError(w, http.StatusBadRequest, "lead_id is required")
+			return
+		}
+	}
 	_, params.StartDateSet = rawFields["start_date"]
 	_, params.DueDateSet = rawFields["due_date"]
 	if req.Title != nil {

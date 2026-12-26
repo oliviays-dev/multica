@@ -282,6 +282,8 @@
     "workspace": "Entire workspace",
     "private": "Project members only",
     "members_count": "Project members · {{count}}",
+    "manage_members": "Manage project team",
+    "loading": "Loading project team...",
     "add": "Add workspace member",
     "search": "Search name or email...",
     "no_members": "No matching members",
@@ -302,6 +304,7 @@
     "no_agents": "No matching agents",
     "no_agent_selected": "No project agents",
     "agent_owner": "Owner: {{name}}",
+    "agent_badge": "Bot",
     "remove_agent": "Remove {{name}}",
     "agent_owner_inactive": "Owner is not a member",
     "agent_archived": "Archived"

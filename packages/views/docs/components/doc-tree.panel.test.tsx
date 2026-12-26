@@ -33,6 +33,12 @@ const doc = (id: string, title: string, folderId: string | null = null) => ({
 });
 
 let qc: QueryClient;
+const originalDesktopAPI = (window as unknown as { desktopAPI?: unknown })
+  .desktopAPI;
+const originalShowDirectoryPicker = Object.getOwnPropertyDescriptor(
+  window,
+  "showDirectoryPicker",
+);
 beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(docKeys.tree("ws"), {
@@ -42,7 +48,23 @@ beforeEach(() => {
   qc.setQueryData(workspaceKeys.agents("ws"), []);
   qc.setQueryData(workspaceKeys.members("ws"), [{ user_id: "me", role: "member" }]);
 });
-afterEach(() => { cleanup(); qc.clear(); });
+afterEach(() => {
+  cleanup();
+  qc.clear();
+  Object.defineProperty(window, "desktopAPI", {
+    configurable: true,
+    value: originalDesktopAPI,
+  });
+  if (originalShowDirectoryPicker) {
+    Object.defineProperty(
+      window,
+      "showDirectoryPicker",
+      originalShowDirectoryPicker,
+    );
+  } else {
+    Reflect.deleteProperty(window, "showDirectoryPicker");
+  }
+});
 
 it("renders the shared panel title and lights the open doc's nav row", () => {
   render(<QueryClientProvider client={qc}><I18nProvider locale="en" resources={{ en: { docs: enDocs } }}><DocTree /></I18nProvider></QueryClientProvider>);
@@ -57,6 +79,43 @@ it("renders the shared panel title and lights the open doc's nav row", () => {
     expect(link.getAttribute("aria-current")).toBeNull();
     expect(link.closest('[data-mc="nav-item"]')?.getAttribute("data-active")).toBe("false");
   }
+});
+
+it("offers Obsidian sync from the header's more menu on desktop", async () => {
+  Object.defineProperty(window, "desktopAPI", {
+    configurable: true,
+    value: {
+      getObsidianDirectory: vi.fn().mockResolvedValue({
+        path: null,
+        basename: null,
+      }),
+      pickObsidianDirectory: vi.fn(),
+      syncObsidian: vi.fn(),
+    },
+  });
+  render(<QueryClientProvider client={qc}><I18nProvider locale="en" resources={{ en: { docs: enDocs } }}><DocTree /></I18nProvider></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+
+  const item = await screen.findByRole("menuitem", { name: "Sync to Obsidian" });
+  expect(item.getAttribute("aria-disabled")).not.toBe("true");
+});
+
+it("offers Obsidian sync in browsers that can write a selected directory", async () => {
+  Object.defineProperty(window, "desktopAPI", {
+    configurable: true,
+    value: undefined,
+  });
+  Object.defineProperty(window, "showDirectoryPicker", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  render(<QueryClientProvider client={qc}><I18nProvider locale="en" resources={{ en: { docs: enDocs } }}><DocTree /></I18nProvider></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+
+  const item = await screen.findByRole("menuitem", { name: "Sync to Obsidian" });
+  expect(item.getAttribute("aria-disabled")).not.toBe("true");
 });
 
 it("folder row actions are siblings of the disclosure and never fold the folder", () => {

@@ -22,6 +22,10 @@ import {
 } from "./daemon-manager";
 import { setupLocalDirectory } from "./local-directory";
 import { saveTextFile } from "./document-export";
+import {
+  obsidianPreferencesPath,
+  setupObsidianSync,
+} from "./obsidian-sync";
 import { setupThemeFolder } from "./theme-folder";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
@@ -1119,6 +1123,10 @@ if (!gotTheLock) {
       () => mainWindows.all(),
     );
     setupLocalDirectory(() => mainWindows.mostRecent());
+    setupObsidianSync(
+      () => mainWindows.mostRecent(),
+      obsidianPreferencesPath(app.getPath("userData")),
+    );
     setupThemeFolder();
     setupVoiceInput();
 

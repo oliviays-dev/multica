@@ -109,5 +109,22 @@
     "downloaded": "文件已下載",
     "saved": "文件已儲存",
     "failed": "文件儲存失敗"
+  },
+  "obsidian": {
+    "sync": "同步到 Obsidian",
+    "unavailable_hint": "請使用 Chrome、Edge 或桌面端",
+    "title": "同步到 Obsidian",
+    "description": "將知識庫的資料夾與文件直接寫入所選資料夾的根目錄。同名檔案會被覆寫，其他本機檔案不會受到影響。",
+    "folder_label": "本機資料夾",
+    "unselected": "尚未選擇資料夾",
+    "choose_folder": "選擇資料夾",
+    "change_folder": "更換資料夾",
+    "confirm": "同步",
+    "syncing": "同步中...",
+    "success_other": "已同步 {{count}} 篇文件到 Obsidian",
+    "pick_failed": "選擇資料夾失敗",
+    "invalid_folder": "此資料夾無法使用，請重新選擇。",
+    "permission_denied": "請允許寫入此資料夾後重試。",
+    "sync_failed": "同步到 Obsidian 失敗"
   }
 }

@@ -225,7 +225,8 @@
     "./autopilots/stores": "./autopilots/stores/index.ts",
     "./runtimes/qoder": "./runtimes/qoder.ts",
     "./docs": "./docs/index.ts",
-    "./docs/export": "./docs/export.ts"
+    "./docs/export": "./docs/export.ts",
+    "./docs/obsidian": "./docs/obsidian.ts"
   },
   "dependencies": {
     "@formatjs/intl-localematcher": "catalog:",

@@ -110,5 +110,23 @@
     "downloaded": "Document downloaded",
     "saved": "Document saved",
     "failed": "Couldn't save document"
+  },
+  "obsidian": {
+    "sync": "Sync to Obsidian",
+    "unavailable_hint": "Use Chrome or Edge, or the desktop app",
+    "title": "Sync to Obsidian",
+    "description": "Writes the knowledge base's folders and Markdown files directly into the selected folder as its root. Existing files with the same names are overwritten; other local files are left untouched.",
+    "folder_label": "Local folder",
+    "unselected": "No folder selected",
+    "choose_folder": "Choose folder",
+    "change_folder": "Change folder",
+    "confirm": "Sync",
+    "syncing": "Syncing...",
+    "success_one": "Synced {{count}} doc to Obsidian",
+    "success_other": "Synced {{count}} docs to Obsidian",
+    "pick_failed": "Couldn't choose a folder",
+    "invalid_folder": "This folder isn't available. Choose another folder.",
+    "permission_denied": "Allow write access to this folder and try again.",
+    "sync_failed": "Couldn't sync to Obsidian"
   }
 }

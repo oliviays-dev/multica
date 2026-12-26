@@ -109,5 +109,22 @@
     "downloaded": "文档已下载",
     "saved": "文档已保存",
     "failed": "文档保存失败"
+  },
+  "obsidian": {
+    "sync": "同步到 Obsidian",
+    "unavailable_hint": "请使用 Chrome、Edge 或桌面端",
+    "title": "同步到 Obsidian",
+    "description": "将知识库的文件夹和文档直接写入所选文件夹的根目录。同名文件会被覆盖，其他本地文件不会受影响。",
+    "folder_label": "本地文件夹",
+    "unselected": "尚未选择文件夹",
+    "choose_folder": "选择文件夹",
+    "change_folder": "更换文件夹",
+    "confirm": "同步",
+    "syncing": "同步中...",
+    "success_other": "已同步 {{count}} 篇文档到 Obsidian",
+    "pick_failed": "选择文件夹失败",
+    "invalid_folder": "这个文件夹不可用，请重新选择。",
+    "permission_denied": "请允许写入这个文件夹后重试。",
+    "sync_failed": "同步到 Obsidian 失败"
   }
 }

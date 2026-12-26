@@ -2,6 +2,7 @@
 import {
   useMemo,
   useState,
+  useSyncExternalStore,
   type DragEvent,
   type MouseEvent,
   type ReactNode,
@@ -13,6 +14,7 @@ import {
   FileText,
   Folder,
   FolderInput,
+  HardDrive,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -76,12 +78,16 @@ import { shouldOpenRowMenu, useRowMenu } from "../../common/point-menu";
 import { MoveDialog, type MoveTarget } from "./move-dialog";
 import { useCanDeleteDoc } from "./use-can-delete-doc";
 import { usePrefetchDoc, useWarmDocPage } from "./use-prefetch-doc";
+import { ObsidianSyncDialog } from "./obsidian-sync-dialog";
+import { isObsidianSyncAvailable } from "../../platform/obsidian-sync";
 
 type Item =
   | { kind: "doc"; item: DocSummary }
   | { kind: "folder"; item: DocFolder };
 
 type RowMenu = ReturnType<typeof useRowMenu>;
+
+const subscribeToObsidianAvailability = () => () => {};
 
 const ROW_ACTION_CLASS = cn(
   TREE_ROW_BUTTON_CLASS,
@@ -226,6 +232,12 @@ export function DocTree() {
   const [name, setName] = useState("");
   const [moving, setMoving] = useState<MoveTarget | null>(null);
   const [deleting, setDeleting] = useState<Item | null>(null);
+  const [obsidianOpen, setObsidianOpen] = useState(false);
+  const obsidianAvailable = useSyncExternalStore(
+    subscribeToObsidianAvailability,
+    isObsidianSyncAvailable,
+    () => false,
+  );
   const canDelete = useCanDeleteDoc();
   const pending =
     createDoc.isPending ||
@@ -486,6 +498,35 @@ export function DocTree() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <IconButton
+                label={t(($) => $.actions.more)}
+                tooltipSide="bottom"
+                className="text-muted-foreground"
+              >
+                <MoreHorizontal />
+              </IconButton>
+            }
+          />
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              disabled={!obsidianAvailable}
+              onClick={() => setObsidianOpen(true)}
+            >
+              <HardDrive />
+              <span className="min-w-0">
+                <span className="block">{t(($) => $.obsidian.sync)}</span>
+                {!obsidianAvailable && (
+                  <span className="block text-caption text-muted-foreground">
+                    {t(($) => $.obsidian.unavailable_hint)}
+                  </span>
+                )}
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </PanelHeader>
       <PanelBody>
         {/* The blank space under the tree is the top-level drop zone. */}
@@ -570,6 +611,7 @@ export function DocTree() {
           if (!open) setDeleting(null);
         }}
       />
+      <ObsidianSyncDialog open={obsidianOpen} onOpenChange={setObsidianOpen} />
     </>
   );
 }

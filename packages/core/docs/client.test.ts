@@ -52,6 +52,16 @@ describe("knowledge base client", () => {
     });
   });
 
+  it("can flush collaborative state before reading a doc for local export", async () => {
+    const fetchMock = respond(validDoc);
+    await new ApiClient("https://api.example.test").getDoc("d1", { flush: true });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/docs/d1?flush=true");
+
+    const plain = respond(validDoc);
+    await new ApiClient("https://api.example.test").getDoc("d1");
+    expect(String(plain.mock.calls[0]?.[0])).toMatch(/\/api\/docs\/d1$/);
+  });
+
   it("rejects a response missing content or a valid revision", async () => {
     const client = new ApiClient("https://api.example.test");
     respond({...validDoc, content: undefined});

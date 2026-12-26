@@ -1078,9 +1078,10 @@ export class ApiClient {
       { endpoint: "GET /api/docs/search" },
     );
   }
-  async getDoc(id: string): Promise<Doc> {
+  async getDoc(id: string, options?: { flush?: boolean }): Promise<Doc> {
+    const query = options?.flush ? "?flush=true" : "";
     return this.parseDoc(
-      await this.fetch<unknown>(`/api/docs/${id}`),
+      await this.fetch<unknown>(`/api/docs/${id}${query}`),
       "GET /api/docs/{id}",
     );
   }

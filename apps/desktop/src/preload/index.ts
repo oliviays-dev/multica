@@ -75,6 +75,15 @@ import type {
   SaveTextFileResult,
 } from "../shared/document-export";
 import {
+  OBSIDIAN_GET_DIRECTORY_CHANNEL,
+  OBSIDIAN_PICK_DIRECTORY_CHANNEL,
+  OBSIDIAN_SYNC_CHANNEL,
+  type ObsidianDirectory,
+  type ObsidianSyncRequest,
+  type ObsidianSyncResult,
+  type PickObsidianDirectoryResult,
+} from "../shared/obsidian-sync";
+import {
   MAIN_RENDERER_CHANNEL_STATE_CHANNEL,
   NEW_WINDOW_SHORTCUT_CHANNEL,
   parseTabSelectionShortcutKey,
@@ -228,6 +237,25 @@ const desktopAPI = {
       "document:save-text-file",
       request,
     )) as SaveTextFileResult,
+  /** Read the local Obsidian folder remembered for a workspace. */
+  getObsidianDirectory: (workspaceId: string) =>
+    ipcRenderer.invoke(
+      OBSIDIAN_GET_DIRECTORY_CHANNEL,
+      workspaceId,
+    ) as Promise<ObsidianDirectory>,
+  /** Choose and remember an Obsidian folder through the native picker. */
+  pickObsidianDirectory: (workspaceId: string, defaultPath?: string) =>
+    ipcRenderer.invoke(
+      OBSIDIAN_PICK_DIRECTORY_CHANNEL,
+      workspaceId,
+      defaultPath,
+    ) as Promise<PickObsidianDirectoryResult>,
+  /** Write a rendered knowledge-base snapshot into the remembered folder. */
+  syncObsidian: (request: ObsidianSyncRequest) =>
+    ipcRenderer.invoke(
+      OBSIDIAN_SYNC_CHANNEL,
+      request,
+    ) as Promise<ObsidianSyncResult>,
   /** Toggle immersive mode — hide macOS traffic lights for full-screen modals */
   setImmersiveMode: (immersive: boolean) =>
     ipcRenderer.invoke("window:setImmersive", immersive),

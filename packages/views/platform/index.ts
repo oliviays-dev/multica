@@ -28,6 +28,17 @@ export {
   type LocalVoiceAPI,
 } from "./local-voice";
 export {
+  isObsidianSyncAvailable,
+  loadObsidianDirectory,
+  pickObsidianDirectory,
+  syncKnowledgeBaseToObsidian,
+  type ObsidianDirectoryState,
+  type ObsidianSyncFile,
+  type ObsidianSyncRequest,
+  type ObsidianSyncResult,
+  type PickObsidianDirectoryResult,
+} from "./obsidian-sync";
+export {
   useLocalDaemonStatus,
   type LocalDaemonStatus,
 } from "./use-local-daemon-status";

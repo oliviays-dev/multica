@@ -33,6 +33,12 @@ import type {
   SaveTextFileResult,
 } from "../shared/document-export";
 import type {
+  ObsidianDirectory,
+  ObsidianSyncRequest,
+  ObsidianSyncResult,
+  PickObsidianDirectoryResult,
+} from "../shared/obsidian-sync";
+import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
   VoiceHistorySaveRequest,
@@ -84,6 +90,17 @@ interface DesktopAPI {
   saveTextFile: (
     request: SaveTextFileRequest,
   ) => Promise<SaveTextFileResult>;
+  /** Read the local Obsidian folder remembered for a workspace. */
+  getObsidianDirectory: (workspaceId: string) => Promise<ObsidianDirectory>;
+  /** Choose and remember an Obsidian folder through the native picker. */
+  pickObsidianDirectory: (
+    workspaceId: string,
+    defaultPath?: string,
+  ) => Promise<PickObsidianDirectoryResult>;
+  /** Write a rendered knowledge-base snapshot into the remembered folder. */
+  syncObsidian: (
+    request: ObsidianSyncRequest,
+  ) => Promise<ObsidianSyncResult>;
   /** Hide macOS traffic lights for full-screen modals; restore when false. */
   setImmersiveMode: (immersive: boolean) => Promise<void>;
   /** Show a native OS notification for an inbox item or chat reply. */
